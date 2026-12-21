@@ -5,6 +5,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-21
+
+Items a quest needs show in the checklist even when the quest data misses them, and no wording talks about destroying items any more.
+
 ### Fixed
 - An item a quest needs but the quest data doesn't list now shows under that quest in the checklist, with its "in bank" tag or **Take** button. The Amulet of Draconic Subversion is the case: you wear it to hand in the Test of Skulls quests, and the checklist didn't show that it was in your bank.
 
