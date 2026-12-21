@@ -58,6 +58,8 @@ local expect = { [501] = "1", [502] = "!", [503] = "<icon>", [504] = "?", [505] 
 	-- a line can name quests the database does not tie to the item: the log's number while one is open,
 	-- and still the triangle once they are all done
 	[540] = "2", [541] = "<icon>",
+	-- the database ties it to a finished quest only, but a later quest in that chain is not finished: keep
+	[542] = "!",
 	-- gear labelled "Quest Item" gets a mark: a finished reward whose look is collected is the triangle, one whose look
 	-- is not collected is kept, so is a finished quest item not yet collected; plain gear gets nothing
 	[530] = "<icon>", [531] = "!", [532] = "!", [533] = "(none)" }

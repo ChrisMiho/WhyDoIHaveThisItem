@@ -13,8 +13,9 @@
 	                            the whole quest chain is finished and the item
 	                            is still there. Say which quest in the note.
 	                            There is no red X any more (turned off on
-	                            2026-12-20): the tooltip says players report
-	                            the item is no longer needed.
+	                            2026-12-20): it says "research before
+	                            destroying", and players report the item
+	                            is no longer needed.
 	mark = "unsure"  (triangle) The database would call it finished with once
 	                            its quest is done, and there is a reason to
 	                            doubt that. The line only holds back that X:

@@ -43,10 +43,10 @@ local function AddTooltipLines(tooltip, itemID)
 			tooltip:AddLine(class.starts and Head("ffd100", VERDICT.keep, "it starts a quest")
 				or class.dropped and Head("ffd100", VERDICT.keep, "from a quest you abandoned")
 				or class.chain and Head("ffd100", VERDICT.keep, "a later quest in the same chain isn't finished")
-				or class.leftover and Head("ff9a3c", VERDICT.unsure, "left over from a quest you turned in")
+				or class.leftover and Head("ff9a3c", VERDICT[class.twin and "unsure" or "research"],
+					"left over from a quest you turned in")
 				or class.closed and Head("ff9a3c", VERDICT.unsure, "its quests aren't open to your race or class")
-				or class.confirmed and Head("ff9a3c", VERDICT.unsure, "players report it's no longer needed")
-				or class.finished and Head("ff9a3c", VERDICT.unsure, "every quest that used it is finished")
+				or class.confirmed and Head("ff9a3c", VERDICT.research, "players report it's no longer needed")
 				or mark.tip)
 		end
 		for i = 1, math.min(class.quests and #class.quests or 0, 3) do

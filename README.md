@@ -21,17 +21,19 @@ or a bank dump you can see at a glance what to grab before flying out.
 | blue `!` | Keep: hand-in for a repeatable quest. |
 | purple `!` | Keep: for a holiday or seasonal event quest (needs Questie). |
 | green `!` | Keep: it opens something, or it's a reward you reuse (a dungeon key, a boss summon), or you haven't collected its look yet. |
-| warning triangle | Not sure: a quest uses the item, but the addon can't tell whether you still need it. The tooltip says why: every quest that used it is finished, its quests are only for another race or class, or it is left over from a quest you turned in. Check the tooltip before destroying it. |
+| warning triangle | Research before destroying: no quest data says you still need it, because every quest that used it is finished. Look it up before you destroy it. Or Not sure: a quest uses it, but the addon can't tell whether you still need it, for example its quests are only for another race or class. The tooltip says which. |
 | gray `?` | No data: no quest is known for this item, so keep it if unsure. |
 
 `!` means keep (the color says why), `?` means the addon has no data, and the
 warning triangle means it isn't sure. The tooltip always gives the verdict
 first, then the reason.
 
-The addon never tells you to destroy anything. Even when every quest that used
-an item is finished, it shows the triangle and says so in the tooltip: the
-quest database has been wrong about items that were still needed, such as the
-Onyxia disguise amulet. Whether to destroy it is your call.
+The addon never tells you to destroy anything. When every quest that used an
+item is finished, it shows the triangle with "Research before destroying": the
+quest data no longer says you need it, but the data has been wrong about items
+that were still needed, such as the Onyxia disguise amulet. Whether to destroy
+it is your call. Before it says that, it also checks the rest of the quest
+chain: if a later quest in the same chain is not done, the item is a keep.
 
 Marks go on quest items: items the game files as quest items, and gear
 labelled "Quest Item" on its tooltip, such as Torch of Retribution. A quest
@@ -181,10 +183,9 @@ new name. To keep them, quit the game and, for each character, in
 - The addon never deletes anything, and never tells you to. It only moves
   quest items between your bank and bags, and only when you click **Take** or
   **Put all in bank** in the checklist.
-- "Every quest that used it is finished" is the most it will say, with the
-  triangle. An item the addon merely remembers as the leftover of a finished
-  quest is "not sure", and "keep" while a later quest in the same chain is
-  open. Either way, check the quest named in the tooltip before destroying
+- "Research before destroying" is the most it will say. That goes for an item
+  the addon merely remembers as the leftover of a finished quest too, and
+  either kind is "keep" while a later quest in the same chain is open. Either way, check the quest named in the tooltip before destroying
   anything.
 - The quest database does not know every item. An item it has no record of
   shows a gray `?`, whatever its real status.

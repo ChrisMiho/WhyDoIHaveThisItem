@@ -5,6 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- An item whose quests are all finished now says **"Research before destroying · no quest data says you still need it"** instead of "Not sure". It still shows the warning triangle. The quest data can't prove an item is useless, only that it no longer lists a use, so look it up before you destroy it. It has its own section in the checklist and its own line in the guide.
+
+### Fixed
+- An item whose quest is finished is kept while a later quest in the same chain is not done, even when that later quest doesn't list the item. This catches items you need to show or wear for the next step, the way the Onyxia disguise is worn for the Test of Skulls quests, without anyone adding them to the hand-picked list first.
+
 ## [1.9.0] - 2026-12-20
 
 The red `X` is gone: the addon no longer tells you to destroy anything. With the bank open, the checklist takes quest items out of the bank or puts them all in.

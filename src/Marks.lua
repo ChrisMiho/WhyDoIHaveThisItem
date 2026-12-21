@@ -9,7 +9,7 @@ if ns.disabled then return end -- unsupported client, see Util.lua
 local IsCompleted, IsQuestItem, ItemName, LookCollected = ns.IsCompleted, ns.IsQuestItem, ns.ItemName, ns.LookCollected
 local classCache, BuildNeedIndex, GetQuestieDB = ns.classCache, ns.BuildNeedIndex, ns.GetQuestieDB
 local QuestState, RelatedQuests, RewardQuests = ns.QuestState, ns.RelatedQuests, ns.RewardQuests
-local UnfinishedLater = ns.UnfinishedLater
+local QuestLabel, UnfinishedLater = ns.QuestLabel, ns.UnfinishedLater
 
 local WAITING = { kind = "wait" }
 
@@ -28,8 +28,8 @@ local function Entry(mark, color, verdict, reason)
 end
 
 -- There is no "safe to destroy" mark: the owner turned the red X off on 2026-12-20, after it told
--- players to destroy the Onyxia disguise amulet they still needed. Classify turns that answer into
--- the triangle, and the tooltip says the item's quests are finished.
+-- players to destroy the Onyxia disguise amulet they still needed. When no quest data says the item
+-- is still needed, it is "finished": the triangle, and the player is asked to look it up first.
 local MARKS = {
 	future = Entry("|cffffd100!|r", "ffd100", "keep", "for a quest you haven't picked up"),
 	again = Entry("|cff4da6ff!|r", "4da6ff", "keep", "hand-in for a repeatable quest"), -- blue, like the game's own marker
@@ -37,10 +37,11 @@ local MARKS = {
 	access = Entry("|cff7dff5a!|r", "7dff5a", "keep", "it opens something, or it's a reward you reuse"),
 	look = Entry("|cff7dff5a!|r", "7dff5a", "keep", "you haven't collected its look yet"), -- green, like access
 	unsure = Entry(WARNING_ICON, "ff9a3c", "unsure", "a quest uses this item, but not whether you still need it"),
+	finished = Entry(WARNING_ICON, "ff9a3c", "research", "no quest data says you still need it"),
 	unknown = Entry("|cff999999?|r", "999999", "nodata", "no quest is known for this item, so keep it if unsure"),
 }
 
-local MARK_ORDER = { "future", "again", "event", "access", "look", "unsure", "unknown" }
+local MARK_ORDER = { "future", "again", "event", "access", "look", "unsure", "finished", "unknown" }
 
 
 --[[ The hand-picked list (KnownItems.lua) ]]--
@@ -131,9 +132,9 @@ local function Classify(itemID)
 	local known = KnownEntry(itemID)
 	local doubted = known and known.mark == "unsure" and known or nil
 	if known and not doubted then
-		-- a "safe" line, confirmed by players, still gets no X: the triangle, saying so
+		-- a "safe" line, confirmed by players, still gets no X: look it up first, and players say it's done
 		local confirmed = known.mark == "safe" or nil
-		local result = { kind = confirmed and "unsure" or known.mark, note = known.note,
+		local result = { kind = confirmed and "finished" or known.mark, note = known.note,
 			states = "on the hand-picked list", confirmed = confirmed, finished = confirmed }
 		classCache[itemID] = result
 		return result
@@ -158,7 +159,7 @@ local function Classify(itemID)
 		end
 	end
 
-	-- the most "keep it" answer wins; "finished" (shown as the triangle) only when nothing else applies
+	-- the most "keep it" answer wins; "finished" only when nothing else applies
 	local result
 	if #lists.open > 0 then
 		result = { kind = "future", quests = lists.open, starts = starts and tContains(lists.open, starts) and starts or nil }
@@ -175,7 +176,23 @@ local function Classify(itemID)
 		-- limits alone, which are sometimes wrong, and the item may be of use to someone else: no X.
 		result = { kind = "unsure", quests = lists.never, closed = true }
 	else
-		result = { kind = "safe", quests = lists.done }
+		-- Every quest is done by the database's account, but a later quest in the same chain may still
+		-- need the item: the Onyxia disguise is worn to speak with Emberstrife, and his later quests
+		-- do not list it. The chain is in the data even where the item is not.
+		local later, from
+		for _, questID in ipairs(lists.done) do
+			later = QuestieDB and UnfinishedLater(QuestieDB, questID)
+			if later then
+				from = questID
+				break
+			end
+		end
+		if later then
+			states[#states + 1] = "chain of " .. from .. " continues with " .. later
+			result = { kind = "future", quests = { later }, chain = true, from = QuestLabel(from) }
+		else
+			result = { kind = "safe", quests = lists.done }
+		end
 	end
 
 	-- the database knows nothing: fall back on what this addon saw the item belong to
@@ -188,8 +205,8 @@ local function Classify(itemID)
 		if not (past.done or IsCompleted(past.id)) then
 			result = { kind = "future", label = label, dropped = true }
 		else
-			-- Its quest was turned in, but the database cannot say the item is finished with.
-			-- That is not enough for an X: look down the quest chain, then settle for "not sure".
+			-- Its quest was turned in, but the database cannot say the item is finished with: look down
+			-- the quest chain, then ask the player to look it up ("not sure" when another item shares its name).
 			local later = QuestieDB and UnfinishedLater(QuestieDB, past.id)
 			local name = ItemName(itemID)
 			if later then
@@ -198,21 +215,22 @@ local function Classify(itemID)
 			else
 				local twin = name and ns.itemTwins and ns.itemTwins[name] or nil
 				states[#states + 1] = "leftover of " .. tostring(past.id) .. (twin and ", name shared with another item" or "")
-				result = { kind = "unsure", label = label, leftover = true, twin = twin }
+				result = { kind = twin and "unsure" or "finished", label = label, leftover = true, twin = twin }
 			end
 		end
 	end
 
 	-- an item that can be worn for its look is kept until that look is in the collection
 	local look = LookCollected(itemID)
-	if look == false and (result.kind == "safe" or result.kind == "unknown" or result.kind == "unsure") then
+	local unsettled = { safe = true, finished = true, unknown = true, unsure = true }
+	if look == false and unsettled[result.kind] then
 		states[#states + 1] = "look not collected"
 		result = { kind = "look", quests = result.quests }
 	end
 
 	-- A quest reward is not called junk: it may be a key, a tool or an attunement piece. The one
-	-- exception is gear whose look is collected and whose every quest is finished: an X.
-	if result.kind == "safe" or result.kind == "unknown" or result.kind == "unsure" then
+	-- exception is gear whose look is collected and whose every quest is finished.
+	if unsettled[result.kind] then
 		local rewards = RewardQuests(itemID)
 		if rewards and result.kind == "safe" and look == true then
 			states[#states + 1] = "reward of " .. table.concat(rewards, "/") .. ", look collected"
@@ -223,12 +241,12 @@ local function Classify(itemID)
 		end
 	end
 
-	-- No X, ever: every quest that used it is finished, and the triangle says so. The hand-picked
-	-- list's note, when it doubts the item is junk, is shown with it.
+	-- No X, ever. No quest data says the item is still needed: "research before destroying". A line
+	-- of the hand-picked list that doubts it makes it "not sure", with its reason.
 	if result.kind == "safe" then
-		states[#states + 1] = doubted and "X held back by the hand-picked list" or "finished: triangle, the X is off"
-		result = { kind = "unsure", quests = result.quests, note = doubted and doubted.note or nil,
-			finished = true, lookCollected = result.lookCollected }
+		states[#states + 1] = doubted and "held back by the hand-picked list" or "finished"
+		result = { kind = doubted and "unsure" or "finished", quests = result.quests,
+			note = doubted and doubted.note or nil, lookCollected = result.lookCollected }
 	end
 
 	result.states = table.concat(states, ",") -- for /why dump

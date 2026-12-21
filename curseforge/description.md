@@ -1,4 +1,4 @@
-![Why do I have this item? Every quest item in your bags and bank says which quest it is for.](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/01-bags.png?v=2)
+![Why do I have this item? Every quest item in your bags and bank says which quest it is for.](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/01-bags.png?v=4)
 
 # Why Do I Have This Item?
 
@@ -21,7 +21,7 @@ This addon answers one question for every quest item you own: **why do I have th
 
 It never deletes or sells anything, and only moves quest items between bank and bags when you click. It labels; you decide.
 
-![How it works](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/02-how-it-works.png?v=2)
+![How it works](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/02-how-it-works.png?v=3)
 
 ## The marks
 
@@ -32,10 +32,10 @@ It never deletes or sells anything, and only moves quest items between bank and 
 | blue `!` | Keep: hand-in for a repeatable quest. |
 | purple `!` | Keep: for a holiday or seasonal event quest (needs Questie). |
 | green `!` | Keep: it opens something, it's a reward you reuse, or you haven't collected its look yet. |
-| triangle | Not sure: a quest uses it, but the addon can't tell whether you still need it, or every quest that used it is finished. The tooltip says which. |
+| triangle | Research before destroying: no quest data says you still need it. Or Not sure: the addon can't tell. The tooltip says which. |
 | gray `?` | No data: no quest is known for this item, so keep it if unsure. |
 
-![What the marks mean](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/03-marks.png?v=2)
+![What the marks mean](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/03-marks.png?v=4)
 
 ## Getting started
 
@@ -51,7 +51,7 @@ It opens the checklist: every quest in your log, grouped by zone, with the zone 
 - **Leftover quest items** come last, in one foldable section per mark.
 - **Hover over an item** for its tooltip, or shift-click it to link it in chat.
 
-![The checklist: every quest by zone, with progress, where to find items, and what is in the bank](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/04-checklist.png?v=3)
+![The checklist: every quest by zone, with progress, where to find items, and what is in the bank](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/04-checklist.png?v=5)
 
 Two buttons in the window's title bar open a drawer beside the checklist:
 
@@ -84,7 +84,8 @@ Parchment is the default theme. The marks and quest numbers keep their colors in
 
 ## Good to know
 
-- **It never tells you to destroy anything.** When every quest that used an item is finished, it shows the triangle and says so: the quest database has been wrong before, and the call is yours.
+- **It never tells you to destroy anything.** When no quest data says you still need an item, it shows the triangle: research before destroying. The quest database has been wrong before, and the call is yours.
+- **It follows the quest chain.** An item stays a keep while a later quest in the same chain is not done, even when that quest doesn't list the item.
 - **A leftover** the addon only remembers from a finished quest gets "keep" while its chain goes on, or the triangle.
 - **A quest reward is not called junk.** It gets the green `!`, unless it can be worn, its look is already in your collection and its quests are done: then the triangle.
 - **Quests for another race or class** leave the triangle until you have finished one yourself.

@@ -122,7 +122,7 @@ fire("CURSOR_CHANGED")
 DeleteCursorItem()
 env.runTimers()
 entry = ns.db.destroyed[#ns.db.destroyed] or {}
-env.ok("a finished item is recorded with its mark", entry.id == 503 and entry.mark == "unsure" and entry.shown == true)
+env.ok("a finished item is recorded with its mark", entry.id == 503 and entry.mark == "finished" and entry.shown == true)
 
 -- an item the addon says nothing about is not recorded
 local before = #ns.db.destroyed
@@ -147,7 +147,7 @@ for _, frame in ipairs(env.frames) do
 	if rawget(frame, "edit") then shown = frame end
 end
 local text = shown and shown.edit._text or ""
-env.ok("dump lists destroyed items", text:find("503 Old Thing", 1, true) ~= nil and text:find("it showed: unsure", 1, true) ~= nil)
+env.ok("dump lists destroyed items", text:find("503 Old Thing", 1, true) ~= nil and text:find("it showed: finished", 1, true) ~= nil)
 
 -- a save from before this version, or a damaged one, still draws
 slot.held, slot.destroyed = nil, "broken"

@@ -378,7 +378,7 @@ local DEPOSIT_GROUP = {
 	number = 2, future = 2,
 	again = 3,
 	event = 4,
-	unknown = 5, unsure = 5, wait = 5,
+	unknown = 5, unsure = 5, finished = 5, wait = 5,
 }
 local GROUP_NAMES = { "keys and kept rewards", "quest items", "repeatable hand-ins", "seasonal items",
 	"unsure and no data" }

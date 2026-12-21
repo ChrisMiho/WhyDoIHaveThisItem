@@ -33,14 +33,15 @@ GOLD, TEXT, MUTED = (255, 209, 0), (236, 234, 229), (160, 166, 178)
 
 # quest number colors, from PALETTE in src/Util.lua
 PALETTE = ["ffd100", "40c8ff", "7dff5a", "ff7d3c", "e68cff", "ffffff", "ff5a8c", "3cf0c8", "c8b46e", "9aa5ff"]
-# marks, from MARKS in src/Marks.lua: (symbol, color, short meaning, explanation)
+# marks, from MARKS in src/Marks.lua: (symbol, color, short meaning, explanation). There is no red X:
+# it was turned off on 2026-12-20, and the listing tells players to check an item before destroying it.
 MARKS = [
-    ("X", "ff3030", "Safe to destroy", "Every quest that used it is finished."),
     ("!", "ffd100", "Keep", "For a quest you haven't picked up."),
     ("!", "4da6ff", "Keep", "Hand-in for a repeatable quest."),
     ("!", "d580ff", "Keep", "For a holiday or seasonal event quest."),
     ("!", "7dff5a", "Keep", "It opens something, or it's a reward you reuse."),
     ("triangle", "ff9a3c", "Not sure", "A quest uses it, but not whether you still need it."),
+    ("triangle", "ff9a3c", "Research before destroying", "No quest data says you still need it. Look it up."),
     ("?", "999999", "No data", "No quest is known for it. Keep it if unsure."),
 ]
 
@@ -495,17 +496,33 @@ LOVE_POTION = {"n": 1, "title": "The Love Potion", "pin": "quest", "items": [
 ROYAL_RESCUE = {"n": 3, "title": "The Royal Rescue", "ready": True}
 
 
+# Where the screenshot of the bags still shows the red X it was taken with: (left, top, right, bottom)
+OLD_X_STAMPS = [(308, 297, 319, 310), (425, 297, 435, 310)]
+
+
+def cover_old_x(shot):
+    """Paint the game's triangle over each red X in the screenshot, the mark those items show now."""
+    draw = ImageDraw.Draw(shot)
+    for left, top, right, bottom in OLD_X_STAMPS:
+        box = (left - 3, top - 3, right + 3, bottom + 3)
+        # smudge the X into the icon behind it, then stamp the triangle where the X was
+        around = shot.crop((box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6)).filter(ImageFilter.GaussianBlur(5))
+        shot.paste(around.crop((6, 6, 6 + box[2] - box[0], 6 + box[3] - box[1])), box[:2])
+        triangle(draw, ((left + right) / 2 + 1, (top + bottom) / 2), 17, rgb("ff9a3c"))
+    return shot
+
+
 def image_bags():
     image, draw = canvas()
     heading(draw, "Why do I have this item?", "Every quest item in your bags and bank says which quest it is for.")
-    shot = Image.open(os.path.join(SHOTS, "bags.png")).convert("RGB")
+    shot = cover_old_x(Image.open(os.path.join(SHOTS, "bags.png")).convert("RGB"))
     box, scale = framed(image, shot, (70, 200), 600)
     draw = ImageDraw.Draw(image)
 
     # (position of the mark in the screenshot, stamp, color, title, text)
     callouts = [
         ((82, 246), "6", PALETTE[5], "A number is a quest", "For quest #6 in your quest log. The number stays until the quest is done."),
-        ((315, 303), "X", "ff3030", "Safe to destroy", "Every quest that used this item is finished."),
+        ((315, 303), "triangle", "ff9a3c", "Research before destroying", "No quest data says you still need it. The tooltip names its quests: look them up first."),
         ((255, 303), "!", "4da6ff", "Keep", "A hand-in for a repeatable quest. The color of the ! says why to keep it."),
         ((489, 303), "?", "999999", "No data", "No quest is known for it, so the addon does not guess."),
     ]
@@ -527,7 +544,7 @@ def image_bags():
 
 def image_marks():
     image, draw = canvas()
-    heading(draw, "What the marks mean", "X = destroy     ! = keep (the color says why)     ? = no data")
+    heading(draw, "What the marks mean", "! = keep (the color says why)     triangle = check first     ? = no data")
 
     panel(draw, (70, 200, 560, 800))
     draw.text((100, 222), "For a quest in your log", font=font(30, bold=True), fill=GOLD)
@@ -548,7 +565,7 @@ def image_marks():
         draw.text((704, y - 3), title, font=font(29, bold=True), fill=rgb(color) if stamp != "?" else TEXT)
         draw.text((704, y + 33), text, font=font(26), fill=TEXT)
         y += 73
-    footer(draw, "In game, the book button on the checklist shows this key. The addon never deletes anything.")
+    footer(draw, "Check the tooltip before you destroy anything. The addon never deletes anything.")
     image.save(os.path.join(OUT, "03-marks.png"))
 
 
@@ -561,7 +578,7 @@ def image_checklist():
         {"name": "Blackrock Spire", "summary": "5 quests \u00b7 4 need items \u00b7 3 in bank", "collapsed": True},
     ]
     loose = [
-        {"mark": ("X", rgb("ff3030")), "name": "Safe to destroy \u00b7 every quest that used it is finished", "summary": "2 items"},
+        {"mark": ("triangle", rgb("ff9a3c")), "name": "Research before destroying \u00b7 no quest data says you still need it", "summary": "2 items"},
     ]
     # CurseForge shows these images at about half size: the window is drawn at twice the game's
     scale = 2
@@ -576,7 +593,7 @@ def image_checklist():
         ("source", "Where to get what's missing", "What drops or sells it, and the zone."),
         ("bank", "What you left in the bank", "A red tag on the item."),
         ("used", "What you already used", "Crossed out, so the next step stands out."),
-        ("loose", "Leftovers, sorted by mark", "Destroy, keep or no data."),
+        ("loose", "Leftovers, sorted by mark", "Keep, research first, or no data."),
     ]
     top = 214
     for index, (name, title, text) in enumerate(points + [(None, "Guide and settings", "The book and the gear, top right.")]):
@@ -641,13 +658,13 @@ def image_how():
                 slot(draw, (x + 40 + col * 132, inner_top + 20), 118, str(col + 1), rgb(PALETTE[col]))
             text = "The number appears on the quest's items in your bags and bank. Match the number and grab the item."
         else:
-            for col, (stamp, color) in enumerate([("X", "ff3030"), ("!", "ffd100"), ("?", "999999")]):
+            for col, (stamp, color) in enumerate([("!", "ffd100"), ("triangle", "ff9a3c"), ("?", "999999")]):
                 slot(draw, (x + 40 + col * 132, inner_top + 20), 118, stamp, rgb(color))
-                label = ["destroy", "keep", "no data"][col]
+                label = ["keep", "check first", "no data"][col]
                 draw.text((x + 40 + col * 132 + 59, inner_top + 152), label, font=font(27), fill=MUTED, anchor="ma")
-            text = "Quest items that match no quest in your log get a mark instead. Hover over one to see why."
+            text = "Quest items that match no quest in your log get a mark instead. Hover over one before you destroy it."
         paragraph(draw, (x + 30, inner_top + 262), text, font(29), TEXT, card_w - 56)
-    footer(draw, "The addon only labels items. It never deletes or moves anything.")
+    footer(draw, "The addon labels items and never deletes anything. You decide what to destroy.")
     image.save(os.path.join(OUT, "02-how-it-works.png"))
 
 
