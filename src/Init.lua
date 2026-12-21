@@ -20,7 +20,7 @@ local SetOption, SetSize, ShowDump = ns.SetOption, ns.SetSize, ns.ShowDump
 local RegisterOptionsPanel, ResetNumbers = ns.RegisterOptionsPanel, ns.ResetNumbers
 
 -- What this release brings, for the "Updated to" line at login. Update it every release.
-local WHATS_NEW = "no more red X: finished items show the triangle, and the checklist can take from and fill the bank"
+local WHATS_NEW = "finished items say research before destroying, and are kept while their quest chain goes on"
 
 local TITLE = "|cff40c8ffWhy Do I Have This Item?|r" -- the welcome line says the full name, in the tag's blue
 

@@ -5,6 +5,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-21
+
+Items whose quests are done now ask you to research before destroying, and an item stays a keep while a later quest in its chain is still to do.
+
 ### Changed
 - An item whose quests are all finished now says **"Research before destroying · no quest data says you still need it"** instead of "Not sure". It still shows the warning triangle. The quest data can't prove an item is useless, only that it no longer lists a use, so look it up before you destroy it. It has its own section in the checklist and its own line in the guide.
 
