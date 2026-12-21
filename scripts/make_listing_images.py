@@ -41,7 +41,7 @@ MARKS = [
     ("!", "d580ff", "Keep", "For a holiday or seasonal event quest."),
     ("!", "7dff5a", "Keep", "It opens something, or it's a reward you reuse."),
     ("triangle", "ff9a3c", "Not sure", "A quest uses it, but not whether you still need it."),
-    ("triangle", "ff9a3c", "Research before destroying", "No quest data says you still need it. Look it up."),
+    ("triangle", "ff9a3c", "Research before destroying", "No future quest detected. Research before you destroy it."),
     ("?", "999999", "No data", "No quest is known for it. Keep it if unsure."),
 ]
 
@@ -522,7 +522,7 @@ def image_bags():
     # (position of the mark in the screenshot, stamp, color, title, text)
     callouts = [
         ((82, 246), "6", PALETTE[5], "A number is a quest", "For quest #6 in your quest log. The number stays until the quest is done."),
-        ((315, 303), "triangle", "ff9a3c", "Research before destroying", "No quest data says you still need it. The tooltip names its quests: look them up first."),
+        ((315, 303), "triangle", "ff9a3c", "Research before destroying", "No future quest detected. Research before you destroy it."),
         ((255, 303), "!", "4da6ff", "Keep", "A hand-in for a repeatable quest. The color of the ! says why to keep it."),
         ((489, 303), "?", "999999", "No data", "No quest is known for it, so the addon does not guess."),
     ]

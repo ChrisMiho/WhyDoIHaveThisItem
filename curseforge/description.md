@@ -1,4 +1,4 @@
-![Why do I have this item? Every quest item in your bags and bank says which quest it is for.](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/01-bags.png?v=4)
+![Why do I have this item? Every quest item in your bags and bank says which quest it is for.](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/01-bags.png?v=5)
 
 # Why Do I Have This Item?
 
@@ -35,7 +35,7 @@ It never deletes or sells anything, and only moves quest items between bank and 
 | triangle | Research before destroying: no quest data says you still need it. Or Not sure: the addon can't tell. The tooltip says which. |
 | gray `?` | No data: no quest is known for this item, so keep it if unsure. |
 
-![What the marks mean](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/03-marks.png?v=4)
+![What the marks mean](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/03-marks.png?v=5)
 
 ## Getting started
 
