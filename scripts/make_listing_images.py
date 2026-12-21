@@ -40,8 +40,8 @@ MARKS = [
     ("!", "4da6ff", "Keep", "Hand-in for a repeatable quest."),
     ("!", "d580ff", "Keep", "For a holiday or seasonal event quest."),
     ("!", "7dff5a", "Keep", "It opens something, or it's a reward you reuse."),
-    ("triangle", "ff9a3c", "Not sure", "A quest uses it, but not whether you still need it."),
-    ("triangle", "ff9a3c", "Research before destroying", "No future quest detected. Research before you destroy it."),
+    # one row for the triangle: in game it says "Research" or "Not sure", the tooltip says why
+    ("triangle", "ff9a3c", "Research", "No future quest detected, or the addon can't tell."),
     ("?", "999999", "No data", "No quest is known for it. Keep it if unsure."),
 ]
 
@@ -172,6 +172,8 @@ HEADER_H, QUEST_H, ITEM_H, QUEST_GAP = 20, 20, 20, 4
 TITLE_HEIGHT, LIST_LEFT, LIST_RIGHT = 24, 12, 16
 INSET = {"parchment": 4, "stone": 11}  # how far a textured theme's inside starts from its edge
 READY_GREEN, BANK_RED = (125, 255, 90), (255, 80, 80)
+BUTTON_GOLD = (255, 210, 0)  # the Take and Put all in bank buttons, from ChecklistView.lua
+BANKBAR_H = 22
 
 
 def load_themes():
@@ -240,8 +242,10 @@ def parchment(width, height, seed=7):
     return Image.composite(Image.new("RGB", size, (150, 108, 62)), paper, edge)
 
 
-def chip(image, s, x, cy, parts, min_w=0, anchor="center", fnt=None, height=16):
-    """Skin.Chip: the dark rounded chip that numbers, marks and tags sit on. parts: [(text, color)]."""
+def chip(image, s, x, cy, parts, min_w=0, anchor="center", fnt=None, height=16, button=False):
+    """Skin.Chip: the dark rounded chip that numbers, marks and tags sit on. parts: [(text, color)].
+
+    A button (a clickable chip) has a brighter edge, the way Skin.Chip draws one with an action."""
     draw = ImageDraw.Draw(image)
     fnt = fnt or game_font(round(10 * s))
     widths = [11 * s if text == "triangle" else draw.textlength(text, font=fnt) for text, _ in parts]
@@ -249,7 +253,8 @@ def chip(image, s, x, cy, parts, min_w=0, anchor="center", fnt=None, height=16):
     x0 = x - w / 2 if anchor == "center" else x - w
     box = (x0, cy - height * s / 2, x0 + w, cy + height * s / 2)
     blend(image, box, (0, 0, 0), 0.8, radius=3 * s)
-    draw.rounded_rectangle(tuple(round(v) for v in box), radius=round(3 * s), outline=(70, 64, 54))
+    draw.rounded_rectangle(tuple(round(v) for v in box), radius=round(3 * s),
+                           outline=(118, 116, 112) if button else (70, 64, 54))
     tx = x0 + (w - sum(widths)) / 2
     for (text, color), tw in zip(parts, widths):
         if text == "triangle":
@@ -264,10 +269,12 @@ def item_icon(name, size):
     return Image.open(os.path.join(SHOTS, "icons", name + ".png")).convert("RGB").resize((size, size), Image.LANCZOS)
 
 
-def draw_list(layer, theme, s, zones, loose=()):
+def draw_list(layer, theme, s, zones, loose=(), bank_open=False):
     """RenderChecklist: zone headers, quests, items, then the leftover items by mark.
 
-    zones: [{name, summary, collapsed, quests: [{n, title, ready, bare, pin, items: [
+    bank_open: the bank strip with Put all in bank on top, Take all on a zone with "take", and Take
+    buttons in place of the red "in bank" tags.
+    zones: [{name, summary, collapsed, take, quests: [{n, title, ready, bare, pin, items: [
                {icon, name, have, need, bank, bags, used, source, quality, pin, source_pin}]}]}]
     loose: [{mark: (symbol, color), name, summary, pin}]   (drawn folded)
     Returns {pin: y in pixels} and the height the rows take, in pixels.
@@ -278,14 +285,19 @@ def draw_list(layer, theme, s, zones, loose=()):
     f12, f10 = game_font(round(12 * s)), game_font(round(10 * s))
     pins = {}
 
-    def header(y, title, summary, collapsed, mark=None):
+    def header(y, title, summary, collapsed, mark=None, take=False):
         blend(layer, (0, y * s, width * s, (y + HEADER_H) * s), c["HEADER_BG"], 0.95)
         cx, cy, r = 11 * s, (y + HEADER_H / 2) * s, 4 * s
         points = [(cx - r * 0.7, cy - r), (cx + r * 0.8, cy), (cx - r * 0.7, cy + r)] if collapsed else \
                  [(cx - r, cy - r * 0.7), (cx + r, cy - r * 0.7), (cx, cy + r * 0.8)]
         draw.polygon(points, fill=c["HEADER_TEXT"])
-        summary_w = draw.textlength(summary, font=f10)
-        ink(draw, ((width - 8) * s, cy), summary, f10, mix(c["HEADER_BG"], c["HEADER_TEXT"], 0.85), anchor="rm")
+        summary_right = width - 8
+        if take:  # Take all, with the summary to its left
+            box = chip(layer, s, (width - 8) * s, cy, [("Take all", BUTTON_GOLD)], anchor="right", fnt=f10, button=True)
+            summary_right = box[0] / s - 8
+            pins["takeall"] = cy
+        summary_w = draw.textlength(summary, font=f10) + (width - 8 - summary_right) * s
+        ink(draw, (summary_right * s, cy), summary, f10, mix(c["HEADER_BG"], c["HEADER_TEXT"], 0.85), anchor="rm")
         left = 22
         if mark:
             chip(layer, s, CHIP_X * s, cy, [mark], MARK_MIN, fnt=f10)
@@ -307,7 +319,9 @@ def draw_list(layer, theme, s, zones, loose=()):
             blend(layer, (round((INDENT - 1) * s), round(cy - 9 * s), round((INDENT + 17) * s), round(cy + 9 * s)),
                   c["BG"], 0.55)
         right = width - PAD
-        if item.get("bank"):
+        if item.get("bank") and bank_open:
+            chip(layer, s, right * s, cy, [("Take %d" % item["bank"], BUTTON_GOLD)], anchor="right", fnt=f10, button=True)
+        elif item.get("bank"):
             chip(layer, s, right * s, cy, [("%d in bank" % item["bank"], BANK_RED)], anchor="right", fnt=f10)
         right -= column
         name_right = right - COUNT_W - 8
@@ -331,8 +345,14 @@ def draw_list(layer, theme, s, zones, loose=()):
             blend(layer, (TEXT_X * s, cy, TEXT_X * s + draw.textlength(name, font=f12), cy + max(1, round(s))), c["MUTED"])
 
     y = 4
+    if bank_open:  # the strip at the top of the list: "Bank open", and Put all in bank
+        cy = (y + BANKBAR_H / 2) * s
+        ink(draw, (PAD * s, cy), "Bank open", f10, c["MUTED"])
+        chip(layer, s, (width - PAD) * s, cy, [("Put all in bank", BUTTON_GOLD)], anchor="right", fnt=f10, button=True)
+        pins["putall"] = cy
+        y += BANKBAR_H + 4
     for zone in zones:
-        header(y, zone["name"], zone["summary"], zone.get("collapsed"))
+        header(y, zone["name"], zone["summary"], zone.get("collapsed"), take=bank_open and zone.get("take"))
         if "pin" in zone:
             pins[zone["pin"]] = (y + HEADER_H / 2) * s
         y += HEADER_H + 4
@@ -403,7 +423,7 @@ def book_icon(draw, center, radius, color, gap):
     draw.line([(cx, cy - radius * 0.6), (cx, cy + radius * 0.85)], fill=gap, width=max(1, round(radius * 0.12)))
 
 
-def draw_window(theme, s, width, height, zones, loose=()):
+def draw_window(theme, s, width, height, zones, loose=(), bank_open=False):
     """Skin.Window with the checklist in it. Sizes are in the game's units; s scales them to pixels.
 
     Returns the window as an image, its outline as a mask, and {pin: y in pixels} for callouts.
@@ -426,7 +446,7 @@ def draw_window(theme, s, width, height, zones, loose=()):
     box = (round((inset + LIST_LEFT) * s), round((inset + TITLE_HEIGHT + 8) * s),
            round((width - inset - LIST_RIGHT) * s), round((height - inset - 8) * s))
     layer = image.crop(box)
-    pins, used = draw_list(layer, theme, s, zones, loose)
+    pins, used = draw_list(layer, theme, s, zones, loose, bank_open)
     image.paste(layer, box[:2])
     pins = {name: y + box[1] for name, y in pins.items()}
     draw = ImageDraw.Draw(image)
@@ -522,7 +542,7 @@ def image_bags():
     # (position of the mark in the screenshot, stamp, color, title, text)
     callouts = [
         ((82, 246), "6", PALETTE[5], "A number is a quest", "For quest #6 in your quest log. The number stays until the quest is done."),
-        ((315, 303), "triangle", "ff9a3c", "Research before destroying", "No future quest detected. Research before you destroy it."),
+        ((315, 303), "triangle", "ff9a3c", "Research", "No future quest detected, or the addon can't tell."),
         ((255, 303), "!", "4da6ff", "Keep", "A hand-in for a repeatable quest. The color of the ! says why to keep it."),
         ((489, 303), "?", "999999", "No data", "No quest is known for it, so the addon does not guess."),
     ]
@@ -565,42 +585,44 @@ def image_marks():
         draw.text((704, y - 3), title, font=font(29, bold=True), fill=rgb(color) if stamp != "?" else TEXT)
         draw.text((704, y + 33), text, font=font(26), fill=TEXT)
         y += 73
-    footer(draw, "Check the tooltip before you destroy anything. The addon never deletes anything.")
+    footer(draw, "Hover over any item for the details.")
     image.save(os.path.join(OUT, "03-marks.png"))
 
 
 def image_checklist():
     image, draw = canvas()
     heading(draw, "The checklist", "Every quest and its items, by zone.")
+    # drawn with the bank open, so that its buttons show: Put all in bank, Take all, Take
     zones = [
-        {"name": "Blackrock Depths", "summary": "3 quests \u00b7 1 needs items \u00b7 1 in bank", "quests": [
+        {"name": "Blackrock Depths", "summary": "3 quests \u00b7 1 needs items \u00b7 1 in bank", "take": True, "quests": [
             LOVE_POTION, {"n": 2, "title": "Operation: Death to Angerforge"}, ROYAL_RESCUE]},
-        {"name": "Blackrock Spire", "summary": "5 quests \u00b7 4 need items \u00b7 3 in bank", "collapsed": True},
     ]
     loose = [
-        {"mark": ("triangle", rgb("ff9a3c")), "name": "Research before destroying \u00b7 no quest data says you still need it", "summary": "2 items"},
+        {"mark": ("triangle", rgb("ff9a3c")), "name": "Research \u00b7 no quest data says you still need it", "summary": "2 items"},
     ]
     # CurseForge shows these images at about half size: the window is drawn at twice the game's
     scale = 2
-    window, mask, pins = draw_window(load_themes()["parchment"], scale, 430, 406, zones, loose)
+    window, mask, pins = draw_window(load_themes()["parchment"], scale, 430, 406, zones, loose, bank_open=True)
     x, y = W - 60 - window.width, 64
     place(image, window, mask, (x, y))
     draw = ImageDraw.Draw(image)
 
+    # headings only: the window beside them shows the rest
     points = [
-        ("quest", "Every quest, by zone", "Under the number it carries everywhere."),
-        ("progress", "Progress on every item", "A bar and a count. Ready quests say so."),
-        ("source", "Where to get what's missing", "What drops or sells it, and the zone."),
-        ("bank", "What you left in the bank", "A red tag on the item."),
-        ("used", "What you already used", "Crossed out, so the next step stands out."),
-        ("loose", "Leftovers, sorted by mark", "Keep, research first, or no data."),
+        ("quest", "Every quest, by zone"),
+        ("progress", "Progress on every item"),
+        ("source", "Where to get what's missing"),
+        ("bank", "Take it from the bank"),
+        ("used", "What you already used"),
+        ("loose", "Leftovers, sorted by mark"),
+        ("putall", "Put all in bank"),
+        (None, "Guide and settings"),
     ]
     top = 214
-    for index, (name, title, text) in enumerate(points + [(None, "Guide and settings", "The book and the gear, top right.")]):
+    for index, (name, title) in enumerate(points):
         pin(draw, (92, top + 24), index + 1, radius=22)
-        draw.text((134, top - 4), title, font=font(35, bold=True), fill=TEXT)
-        draw.text((134, top + 46), text, font=font(26), fill=MUTED)
-        top += 93
+        draw.text((134, top + 24), title, font=font(35, bold=True), fill=TEXT, anchor="lm")
+        top += 80
         if name:
             pin(draw, (x - 2, y + pins[name]), index + 1, radius=17)
         else:  # the two buttons in the title bar
@@ -609,17 +631,19 @@ def image_checklist():
 
 
 def image_themes():
-    height = 1070  # taller than the others, so four windows fit at a readable size
+    height = 1120  # taller than the others, so four windows fit at a readable size
     image, draw = canvas(W, height)
     draw.text((70, 40), "Five themes", font=font(58, bold=True), fill=GOLD)
     draw.text((W - 70, 74), "Parchment is the default. Pick another in the settings.", font=font(28), fill=TEXT, anchor="ra")
     themes = load_themes()
-    quest = dict(LOVE_POTION, items=LOVE_POTION["items"][:2])
-    zones = [{"name": "Blackrock Depths", "summary": "2 quests \u00b7 1 needs items", "quests": [quest, ROYAL_RESCUE]}]
-    scale = 1.85
+    # with the bank open, so that each theme shows its buttons too
+    quest = dict(LOVE_POTION, items=[LOVE_POTION["items"][0], LOVE_POTION["items"][2]])
+    zones = [{"name": "Blackrock Depths", "summary": "2 quests \u00b7 1 needs items \u00b7 1 in bank", "take": True,
+              "quests": [quest, ROYAL_RESCUE]}]
+    scale = 1.7
     others = [theme for theme in themes.values() if theme["id"] != "parchment"]
     for index, theme in enumerate(others):
-        window, mask, _ = draw_window(theme, scale, 400, 212, zones)
+        window, mask, _ = draw_window(theme, scale, 440, 240, zones, bank_open=True)
         gap = 40
         x = (W - 2 * window.width - gap) // 2 + (index % 2) * (window.width + gap)
         y = 186 + (index // 2) * (window.height + 62)
@@ -660,11 +684,11 @@ def image_how():
         else:
             for col, (stamp, color) in enumerate([("!", "ffd100"), ("triangle", "ff9a3c"), ("?", "999999")]):
                 slot(draw, (x + 40 + col * 132, inner_top + 20), 118, stamp, rgb(color))
-                label = ["keep", "check first", "no data"][col]
+                label = ["keep", "research", "no data"][col]
                 draw.text((x + 40 + col * 132 + 59, inner_top + 152), label, font=font(27), fill=MUTED, anchor="ma")
-            text = "Quest items that match no quest in your log get a mark instead. Hover over one before you destroy it."
+            text = "Quest items that match no quest in your log get a mark instead. Hover over one for more details."
         paragraph(draw, (x + 30, inner_top + 262), text, font(29), TEXT, card_w - 56)
-    footer(draw, "The addon labels items and never deletes anything. You decide what to destroy.")
+    footer(draw, "The addon only labels items. You decide what to keep.")
     image.save(os.path.join(OUT, "02-how-it-works.png"))
 
 

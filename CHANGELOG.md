@@ -5,6 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- An item a quest needs but the quest data doesn't list now shows under that quest in the checklist, with its "in bank" tag or **Take** button. The Amulet of Draconic Subversion is the case: you wear it to hand in the Test of Skulls quests, and the checklist didn't show that it was in your bank.
+
+### Changed
+- No wording in the addon talks about deleting or destroying items any more. The triangle says **"Research"**, a quest item you no longer have says "none left", and the guide just says to hover over an item for its quest. `/why dump` calls its record "items removed from your bags".
+
 ## [1.10.0] - 2026-12-21
 
 Items whose quests are done now ask you to research before destroying, and an item stays a keep while a later quest in its chain is still to do.

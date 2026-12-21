@@ -70,6 +70,21 @@ local function LearnFromQuestie(QuestieDB, questID, items, held)
 	end
 end
 
+-- questID -> { itemID, ... } from the hand-picked list's quests = { ... }: items a quest needs that the
+-- database does not tie to it, such as the Onyxia disguise, worn to hand in the Test of Skulls quests.
+-- Only lines with an ID: a name-only line cannot be told apart from another item before it is seen.
+local knownFor = {}
+for _, entry in ipairs(type(ns.KnownItems) == "table" and ns.KnownItems or {}) do
+	if type(entry) == "table" and type(entry.id) == "number" and type(entry.quests) == "table" then
+		for _, questID in ipairs(entry.quests) do
+			if type(questID) == "number" then
+				knownFor[questID] = knownFor[questID] or {}
+				table.insert(knownFor[questID], entry.id)
+			end
+		end
+	end
+end
+
 local textsOf = {} -- questID -> lowercased objective texts of this session
 
 local function LearnFromObjectives(questID, names)
@@ -108,6 +123,9 @@ local function Learn(slot, QuestieDB, header)
 		LearnFromQuestie(QuestieDB, slot.id, slot.items, slot.held)
 	end
 	LearnFromObjectives(slot.id, slot.names)
+	for _, itemID in ipairs(knownFor[slot.id] or {}) do
+		slot.items[itemID] = true
+	end
 
 	-- the header the quest sits under in your own log wins, Questie fills the gap
 	local zone = header or slot.zone or (QuestieDB and ZoneFromQuestie(QuestieDB, slot.id))

@@ -27,6 +27,10 @@ local fang = find("Wolf Fang") or {}
 env.ok("progress", fang.have == 1 and fang.need == 3 and fang.missing == true
 	and type(fang.source) == "string" and fang.source:find("Angry Bear", 1, true) ~= nil)
 env.ok("bank", (find("Bear Paw") or {}).inBank == 2)
+-- a hand-picked line that names a quest lists its item under that quest, as the Onyxia disguise is
+-- listed under the Test of Skulls quests: worn to hand them in, so the player must bring it
+local amulet = find("Disguise Amulet")
+env.ok("hand-picked item under its quest", amulet ~= nil and amulet.inBags == 2)
 
 local bad
 local function walk(v)

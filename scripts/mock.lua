@@ -254,8 +254,8 @@ function M.Load(repo)
 				table.insert(ns.KnownItems, { name = "Doubted Thing", mark = "unsure", note = "Nobody has checked." })
 				table.insert(ns.KnownItems, { name = "Doubted But Wanted", mark = "unsure", note = "Nobody has checked." })
 				-- lines that name more quests: one still in the log, one finished
-				table.insert(ns.KnownItems, { name = "Disguise Amulet", mark = "unsure", quests = { 101 }, note = "Worn to hand in." })
-				table.insert(ns.KnownItems, { name = "Spent Disguise", mark = "unsure", quests = { 301 }, note = "Worn to hand in." })
+				table.insert(ns.KnownItems, { id = 540, name = "Disguise Amulet", mark = "unsure", quests = { 101 }, note = "Worn to hand in." })
+				table.insert(ns.KnownItems, { id = 541, name = "Spent Disguise", mark = "unsure", quests = { 301 }, note = "Worn to hand in." })
 			end
 		end
 	end

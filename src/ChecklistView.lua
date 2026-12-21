@@ -31,7 +31,7 @@ local PUT_ALL_TIP = "Move the quest items in your bags into the bank, most usefu
 local BANK_OPEN = "Bank open"
 local NOTHING_TO_PUT = "No quest items in your bags to put in the bank."
 local BANKBAR_H = 22
-local DESTROYED = "|cffff5050destroyed|r" -- in the bank chip's place: the last of it was destroyed by the player
+local DESTROYED = "|cffff5050none left|r" -- in the bank chip's place: the player got rid of the last of it
 local USED = "used" -- a crossed-out item: held for this quest, used up since
 local USED_ALPHA = 0.45 -- its icon, faded
 local WAITING = { mark = "|cff999999" .. ELLIPSIS .. "|r", name = "Still checking" .. ELLIPSIS }

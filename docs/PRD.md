@@ -84,7 +84,7 @@ How the addon learns that an item belongs to a quest in the log, in order:
 ## Marks
 
 `!` keep (the color says why), `?` no data, and a warning triangle for "not
-sure" or "research before destroying".
+sure" or "research".
 
 **There is no red `X`.** The owner turned it off on 2026-12-20, before 1.9.0
 shipped, after it told players to destroy the Amulet of Draconic Subversion
@@ -92,16 +92,16 @@ while they still needed it for the Test of Skulls quests. The addon still works
 out when every quest that used an item is finished (the "finished" answer, the
 rules for which are below). It cannot know that an item is useless, only that
 no quest data says it is still needed, so it asks the player to look it up:
-the warning triangle with "Research before destroying · no quest data says you
+the warning triangle with "Research · no quest data says you
 still need it". A `safe` line on the hand-picked list shows "Research before
 destroying · players report it's no longer needed". The addon never tells a
 player to destroy anything; that call is the player's. Wherever this document
-still says `X`, read "the finished answer, research before destroying".
+still says `X`, read "the finished answer, research".
 Bringing a destroy mark back needs the owner's say.
 
 | Mark | Meaning | Rule |
 |---|---|---|
-| warning triangle | Research before destroying | The finished answer. Only on evidence, never on the addon's own guess. Either the quest database names the quests that use the item, at least one of them is finished, no later quest in the chain of a finished one is still to do (see "The chain goes on" below), and every other one is finished too or closed to this character (wrong race or class, or the exclusive alternative was completed; see "Closed to this character" below), or a player has confirmed the item is junk and it is on the hand-picked list as `safe`. Never given to an access item, nor to an item whose look you have not collected. Given to a quest reward only when the reward can be worn for its look and that look is in your collection (see "Looks" below). |
+| warning triangle | Research | The finished answer. Only on evidence, never on the addon's own guess. Either the quest database names the quests that use the item, at least one of them is finished, no later quest in the chain of a finished one is still to do (see "The chain goes on" below), and every other one is finished too or closed to this character (wrong race or class, or the exclusive alternative was completed; see "Closed to this character" below), or a player has confirmed the item is junk and it is on the hand-picked list as `safe`. Never given to an access item, nor to an item whose look you have not collected. Given to a quest reward only when the reward can be worn for its look and that look is in your collection (see "Looks" below). |
 | yellow `!` | Keep | A quest you do not have still uses it, or the item starts a quest. Also the leftover of a quest you abandoned. |
 | blue `!` | Keep | It is a hand-in for a repeatable or daily quest, by the database or by the hand-picked list. Such a quest is never "finished". |
 | purple `!` | Keep | It is for a holiday or seasonal event quest. Needs Questie, which knows the events; with QuestieDB alone these show yellow. |
@@ -129,7 +129,7 @@ order:
 8. At least one quest is finished and the rest are finished or closed, but a
    later quest in the chain of a finished one is still to do: yellow `!`, "a
    later quest in the same chain isn't finished". See "The chain goes on".
-9. Otherwise: the finished answer, research before destroying. An `unsure`
+9. Otherwise: the finished answer, research. An `unsure`
    line makes it "not sure" with its note instead.
 
 ### The chain goes on
@@ -216,7 +216,7 @@ For a remembered leftover the database knows nothing about:
    each quest and every quest that lists it as a prerequisite; the database
    knows chains even where it knows no items.
 3. The quest was turned in and the chain is finished, or has no later quest:
-   research before destroying. If another item in the database has the same
+   research. If another item in the database has the same
    name, it is "not sure" instead, and the tooltip says why.
 
 It becomes an `X` only when a player confirms it and a `safe` line is added to
@@ -265,7 +265,7 @@ Four kinds of line:
   the Deadwood Tribal Beads for the Barkskin furbolgs showed a gray `?` until
   they were listed.
 
-- **`safe` (research before destroying, "players report it's no longer
+- **`safe` (research, "players report it's no longer
   needed")**: a player has confirmed the item is junk once its quest is done,
   and the database cannot say so itself. There is no red `X`, so this only
   changes the tooltip's reason. The bar is that
@@ -282,7 +282,10 @@ Four kinds of line:
 
 Any line may also name quests the database does not tie to the item
 (`quests = { ... }`), and the item counts as used by them as well: it gets
-their number while one is in the log, and is kept while any is still to do.
+their number while one is in the log, is listed under them in the checklist
+(with its bank tag and Take button, so a player who must wear it to hand a
+quest in sees that it is in the bank), and is kept while any is still to do.
+Only a line with an item ID is listed in the checklist.
 The Amulet of Draconic Subversion is the case: the database ties it only to
 "Emberstrife", but Emberstrife speaks only to a player wearing it, and he gives
 and takes the four Test of Skulls quests and gives "Ascension...". Without the
@@ -360,7 +363,7 @@ quest number: the marks mean the same in every theme.
   given it, so it counts as held even if the addon never saw it. An item that left your bags some other way (handed
   to an NPC, taken by the quest) also reads as used.
 - **A destroyed item is not a used one.** When you destroy the last of such an
-  item, its row says "destroyed" in red, is not crossed out, and keeps saying
+  item, its row says "none left" in red, is not crossed out, and keeps saying
   where the item comes from.
 - **Take from the bank.** While the bank is open, the red "in bank" tag on a
   quest's item becomes a **Take 3** button that moves every bank stack of that
@@ -403,7 +406,9 @@ Every line the addon shows follows one set of rules:
 
 - **Verdict first, then the reason**, joined by `·`: "Keep · for a quest you
   haven't picked up". Each mark has one fixed phrase, used everywhere: "Keep",
-  "Not sure", "Research before destroying", "No data". There is no "Safe to
+  "Not sure", "Research", "No data". No line the player reads says to delete,
+  destroy or get rid of an item, or calls one junk: the addon labels, the
+  player decides (the owner's call, 2026-12-21). There is no "Safe to
   destroy" or "Probably safe".
 - Plain, friendly sentences, correct plurals, no dashes as separators and no
   trailing colons on headlines.
@@ -452,7 +457,7 @@ other quest item shows the gray `?`. Questie itself is not needed.
 - **A reward that is in fact junk** shows green instead of `X`, unless it can
   be worn for its look and the look is collected. That is the price of never
   calling a real key junk.
-- **A leftover is only ever "research before destroying".** The chain check
+- **A leftover is only ever "research".** The chain check
   cannot see a later quest that the database does not list, or one
   outside the chain that reuses the item.
 - **Without Bagnon**, the bank is unknown until it has been opened once.

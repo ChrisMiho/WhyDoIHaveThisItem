@@ -167,7 +167,7 @@ local function BuildGuide(parent)
 	local hint = Text(parent, "GameFontHighlightSmall", "MUTED")
 	hint:SetWidth(PAGE_WIDTH)
 	hint:SetPoint("TOPLEFT", 0, y - 6)
-	hint:SetText("Hover over any item for its quest. The addon never deletes anything.")
+	hint:SetText("Hover over any item for its quest.")
 	return -y + 6 + (hint:GetStringHeight() or 12) + 8
 end
 
@@ -706,13 +706,13 @@ local function BuildDumpText()
 			names[#names + 1] = name
 		end
 		sort(names)
-		out[#out + 1] = ("#%d quest %d [%s] %s | ids: %s | names: %s | held: %s | destroyed: %s"):format(n, slot.id,
+		out[#out + 1] = ("#%d quest %d [%s] %s | ids: %s | names: %s | held: %s | removed: %s"):format(n, slot.id,
 			tostring(slot.zone), tostring(slot.title), table.concat(ids, ","), table.concat(names, "; "),
 			SortedKeys(slot.held), SortedKeys(slot.destroyed))
 	end
 
 	out[#out + 1] = ""
-	out[#out + 1] = "--- destroyed items (oldest first), and what the addon said about each ---"
+	out[#out + 1] = "--- items removed from your bags (oldest first), and what the addon said about each ---"
 	for _, entry in ipairs(ns.db.destroyed) do
 		if type(entry) == "table" then
 			out[#out + 1] = DestroyedLine(entry)

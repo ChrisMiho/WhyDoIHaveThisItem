@@ -11,7 +11,7 @@ local DOT = " \194\183 " -- space, middle dot, space
 local VERDICT = {
 	keep = "Keep",
 	unsure = "Not sure",
-	research = "Research before destroying",
+	research = "Research",
 	nodata = "No data",
 }
 

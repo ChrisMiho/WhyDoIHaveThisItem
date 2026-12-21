@@ -21,18 +21,17 @@ or a bank dump you can see at a glance what to grab before flying out.
 | blue `!` | Keep: hand-in for a repeatable quest. |
 | purple `!` | Keep: for a holiday or seasonal event quest (needs Questie). |
 | green `!` | Keep: it opens something, or it's a reward you reuse (a dungeon key, a boss summon), or you haven't collected its look yet. |
-| warning triangle | Research before destroying: no quest data says you still need it, because every quest that used it is finished. Look it up before you destroy it. Or Not sure: a quest uses it, but the addon can't tell whether you still need it, for example its quests are only for another race or class. The tooltip says which. |
+| warning triangle | Research: no quest data says you still need it, because every quest that used it is finished. Or Not sure: a quest uses it, but the addon can't tell whether you still need it, for example its quests are only for another race or class. Hover over it for the details. |
 | gray `?` | No data: no quest is known for this item, so keep it if unsure. |
 
 `!` means keep (the color says why), `?` means the addon has no data, and the
 warning triangle means it isn't sure. The tooltip always gives the verdict
 first, then the reason.
 
-The addon never tells you to destroy anything. When every quest that used an
-item is finished, it shows the triangle with "Research before destroying": the
-quest data no longer says you need it, but the data has been wrong about items
-that were still needed, such as the Onyxia disguise amulet. Whether to destroy
-it is your call. Before it says that, it also checks the rest of the quest
+The addon only labels items. When every quest that used an item is finished,
+it shows the triangle with "Research": the quest data no longer says you need
+it, but the data has been wrong about items that were still needed, such as the
+Onyxia disguise amulet. What to keep is your call. Before it says that, it also checks the rest of the quest
 chain: if a later quest in the same chain is not done, the item is a keep.
 
 Marks go on quest items: items the game files as quest items, and gear
@@ -77,8 +76,8 @@ move the window; it stays where you put it, per character.
 - An item you still need and don't have in the bank says where it comes from:
   what drops, holds or sells it, and the zone.
 - An item a quest gave you and that you have since used up (an empty vial you
-  filled) is crossed out and says "used". If you destroyed it instead, it says
-  "destroyed" in red and still says where to get another.
+  filled) is crossed out and says "used". If it left your bags some other way,
+  it says "none left" in red and still says where to get another.
 - Every quest in your log is listed. One with no items says "No items to collect".
 - Quest items for no quest in your log come last, one foldable section per
   mark.
@@ -180,13 +179,13 @@ new name. To keep them, quit the game and, for each character, in
 
 ## Good to know
 
-- The addon never deletes anything, and never tells you to. It only moves
+- The addon only labels items. It only moves
   quest items between your bank and bags, and only when you click **Take** or
   **Put all in bank** in the checklist.
-- "Research before destroying" is the most it will say. That goes for an item
-  the addon merely remembers as the leftover of a finished quest too, and
-  either kind is "keep" while a later quest in the same chain is open. Either way, check the quest named in the tooltip before destroying
-  anything.
+- "Research" is the most it will say. That goes for an item the addon merely
+  remembers as the leftover of a finished quest too, and either kind is "keep"
+  while a later quest in the same chain is open. Either way, the tooltip names
+  the quest to look up.
 - The quest database does not know every item. An item it has no record of
   shows a gray `?`, whatever its real status.
 - Without Bagnon, the addon learns what is in your bank the first time you
@@ -219,9 +218,9 @@ there are in [`docs/PRD.md`](docs/PRD.md).
 Type `/why dump`, copy the text (Ctrl+A, Ctrl+C), and include it in a
 [GitHub issue](https://github.com/ChrisMiho/WhyDoIHaveThisItem/issues).
 
-The dump also lists the last 50 quest items you destroyed, with what the addon
-was showing on each at that moment. If an item you destroyed turned out to be
-needed, that list shows what the addon said about it. It stays on your computer unless you
+The dump also lists the last 50 quest items removed from your bags, with what
+the addon was showing on each at that moment. If one turned out to be needed,
+that list shows what the addon said about it. It stays on your computer unless you
 paste it into a report.
 
 ## Development

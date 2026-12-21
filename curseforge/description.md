@@ -1,4 +1,4 @@
-![Why do I have this item? Every quest item in your bags and bank says which quest it is for.](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/01-bags.png?v=5)
+![Why do I have this item? Every quest item in your bags and bank says which quest it is for.](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/01-bags.png?v=6)
 
 # Why Do I Have This Item?
 
@@ -19,9 +19,9 @@ This addon answers one question for every quest item you own: **why do I have th
 - **Close the bank with quest items inside** and one line in chat says how many and names the first two.
 - **Bank open? Take it.** The checklist's "in bank" tag becomes a Take button, and each zone gets Take all: your quest items come out of the bank into your bags. **Put all in bank** does the reverse, most useful items first.
 
-It never deletes or sells anything, and only moves quest items between bank and bags when you click. It labels; you decide.
+It only labels items, and moves them between bank and bags only when you click. You decide what to keep.
 
-![How it works](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/02-how-it-works.png?v=3)
+![How it works](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/02-how-it-works.png?v=5)
 
 ## The marks
 
@@ -32,10 +32,10 @@ It never deletes or sells anything, and only moves quest items between bank and 
 | blue `!` | Keep: hand-in for a repeatable quest. |
 | purple `!` | Keep: for a holiday or seasonal event quest (needs Questie). |
 | green `!` | Keep: it opens something, it's a reward you reuse, or you haven't collected its look yet. |
-| triangle | Research before destroying: no quest data says you still need it. Or Not sure: the addon can't tell. The tooltip says which. |
+| triangle | Research: no quest data says you still need it. Or Not sure: the addon can't tell. Hover over it for the details. |
 | gray `?` | No data: no quest is known for this item, so keep it if unsure. |
 
-![What the marks mean](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/03-marks.png?v=5)
+![What the marks mean](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/03-marks.png?v=7)
 
 ## Getting started
 
@@ -51,7 +51,7 @@ It opens the checklist: every quest in your log, grouped by zone, with the zone 
 - **Leftover quest items** come last, in one foldable section per mark.
 - **Hover over an item** for its tooltip, or shift-click it to link it in chat.
 
-![The checklist: every quest by zone, with progress, where to find items, and what is in the bank](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/04-checklist.png?v=5)
+![The checklist: every quest by zone, with progress, where to find items, and what is in the bank](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/04-checklist.png?v=8)
 
 Two buttons in the window's title bar open a drawer beside the checklist:
 
@@ -61,7 +61,7 @@ Two buttons in the window's title bar open a drawer beside the checklist:
 - **Move it** by its title bar and **resize it** by its corner. It keeps its place and size. Escape closes it.
 - **Right-click the minimap button** to go straight to the settings, or drag the button around the minimap.
 
-![Five themes: Parchment is the default, with Stone, Night, Horde and Alliance in the settings](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/05-themes.png?v=2)
+![Five themes: Parchment is the default, with Stone, Night, Horde and Alliance in the settings](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/05-themes.png?v=3)
 
 Parchment is the default theme. The marks and quest numbers keep their colors in every theme.
 
@@ -84,12 +84,12 @@ Parchment is the default theme. The marks and quest numbers keep their colors in
 
 ## Good to know
 
-- **It never tells you to destroy anything.** When no quest data says you still need an item, it shows the triangle: research before destroying. The quest database has been wrong before, and the call is yours.
+- **It never tells you to get rid of an item.** When no quest data says you still need it, it shows the triangle: research. The quest database has been wrong before, and the call is yours.
 - **It follows the quest chain.** An item stays a keep while a later quest in the same chain is not done, even when that quest doesn't list the item.
 - **A leftover** the addon only remembers from a finished quest gets "keep" while its chain goes on, or the triangle.
-- **A quest reward is not called junk.** It gets the green `!`, unless it can be worn, its look is already in your collection and its quests are done: then the triangle.
+- **A quest reward is not called useless.** It gets the green `!`, unless it can be worn, its look is already in your collection and its quests are done: then the triangle.
 - **Quests for another race or class** leave the triangle until you have finished one yourself.
-- **A gray `?` means no record**, not junk. The database knows least about Forever's own new quests.
+- **A gray `?` means no record**, not useless. The database knows least about Forever's own new quests.
 - **A hand-picked list fills the gaps** players report: dungeon keys, repeatable hand-ins, and doubtful items.
 - **Only quest items get marks**, including gear labelled "Quest Item". Cloth and other trade goods get a number when a quest in your log needs them.
 - **Everything is saved per character.**
@@ -100,6 +100,6 @@ That is the most useful report there is. Open an [issue on GitHub](https://githu
 
 If something looks broken, type `/why dump`, copy the text, and include it in the issue.
 
-The dump also lists the quest items you destroyed and what the addon showed on each, to catch a wrong mark.
+The dump also lists the quest items removed from your bags and what the addon showed on each, to catch a wrong mark.
 
 Source and changelog: [github.com/ChrisMiho/WhyDoIHaveThisItem](https://github.com/ChrisMiho/WhyDoIHaveThisItem)

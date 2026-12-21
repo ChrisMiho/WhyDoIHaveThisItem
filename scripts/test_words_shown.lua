@@ -41,10 +41,10 @@ end
 local fang = hover(513)
 env.ok("tooltip quest line", fang[2] == "Mount Hyjal \194\183 1/3 collected")
 local leftover = hover(509)
-env.ok("leftover headline", leftover[1] == "Research before destroying \194\183 left over from a quest you turned in" and leftover[2]:match("^%s*(.-)$") == "Left over from Done Quest (turned in)")
+env.ok("leftover headline", leftover[1] == "Research \194\183 left over from a quest you turned in" and leftover[2]:match("^%s*(.-)$") == "Left over from Done Quest (turned in)")
 -- there is no "Safe to destroy": a finished item, even one players confirmed, says "Not sure" and why
-env.ok("finished headline", hover(503)[1] == "Research before destroying \194\183 no quest data says you still need it")
-env.ok("confirmed headline", hover(512)[1] == "Research before destroying \194\183 players report it's no longer needed")
+env.ok("finished headline", hover(503)[1] == "Research \194\183 no quest data says you still need it")
+env.ok("confirmed headline", hover(512)[1] == "Research \194\183 players report it's no longer needed")
 -- a finished quest whose chain goes on: kept, and the tooltip names the later quest and the finished one
 local badge = hover(542)
 env.ok("chain headline", badge[1] == "Keep \194\183 a later quest in the same chain isn't finished"
