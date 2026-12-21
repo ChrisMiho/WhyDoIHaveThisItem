@@ -20,7 +20,7 @@ local SetOption, SetSize, ShowDump = ns.SetOption, ns.SetSize, ns.ShowDump
 local RegisterOptionsPanel, ResetNumbers = ns.RegisterOptionsPanel, ns.ResetNumbers
 
 -- What this release brings, for the "Updated to" line at login. Update it every release.
-local WHATS_NEW = "gear labelled Quest Item gets a mark, and wearable items are kept until their look is collected"
+local WHATS_NEW = "with the bank open, take quest items out of it or put them all in from the checklist"
 
 local TITLE = "|cff40c8ffWhy Do I Have This Item?|r" -- the welcome line says the full name, in the tag's blue
 

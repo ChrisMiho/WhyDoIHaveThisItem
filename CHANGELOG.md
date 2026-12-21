@@ -5,6 +5,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-20
+
+With the bank open, the checklist takes quest items out of the bank or puts them all in. The Onyxia disguise amulet is no longer called junk while you still need it.
+
 ### Added
 - With the bank open, the checklist's red "in bank" tag becomes a **Take** button that moves that item from the bank into your bags, and each zone with items in the bank gets **Take all**. Stacks move one at a time; it stops and says so in chat if your bags fill up. Moving quest items between bank and bags is the only thing the addon ever moves, and only when you click.
 - With the bank open, a **Put all in bank** button at the top of the checklist moves the quest items in your bags into the bank, most useful first: green `!`, items for your quests and yellow `!`, repeatables, seasonal, `?` and triangle, then the red `X`. If the bank fills up, the least useful stay in your bags and chat says so. Items for a quest that is ready to turn in stay with you.
