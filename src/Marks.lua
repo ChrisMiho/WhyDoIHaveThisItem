@@ -237,3 +237,4 @@ ns.IsMarkable = IsMarkable
 ns.Classify = Classify
 ns.MARK_ORDER = MARK_ORDER
 ns.KnownReport = KnownReport
+ns.KnownEntry = KnownEntry

@@ -250,6 +250,15 @@ Four kinds of line:
   reason. Unlike the other three, this line does not decide the mark. It only
   turns an `X` into the triangle; a number or any keep answer stands.
 
+Any line may also name quests the database does not tie to the item
+(`quests = { ... }`), and the item counts as used by them as well: it gets
+their number while one is in the log, and is kept while any is still to do.
+The Amulet of Draconic Subversion is the case: the database ties it only to
+"Emberstrife", but Emberstrife speaks only to a player wearing it, and he gives
+and takes the four Test of Skulls quests and gives "Ascension...". Without the
+line it showed `X` while those quests were in the log. It is also `unsure`, so
+once they are done it shows the triangle rather than `X`.
+
 Apart from `unsure`, a listed item wins over everything the database says
 about it.
 
@@ -434,13 +443,16 @@ safe. A player who knows one can turn it into a line on the hand-picked list.
   Amulet (238802), the four "Concoction of Cleansing" items and the
   Neutralizing Concoction (272314): no quest known.
 
-Four items the database would mark `X` after their quest are listed as
+Five items the database would mark `X` after their quest are listed as
 `unsure` and show the triangle until a player settles them:
 
 - Lord Grayson's Satchel (18804) and Danitha's Satchel (276785), from the
   paladin epic mount quest. An unopened one still holds a Divination Scryer.
 - Glowing Recall Crystal (282416, mage) and Squall-breakers Potion (212982,
   shaman). Nothing says whether they are of any use after their quest.
+- Amulet of Draconic Subversion (16787), the Horde Onyxia disguise. Kept
+  while a quest Emberstrife gives or takes is still to do; nobody has
+  confirmed it is junk after "Ascension...".
 
 ## Out of scope
 

@@ -29,6 +29,11 @@
 	  scripts/review_known_items.py looks every name up in QuestieDB and prints
 	  the ID to write, so a line can start out with a name only.
 	- Keep the note to one short sentence that says what the item is for.
+	- A line may add quests = { <quest ID>, ... }: quests that need the item
+	  although the database does not tie it to them (it is worn to talk to
+	  their quest giver, say). The item is then treated as used by those
+	  quests too: it gets their number in the log and is kept while any of
+	  them is still to do.
 	- Real keys stay off: they live in the keyring and speak for themselves.
 	- What belongs here and what does not is written down in docs/PRD.md.
 	- QuestieDB keeps growing. scripts/review_known_items.py (run by every build)
@@ -82,6 +87,9 @@ ns.KnownItems = {
 	{ id = 276785, name = "Danitha's Satchel", mark = "unsure", note = "If you never opened it, a Divination Scryer may still be inside." },
 	{ id = 282416, name = "Glowing Recall Crystal", mark = "unsure", note = "Nobody has confirmed that it has no use after its quest." },
 	{ id = 212982, name = "Squall-breakers Potion", mark = "unsure", note = "Nobody has confirmed that it has no use after its quest." },
+	-- Emberstrife talks only to a player wearing it, and the database ties it to his first quest alone:
+	-- quests = { ... } names the later quests he gives and takes, so it is kept while any is open
+	{ id = 16787, name = "Amulet of Draconic Subversion", mark = "unsure", quests = { 6582, 6583, 6584, 6585, 6601 }, note = "Worn to speak with Emberstrife for the Test of Skulls quests and Ascension." },
 
 	-- Repeatable hand-ins the quest database does not know (Forever's own content)
 	{ id = 263439, name = "Deadwood Tribal Beads", mark = "again", note = "Hand-in for reputation with the Barkskin furbolgs." },

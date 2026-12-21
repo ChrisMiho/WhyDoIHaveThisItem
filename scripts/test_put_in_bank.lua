@@ -33,9 +33,9 @@ end
 -- the owner's order, each group in bag order
 local GROUPS = {
 	{ 506, 531, 532, 12344, 18629 },      -- green !: access, look
-	{ 501, 508, 510, 515, 517 },          -- quests in the log, yellow !
+	{ 501, 508, 510, 515, 517, 540 },          -- quests in the log, yellow !
 	{ 502, 263439 },                      -- blue !: repeatable
-	{ 504, 505, 509, 511, 514, 516 },     -- ? and the triangle (no seasonal item in the fixture)
+	{ 504, 505, 509, 511, 514, 516, 541 },     -- ? and the triangle (no seasonal item in the fixture)
 	{ 503, 512, 530 },                    -- red X
 }
 local STAYS = { 507, 533 }                -- not quest items
@@ -80,7 +80,7 @@ local bank = Bank()
 local first = table.concat(bank, ",")
 ok("a small bank gets the green ! first: " .. first, first == table.concat(GROUPS[1], ","))
 ok("bank full: chat says how many and from where",
-	Printed("The bank is full: 16 stacks left in your bags %(from quest items on%)%."))
+	Printed("The bank is full: 18 stacks left in your bags %(from quest items on%)%."))
 ok("chat says how many went in", Printed("Put 5 stacks in the bank%."))
 
 -- room for everything; quest 100 is ready to turn in, so its Bear Paw stays

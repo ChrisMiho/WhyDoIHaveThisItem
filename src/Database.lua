@@ -229,7 +229,9 @@ local function BuildNeedIndex()
 	step()
 end
 
--- returns every quest Questie ties to the item, and the quest the item starts; nil while not ready
+-- returns every quest Questie ties to the item, and the quest the item starts; nil while not ready.
+-- A line of the hand-picked list can name more quests the database does not tie to the item: the Amulet
+-- of Draconic Subversion is worn to hand in the Test of Skulls quests, which do not list it.
 local function RelatedQuests(itemID)
 	local QuestieDB = GetQuestieDB()
 	if not (QuestieDB and ns.needIndex) then return end
@@ -257,6 +259,10 @@ local function RelatedQuests(itemID)
 			starts = start
 			add(start)
 		end
+	end
+	local known = ns.KnownEntry and ns.KnownEntry(itemID) -- Marks.lua loads after this file
+	for _, questID in ipairs(known and type(known.quests) == "table" and known.quests or {}) do
+		add(questID)
 	end
 	return list, starts
 end

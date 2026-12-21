@@ -103,6 +103,8 @@ function M.Load(repo)
 		-- 514 is for a classic quest of another class, 515 for one of Forever's own; 18629 is on the hand-picked list
 		[514] = { "Warrior Thing", 12 }, [515] = { "Forever Class Thing", 12 }, [18629] = { "Black Lodestone", 12 },
 		[516] = { "Doubted Thing", 12 }, [517] = { "Doubted But Wanted", 12 },
+		-- doubted lines that name quests the database does not tie to the item, as the Onyxia disguise does
+		[540] = { "Disguise Amulet", 12 }, [541] = { "Spent Disguise", 12 },
 		[513] = { "Wolf Fang", 12 },
 		[518] = { "Handed Over Vial", 12 }, -- quest 101 gives it on accept; it is gone, so it was used up -- needed by quest 101, not in the bags: the checklist says where to get it
 		-- gear labelled "Quest Item" (bind type 4), the way Torch of Retribution is armor: { name, class, bind, look }
@@ -172,7 +174,7 @@ function M.Load(repo)
 		[100] = { name = "Bear Necessities", objectives = { nil, nil, { { 501 } } }, zoneOrSort = 616 },
 		[101] = { name = "Other", objectives = { nil, nil, { { 513 } } }, zoneOrSort = 616, sourceItemId = 518 },
 		[200] = { name = "Rep Turn-in", objectives = { nil, nil, { { 502 } } }, specialFlags = 1 },
-		[300] = { name = "Done Quest", objectives = { nil, nil, { { 503 }, { 506 }, { 18629 }, { 516 }, { 530 }, { 531 }, { 532 } } } },
+		[300] = { name = "Done Quest", objectives = { nil, nil, { { 503 }, { 506 }, { 18629 }, { 516 }, { 540 }, { 541 }, { 530 }, { 531 }, { 532 } } } },
 		[700] = { name = "Warriors Only", objectives = { nil, nil, { { 514 } } }, requiredClasses = 1 },
 		[95000] = { name = "Forever, Listed For Warriors", objectives = { nil, nil, { { 515 } } }, requiredClasses = 1 },
 		[400] = { name = "Hidden", objectives = { nil, nil, { { 505 } } } },
@@ -248,6 +250,9 @@ function M.Load(repo)
 				-- doubted lines: one whose only quest is done, one whose quest is still open
 				table.insert(ns.KnownItems, { name = "Doubted Thing", mark = "unsure", note = "Nobody has checked." })
 				table.insert(ns.KnownItems, { name = "Doubted But Wanted", mark = "unsure", note = "Nobody has checked." })
+				-- lines that name more quests: one still in the log, one finished
+				table.insert(ns.KnownItems, { name = "Disguise Amulet", mark = "unsure", quests = { 101 }, note = "Worn to hand in." })
+				table.insert(ns.KnownItems, { name = "Spent Disguise", mark = "unsure", quests = { 600 }, note = "Worn to hand in." })
 			end
 		end
 	end

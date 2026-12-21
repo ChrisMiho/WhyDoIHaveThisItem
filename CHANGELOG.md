@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - With the bank open, a **Put all in bank** button at the top of the checklist moves the quest items in your bags into the bank, most useful first: green `!`, items for your quests and yellow `!`, repeatables, seasonal, `?` and triangle, then the red `X`. If the bank fills up, the least useful stay in your bags and chat says so. Items for a quest that is ready to turn in stay with you.
 
 ### Fixed
+- The Amulet of Draconic Subversion (Horde Onyxia attunement) no longer shows a red `X` while you still need it. Emberstrife only speaks to you while you wear it, so it now gets the number of each Test of Skulls quest in your log and is kept until you have picked up "Ascension...". After that it shows the triangle, never an `X`.
 - After making the window tall and then shorter, dragging it no longer snaps it to the top of the screen and keeps it stuck there.
 
 ## [1.8.0] - 2026-12-18
