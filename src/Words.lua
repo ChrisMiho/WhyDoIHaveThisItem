@@ -9,8 +9,6 @@ if ns.disabled then return end -- unsupported client, see Util.lua
 local DOT = " \194\183 " -- space, middle dot, space
 
 local VERDICT = {
-	safe = "Safe to destroy",
-	probably = "Probably safe",
 	keep = "Keep",
 	unsure = "Not sure",
 	nodata = "No data",

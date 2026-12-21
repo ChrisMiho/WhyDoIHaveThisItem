@@ -27,8 +27,10 @@ local function Entry(mark, color, verdict, reason)
 	return { mark = mark, tip = "|cff" .. color .. VERDICT[verdict] .. "|r" .. DOT .. reason, name = text, guide = text }
 end
 
+-- There is no "safe to destroy" mark: the owner turned the red X off on 2026-12-20, after it told
+-- players to destroy the Onyxia disguise amulet they still needed. Classify turns that answer into
+-- the triangle, and the tooltip says the item's quests are finished.
 local MARKS = {
-	safe = Entry("|cffff3030X|r", "ff3030", "safe", "every quest that used it is finished"),
 	future = Entry("|cffffd100!|r", "ffd100", "keep", "for a quest you haven't picked up"),
 	again = Entry("|cff4da6ff!|r", "4da6ff", "keep", "hand-in for a repeatable quest"), -- blue, like the game's own marker
 	event = Entry("|cffd580ff!|r", "d580ff", "keep", "for a holiday or seasonal event quest"),
@@ -38,7 +40,7 @@ local MARKS = {
 	unknown = Entry("|cff999999?|r", "999999", "nodata", "no quest is known for this item, so keep it if unsure"),
 }
 
-local MARK_ORDER = { "safe", "future", "again", "event", "access", "look", "unsure", "unknown" }
+local MARK_ORDER = { "future", "again", "event", "access", "look", "unsure", "unknown" }
 
 
 --[[ The hand-picked list (KnownItems.lua) ]]--
@@ -129,8 +131,10 @@ local function Classify(itemID)
 	local known = KnownEntry(itemID)
 	local doubted = known and known.mark == "unsure" and known or nil
 	if known and not doubted then
-		local result = { kind = known.mark, note = known.note, states = "on the hand-picked list",
-			confirmed = known.mark == "safe" or nil }
+		-- a "safe" line, confirmed by players, still gets no X: the triangle, saying so
+		local confirmed = known.mark == "safe" or nil
+		local result = { kind = confirmed and "unsure" or known.mark, note = known.note,
+			states = "on the hand-picked list", confirmed = confirmed, finished = confirmed }
 		classCache[itemID] = result
 		return result
 	end
@@ -154,7 +158,7 @@ local function Classify(itemID)
 		end
 	end
 
-	-- the most "keep it" answer wins; safe to destroy only when nothing else applies
+	-- the most "keep it" answer wins; "finished" (shown as the triangle) only when nothing else applies
 	local result
 	if #lists.open > 0 then
 		result = { kind = "future", quests = lists.open, starts = starts and tContains(lists.open, starts) and starts or nil }
@@ -219,10 +223,12 @@ local function Classify(itemID)
 		end
 	end
 
-	-- the hand-picked list doubts that this item is junk after its quest: the triangle, never an X
-	if doubted and result.kind == "safe" then
-		states[#states + 1] = "X held back by the hand-picked list"
-		result = { kind = "unsure", quests = result.quests, note = doubted.note }
+	-- No X, ever: every quest that used it is finished, and the triangle says so. The hand-picked
+	-- list's note, when it doubts the item is junk, is shown with it.
+	if result.kind == "safe" then
+		states[#states + 1] = doubted and "X held back by the hand-picked list" or "finished: triangle, the X is off"
+		result = { kind = "unsure", quests = result.quests, note = doubted and doubted.note or nil,
+			finished = true, lookCollected = result.lookCollected }
 	end
 
 	result.states = table.concat(states, ",") -- for /why dump

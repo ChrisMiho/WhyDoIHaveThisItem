@@ -116,13 +116,13 @@ env.bag[#env.bag + 1] = 520
 fire("BAG_UPDATE_DELAYED")
 env.ok("destroyed clears when held again", (Vial() or {}).destroyed == nil and slot.destroyed[520] == nil)
 
--- a leftover with an X is recorded with its mark: the paper trail for a wrong X
+-- a finished leftover is recorded with its mark: the paper trail if a player destroys it anyway
 cursor = 503 -- Old Thing: its only quest is finished
 fire("CURSOR_CHANGED")
 DeleteCursorItem()
 env.runTimers()
 entry = ns.db.destroyed[#ns.db.destroyed] or {}
-env.ok("an X is recorded as an X", entry.id == 503 and entry.mark == "safe" and entry.shown == true)
+env.ok("a finished item is recorded with its mark", entry.id == 503 and entry.mark == "unsure" and entry.shown == true)
 
 -- an item the addon says nothing about is not recorded
 local before = #ns.db.destroyed
@@ -147,7 +147,7 @@ for _, frame in ipairs(env.frames) do
 	if rawget(frame, "edit") then shown = frame end
 end
 local text = shown and shown.edit._text or ""
-env.ok("dump lists destroyed items", text:find("503 Old Thing", 1, true) ~= nil and text:find("it showed: safe", 1, true) ~= nil)
+env.ok("dump lists destroyed items", text:find("503 Old Thing", 1, true) ~= nil and text:find("it showed: unsure", 1, true) ~= nil)
 
 -- a save from before this version, or a damaged one, still draws
 slot.held, slot.destroyed = nil, "broken"

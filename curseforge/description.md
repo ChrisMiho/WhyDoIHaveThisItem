@@ -4,7 +4,7 @@
 
 You quest all evening and your bags fill up. A dungeon invite comes, so you dump everything in the bank.
 
-An hour later you stare at a bank full of quest items. Which quest is each one for? Which can you destroy?
+An hour later you stare at a bank full of quest items. Which quest is each one for? Which do you still need?
 
 This addon answers one question for every quest item you own: **why do I have this?**
 
@@ -14,7 +14,7 @@ This addon answers one question for every quest item you own: **why do I have th
 - **Its items carry that number**, stamped on them in your bags and bank. Match the number, grab the item.
 - **Your quest log shows it too**, with a banker icon when one of the quest's items is in your bank.
 - **Questie's tracker shows it** as well, if you use Questie.
-- **Leftover quest items get a mark**: destroy it, keep it, or no data.
+- **Leftover quest items get a mark**: keep it, not sure, or no data.
 - **Tooltips give the verdict first**, then the reason: the quest, its zone, and how many you have.
 - **Close the bank with quest items inside** and one line in chat says how many and names the first two.
 - **Bank open? Take it.** The checklist's "in bank" tag becomes a Take button, and each zone gets Take all: your quest items come out of the bank into your bags. **Put all in bank** does the reverse, most useful items first.
@@ -28,12 +28,11 @@ It never deletes or sells anything, and only moves quest items between bank and 
 | Mark | Meaning |
 |---|---|
 | number | For the quest with that number. `3/5` means two quests use the item. |
-| red `X` | Safe to destroy: every quest that used it is finished, or a player confirmed it is junk. |
 | yellow `!` | Keep: a quest you haven't picked up, abandoned or reached yet needs it, or it starts one. |
 | blue `!` | Keep: hand-in for a repeatable quest. |
 | purple `!` | Keep: for a holiday or seasonal event quest (needs Questie). |
 | green `!` | Keep: it opens something, it's a reward you reuse, or you haven't collected its look yet. |
-| triangle | Not sure: a quest uses it, but the addon can't tell whether you still need it. Check the tooltip. |
+| triangle | Not sure: a quest uses it, but the addon can't tell whether you still need it, or every quest that used it is finished. The tooltip says which. |
 | gray `?` | No data: no quest is known for this item, so keep it if unsure. |
 
 ![What the marks mean](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/03-marks.png?v=2)
@@ -85,10 +84,10 @@ Parchment is the default theme. The marks and quest numbers keep their colors in
 
 ## Good to know
 
-- **A red `X` needs proof.** You finished a quest that used the item, and every other one is done or closed to you.
-- **Doubt means no `X`.** A leftover the addon only remembers from a finished quest gets "keep" or the triangle.
-- **A quest reward is not called junk.** It gets the green `!`, unless it can be worn, its look is already in your collection and its quests are done: then the `X`.
-- **Quests for another race or class** leave the triangle, not an `X`, until you have finished one yourself.
+- **It never tells you to destroy anything.** When every quest that used an item is finished, it shows the triangle and says so: the quest database has been wrong before, and the call is yours.
+- **A leftover** the addon only remembers from a finished quest gets "keep" while its chain goes on, or the triangle.
+- **A quest reward is not called junk.** It gets the green `!`, unless it can be worn, its look is already in your collection and its quests are done: then the triangle.
+- **Quests for another race or class** leave the triangle until you have finished one yourself.
 - **A gray `?` means no record**, not junk. The database knows least about Forever's own new quests.
 - **A hand-picked list fills the gaps** players report: dungeon keys, repeatable hand-ins, and doubtful items.
 - **Only quest items get marks**, including gear labelled "Quest Item". Cloth and other trade goods get a number when a quest in your log needs them.
@@ -100,6 +99,6 @@ That is the most useful report there is. Open an [issue on GitHub](https://githu
 
 If something looks broken, type `/why dump`, copy the text, and include it in the issue.
 
-The dump also lists the quest items you destroyed and what the addon showed on each, to catch a wrong `X`.
+The dump also lists the quest items you destroyed and what the addon showed on each, to catch a wrong mark.
 
 Source and changelog: [github.com/ChrisMiho/WhyDoIHaveThisItem](https://github.com/ChrisMiho/WhyDoIHaveThisItem)

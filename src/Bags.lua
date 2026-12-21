@@ -379,10 +379,9 @@ local DEPOSIT_GROUP = {
 	again = 3,
 	event = 4,
 	unknown = 5, unsure = 5, wait = 5,
-	safe = 6,
 }
 local GROUP_NAMES = { "keys and kept rewards", "quest items", "repeatable hand-ins", "seasonal items",
-	"unsure and no data", "safe to destroy" }
+	"unsure and no data" }
 
 local queue, queued = {}, {} -- stacks still to move { bag, slot, itemID, toBank, group }, and "bag:slot" -> true
 local reserved = {}           -- "bag:slot" already aimed at during this run

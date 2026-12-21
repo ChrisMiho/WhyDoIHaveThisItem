@@ -1,1 +1,1 @@
-Numbers your quests and stamps each number on its items. Leftovers are marked destroy or keep.
+Numbers your quests and stamps each number on its items. Leftovers are marked keep or not sure.

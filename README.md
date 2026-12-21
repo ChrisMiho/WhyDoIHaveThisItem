@@ -17,22 +17,26 @@ or a bank dump you can see at a glance what to grab before flying out.
 | Mark | Meaning |
 |---|---|
 | colored number | The item belongs to the quest with that number. `3/7` means two quests use it. |
-| red `X` | Safe to destroy: you finished a quest that uses the item, and the quest database confirms every other quest that uses it is finished or closed to your character. Or a player has confirmed it is junk. |
 | yellow `!` | Keep: for a quest you haven't picked up, or the item starts a quest. |
 | blue `!` | Keep: hand-in for a repeatable quest. |
 | purple `!` | Keep: for a holiday or seasonal event quest (needs Questie). |
 | green `!` | Keep: it opens something, or it's a reward you reuse (a dungeon key, a boss summon), or you haven't collected its look yet. |
-| warning triangle | Not sure: a quest uses the item, but the addon can't tell whether you still need it, its quests are only for another race or class, or there is a reason to doubt that it is junk. Check the tooltip before destroying it. |
+| warning triangle | Not sure: a quest uses the item, but the addon can't tell whether you still need it. The tooltip says why: every quest that used it is finished, its quests are only for another race or class, or it is left over from a quest you turned in. Check the tooltip before destroying it. |
 | gray `?` | No data: no quest is known for this item, so keep it if unsure. |
 
-`X` means destroy, `!` means keep (the color says why), `?` means the addon
-has no data, and the warning triangle means it isn't sure. The tooltip always
-gives the verdict first, then the reason.
+`!` means keep (the color says why), `?` means the addon has no data, and the
+warning triangle means it isn't sure. The tooltip always gives the verdict
+first, then the reason.
+
+The addon never tells you to destroy anything. Even when every quest that used
+an item is finished, it shows the triangle and says so in the tooltip: the
+quest database has been wrong about items that were still needed, such as the
+Onyxia disguise amulet. Whether to destroy it is your call.
 
 Marks go on quest items: items the game files as quest items, and gear
 labelled "Quest Item" on its tooltip, such as Torch of Retribution. A quest
 reward you can wear is kept until its look is in your appearance collection;
-once it is, and its quests are finished, it gets the `X`.
+once it is, and its quests are finished, it gets the triangle.
 
 **In item tooltips:** the quest number, the zone the quest is under in your
 log, and the quest name. For marked items, the quest the mark is based on.
@@ -65,8 +69,8 @@ move the window; it stays where you put it, per character.
   need. Stacks move one at a time; if your bags fill up it stops and says so.
 - **Put all in bank** (at the top of the list while the bank is open) does the
   reverse for every quest item in your bags. Green `!` items go first, then
-  items for your quests, then repeatables, seasonal, `?` and triangle, and the
-  red `X` last, so a full bank leaves the least useful ones in your bags. Items
+  items for your quests, then repeatables, seasonal, and `?` and triangle
+  last, so a full bank leaves the least useful ones in your bags. Items
   for a quest that is ready to turn in stay with you.
 - An item you still need and don't have in the bank says where it comes from:
   what drops, holds or sells it, and the zone.
@@ -174,14 +178,14 @@ new name. To keep them, quit the game and, for each character, in
 
 ## Good to know
 
-- The addon never deletes anything. The red `X` is advice. It only moves
+- The addon never deletes anything, and never tells you to. It only moves
   quest items between your bank and bags, and only when you click **Take** or
   **Put all in bank** in the checklist.
-- "Safe to destroy" needs evidence: the quest database names the quests that
-  use the item and all are done, or a player has confirmed it. An item the
-  addon merely remembers as the leftover of a finished quest is "probably
-  safe" at most, and "keep" while a later quest in the same chain is open.
-  Either way, check the quest named in the tooltip before destroying anything.
+- "Every quest that used it is finished" is the most it will say, with the
+  triangle. An item the addon merely remembers as the leftover of a finished
+  quest is "not sure", and "keep" while a later quest in the same chain is
+  open. Either way, check the quest named in the tooltip before destroying
+  anything.
 - The quest database does not know every item. An item it has no record of
   shows a gray `?`, whatever its real status.
 - Without Bagnon, the addon learns what is in your bank the first time you
@@ -199,12 +203,13 @@ the gaps:
   and hand-ins for Forever quests the database does not have yet.
 - Repeatable hand-ins the database misses get the blue `!`, such as the
   Deadwood Tribal Beads.
-- Leftovers a player has confirmed are junk get the red `X`.
-- Items the database would call junk, where there is a reason to doubt it, get
-  the warning triangle instead of an `X`, such as Lord Grayson's Satchel.
+- Items the database would call finished with, where there is a reason to
+  doubt it, get the triangle with that reason, such as Lord Grayson's Satchel.
+  Some also name quests the database misses, such as the Amulet of Draconic
+  Subversion, which Emberstrife needs you to wear for the Test of Skulls.
 
-If an item shows a gray `?` and you know what it is for, or shows "probably
-safe" and you have confirmed it is junk, say so in an issue,
+If an item shows a gray `?` and you know what it is for, or shows the triangle
+while you still need it, say so in an issue,
 or add a line to [`KnownItems.lua`](KnownItems.lua). The rules for what belongs
 there are in [`docs/PRD.md`](docs/PRD.md).
 
@@ -214,8 +219,8 @@ Type `/why dump`, copy the text (Ctrl+A, Ctrl+C), and include it in a
 [GitHub issue](https://github.com/ChrisMiho/WhyDoIHaveThisItem/issues).
 
 The dump also lists the last 50 quest items you destroyed, with what the addon
-was showing on each at that moment. If an item marked safe to destroy turned
-out to be needed, that list shows it. It stays on your computer unless you
+was showing on each at that moment. If an item you destroyed turned out to be
+needed, that list shows what the addon said about it. It stays on your computer unless you
 paste it into a report.
 
 ## Development

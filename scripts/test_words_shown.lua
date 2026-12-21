@@ -41,7 +41,10 @@ end
 local fang = hover(513)
 env.ok("tooltip quest line", fang[2] == "Mount Hyjal \194\183 1/3 collected")
 local leftover = hover(509)
-env.ok("leftover headline", leftover[1] == "Probably safe to destroy" and leftover[2]:match("^%s*(.-)$") == "Left over from Done Quest (turned in)")
+env.ok("leftover headline", leftover[1] == "Not sure \194\183 left over from a quest you turned in" and leftover[2]:match("^%s*(.-)$") == "Left over from Done Quest (turned in)")
+-- there is no "Safe to destroy": a finished item, even one players confirmed, says "Not sure" and why
+env.ok("finished headline", hover(503)[1] == "Not sure \194\183 every quest that used it is finished")
+env.ok("confirmed headline", hover(512)[1] == "Not sure \194\183 players report it's no longer needed")
 
 local reminders, shownLine = 0, nil
 for _, line in ipairs(printed) do

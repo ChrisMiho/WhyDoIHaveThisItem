@@ -35,7 +35,7 @@ local function walk(v)
 end
 walk(data)
 env.ok("no formatting", bad == nil)
-env.ok("loose groups", data.loose[1] and data.loose[1].kind == "safe" and #data.loose >= 4)
+env.ok("loose groups", data.loose[1] and data.loose[1].kind == "future" and #data.loose >= 4)
 
 -- an item whose data has not loaded yet: no name, still listed, no error
 local real = C_Item.GetItemInfo

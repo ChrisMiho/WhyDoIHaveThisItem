@@ -7,12 +7,15 @@
 	mark = "again"   (blue !)   It is a hand-in for a repeatable quest that the
 	                            quest database does not know, typically one of
 	                            Forever's own reputation hand-ins.
-	mark = "safe"    (red X)    A player has confirmed it is junk once its quest
+	mark = "safe"    (triangle) A player has confirmed it is junk once its quest
 	                            is done, and the database cannot say so itself.
 	                            Use it only when someone has actually checked:
 	                            the whole quest chain is finished and the item
 	                            is still there. Say which quest in the note.
-	mark = "unsure"  (triangle) The database would call it safe to destroy once
+	                            There is no red X any more (turned off on
+	                            2026-12-20): the tooltip says players report
+	                            the item is no longer needed.
+	mark = "unsure"  (triangle) The database would call it finished with once
 	                            its quest is done, and there is a reason to
 	                            doubt that. The line only holds back that X:
 	                            any keep answer of the database still wins.
@@ -82,7 +85,7 @@ ns.KnownItems = {
 	{ id = 285962, name = "Gandling's Signet Ring", mark = "access", note = "Hand-in for The Path of Frost, the boot armor quest in Mount Hyjal." },
 	{ id = 277153, name = "Intricate Filigree", mark = "access", note = "Hand-in for Secret of the Barrow Deeps, to reforge the Brooch of the Wardens." },
 
-	-- The database calls these safe to destroy once their quest is done, and nobody has confirmed it
+	-- The database calls these finished with once their quest is done, and nobody has confirmed it
 	{ id = 18804, name = "Lord Grayson's Satchel", mark = "unsure", note = "If you never opened it, a Divination Scryer is still inside." },
 	{ id = 276785, name = "Danitha's Satchel", mark = "unsure", note = "If you never opened it, a Divination Scryer may still be inside." },
 	{ id = 282416, name = "Glowing Recall Crystal", mark = "unsure", note = "Nobody has confirmed that it has no use after its quest." },

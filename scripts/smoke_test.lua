@@ -47,8 +47,9 @@ local function markOf(id)
 	CreateFrame = realCreate
 	return made[1] and strip(made[1]._text) or "(none)"
 end
-local expect = { [501] = "1", [502] = "!", [503] = "X", [504] = "?", [505] = "<icon>", [506] = "!", [507] = "(none)",
-	[508] = "!", [263439] = "!", [12344] = "!", [509] = "<icon>", [510] = "!", [511] = "<icon>", [512] = "X",
+-- there is no X: an item whose quests are all finished gets the triangle, even one players confirmed
+local expect = { [501] = "1", [502] = "!", [503] = "<icon>", [504] = "?", [505] = "<icon>", [506] = "!", [507] = "(none)",
+	[508] = "!", [263439] = "!", [12344] = "!", [509] = "<icon>", [510] = "!", [511] = "<icon>", [512] = "<icon>",
 	-- a quest of another class is closed, but nothing was finished: the triangle, not an X; the class limit of a
 	-- Forever quest is not believed; a ritual tool on the hand-picked list is kept although its only quest is done
 	[514] = "<icon>", [515] = "!", [18629] = "!",
@@ -57,9 +58,9 @@ local expect = { [501] = "1", [502] = "!", [503] = "X", [504] = "?", [505] = "<i
 	-- a line can name quests the database does not tie to the item: the log's number while one is open,
 	-- and still the triangle once they are all done
 	[540] = "2", [541] = "<icon>",
-	-- gear labelled "Quest Item" gets a mark: a finished reward whose look is collected is an X, one whose look
+	-- gear labelled "Quest Item" gets a mark: a finished reward whose look is collected is the triangle, one whose look
 	-- is not collected is kept, so is a finished quest item not yet collected; plain gear gets nothing
-	[530] = "X", [531] = "!", [532] = "!", [533] = "(none)" }
+	[530] = "<icon>", [531] = "!", [532] = "!", [533] = "(none)" }
 local failed = 0
 for _, id in ipairs(bag) do
 	local got = markOf(id)

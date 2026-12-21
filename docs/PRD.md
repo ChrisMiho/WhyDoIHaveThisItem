@@ -83,17 +83,28 @@ How the addon learns that an item belongs to a quest in the log, in order:
 
 ## Marks
 
-`X` destroy, `!` keep (the color says why), `?` no data, and a warning
-triangle for "not sure".
+`!` keep (the color says why), `?` no data, and a warning triangle for "not
+sure".
+
+**There is no red `X`.** The owner turned it off on 2026-12-20, before 1.9.0
+shipped, after it told players to destroy the Amulet of Draconic Subversion
+while they still needed it for the Test of Skulls quests. The addon still works
+out when every quest that used an item is finished (the "finished" answer, the
+rules for which are below), but the player sees the warning triangle with
+"Not sure · every quest that used it is finished", and a `safe` line on the
+hand-picked list shows "Not sure · players report it's no longer needed". The
+addon never tells a player to destroy anything; that call is the player's.
+Wherever this document still says `X`, read "the finished answer, shown as the
+triangle". Bringing a destroy mark back needs the owner's say.
 
 | Mark | Meaning | Rule |
 |---|---|---|
-| red `X` | Safe to destroy | Only on evidence, never on the addon's own guess. Either the quest database names the quests that use the item, at least one of them is finished, and every other one is finished too or closed to this character (wrong race or class, or the exclusive alternative was completed; see "Closed to this character" below), or a player has confirmed the item is junk and it is on the hand-picked list as `safe`. Never given to an access item, nor to an item whose look you have not collected. Given to a quest reward only when the reward can be worn for its look and that look is in your collection (see "Looks" below). |
+| (finished) | shown as the triangle | Only on evidence, never on the addon's own guess. Either the quest database names the quests that use the item, at least one of them is finished, and every other one is finished too or closed to this character (wrong race or class, or the exclusive alternative was completed; see "Closed to this character" below), or a player has confirmed the item is junk and it is on the hand-picked list as `safe`. Never given to an access item, nor to an item whose look you have not collected. Given to a quest reward only when the reward can be worn for its look and that look is in your collection (see "Looks" below). |
 | yellow `!` | Keep | A quest you do not have still uses it, or the item starts a quest. Also the leftover of a quest you abandoned. |
 | blue `!` | Keep | It is a hand-in for a repeatable or daily quest, by the database or by the hand-picked list. Such a quest is never "finished". |
 | purple `!` | Keep | It is for a holiday or seasonal event quest. Needs Questie, which knows the events; with QuestieDB alone these show yellow. |
 | green `!` | Keep | It is an access item on the hand-picked list, or it is a quest item that a quest gave as a reward and that would otherwise be `X`, `?` or the triangle, or it can be worn for its look and that look is not in your collection yet. |
-| warning triangle | Not sure | A quest is known for the item, but the addon cannot tell whether you still need it, so it says neither destroy nor keep. This happens when every quest that uses the item is closed to this character and none is finished, when the hand-picked list doubts an `X` (an `unsure` line), or when the quest database lists the quest but the quest is on Questie's do-not-show list. That list (`hiddenQuests` in Questie's code, built from its quest blacklist) is nothing secret: the data is open. It names quests Questie chooses not to put on the map or tracker, because they were withdrawn, are not released yet, are duplicates, or cannot be completed. A quest on it may or may not be doable, which is exactly why the addon will not say destroy or keep. The tooltip names the quest. It is the game's own alert icon, the one mark that is not a letter, because it is the one case where the player should go and read. The wording shown to players is about the item ("not whether you still need it"), never about the game: saying the quest "may not be in this game" read as if the addon were not made for Forever. |
+| warning triangle | Not sure | A quest is known for the item, but the addon cannot tell whether you still need it, so it says neither destroy nor keep. This happens when every quest that used the item is finished (the finished answer above), when every quest that uses the item is closed to this character and none is finished, when the hand-picked list doubts an `X` (an `unsure` line), or when the quest database lists the quest but the quest is on Questie's do-not-show list. That list (`hiddenQuests` in Questie's code, built from its quest blacklist) is nothing secret: the data is open. It names quests Questie chooses not to put on the map or tracker, because they were withdrawn, are not released yet, are duplicates, or cannot be completed. A quest on it may or may not be doable, which is exactly why the addon will not say destroy or keep. The tooltip names the quest. It is the game's own alert icon, the one mark that is not a letter, because it is the one case where the player should go and read. The wording shown to players is about the item ("not whether you still need it"), never about the game: saying the quest "may not be in this game" read as if the addon were not made for Forever. |
 | gray `?` | No data | No quest is known for the item at all. Kept quiet and gray on purpose: it is the common case for Forever's own quests, and a bag full of warning icons would cry wolf. |
 
 No mark is shown while the quest database is still loading.
@@ -114,8 +125,8 @@ order:
 7. Every quest is closed to this character and none is finished: the warning
    triangle.
 8. Otherwise, at least one quest is finished and the rest are finished or
-   closed: red `X`, unless the hand-picked list doubts it (an `unsure` line):
-   then the warning triangle.
+   closed: the finished answer, shown as the warning triangle with "every
+   quest that used it is finished". An `unsure` line adds its note.
 
 Then, if the result is `X`, `?` or the triangle:
 
@@ -345,22 +356,21 @@ quest number: the marks mean the same in every theme.
   them keeps the ones that matter most: green `!` (keys, reused rewards, looks
   to collect); items for quests in the log, and yellow `!` (a quest not picked
   up yet); blue `!` (repeatable); purple `!` (seasonal); `?`, the triangle and
-  "still checking"; red `X` last. Items of a quest that is ready to turn in stay
+  "still checking", finished items among them, last. Items of a quest that is ready to turn in stay
   in the bags. When the bank is full it stops and says in chat how many stacks
   are left and from which group on. Items that are not quest items never move.
 - **Every quest is listed**, in number order, whether or not it has items. One
   with none says "No items to collect" under its title. The checklist is the
   player's whole quest log by zone, and a quest left out of it reads as lost.
 - **Quest items with no active quest** (items for no quest in your log) come last, under a plain label, with one
-  collapsible section per mark (safe to destroy, each kind of keep, not sure,
-  no data), so the kinds you do not care about can be folded away.
+  collapsible section per mark (each kind of keep, not sure, no data), so the kinds you do not care about can be folded away.
 
 ### The record of destroyed items
 
 When the player destroys an item the addon says something about (a numbered
 quest item, or one that can carry a mark), the addon writes down the time, the
 item, how many, and what it was showing on that item at that moment: the quest
-number, or the mark and why. An `X` on an item the player later needed is a
+number, or the mark and why. A finished item the player later needed is a
 gap in the data, and this is how it is found. The last 50 are kept per
 character and printed in `/why dump`.
 
@@ -373,8 +383,8 @@ only when a player pastes a dump into a report.
 Every line the addon shows follows one set of rules:
 
 - **Verdict first, then the reason**, joined by `·`: "Keep · for a quest you
-  haven't picked up". Each mark has one fixed phrase, used everywhere: "Safe
-  to destroy", "Probably safe", "Keep", "Not sure", "No data".
+  haven't picked up". Each mark has one fixed phrase, used everywhere: "Keep",
+  "Not sure", "No data". There is no "Safe to destroy" or "Probably safe".
 - Plain, friendly sentences, correct plurals, no dashes as separators and no
   trailing colons on headlines.
 - Each message carries the next useful fact: progress, which items, or where

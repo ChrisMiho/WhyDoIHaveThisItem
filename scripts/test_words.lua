@@ -7,6 +7,7 @@ env.ok("facts", ns.JoinFacts({ "2 quests", "", "1 in bank" }) == "2 quests \194\
 env.ok("list 1", ns.ListWithMore({ "A" }, 2) == "A")
 env.ok("list 2", ns.ListWithMore({ "A", "B" }, 2) == "A and B")
 env.ok("list 4", ns.ListWithMore({ "A", "B", "C", "D" }, 2) == "A, B and 2 more")
-env.ok("verdicts", ns.VERDICT.probably == "Probably safe" and ns.VERDICT.nodata == "No data")
+env.ok("verdicts", ns.VERDICT.safe == nil and ns.VERDICT.probably == nil and ns.VERDICT.unsure == "Not sure"
+	and ns.VERDICT.nodata == "No data")
 env.ok("chat prefix", ns.PREFIX == "|cff40c8ffWhy?|r ")
 env.Finish()

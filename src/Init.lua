@@ -20,7 +20,7 @@ local SetOption, SetSize, ShowDump = ns.SetOption, ns.SetSize, ns.ShowDump
 local RegisterOptionsPanel, ResetNumbers = ns.RegisterOptionsPanel, ns.ResetNumbers
 
 -- What this release brings, for the "Updated to" line at login. Update it every release.
-local WHATS_NEW = "with the bank open, take quest items out of it or put them all in from the checklist"
+local WHATS_NEW = "no more red X: finished items show the triangle, and the checklist can take from and fill the bank"
 
 local TITLE = "|cff40c8ffWhy Do I Have This Item?|r" -- the welcome line says the full name, in the tag's blue
 
@@ -203,7 +203,7 @@ function handlers.PLAYER_ENTERING_WORLD()
 			elseif ns.db.warnedNoQuestieDB ~= VERSION then
 				ns.db.warnedNoQuestieDB = VERSION
 				print(PREFIX .. "QuestieDB isn't installed. Numbers still work for items in a quest's objectives, "
-					.. "but the Safe to destroy and Keep marks need QuestieDB.")
+					.. "but the Keep and Not sure marks need QuestieDB.")
 			end
 			QueueSync()
 		end)

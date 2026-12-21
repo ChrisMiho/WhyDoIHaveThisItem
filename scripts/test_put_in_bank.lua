@@ -35,8 +35,7 @@ local GROUPS = {
 	{ 506, 531, 532, 12344, 18629 },      -- green !: access, look
 	{ 501, 508, 510, 515, 517, 540 },          -- quests in the log, yellow !
 	{ 502, 263439 },                      -- blue !: repeatable
-	{ 504, 505, 509, 511, 514, 516, 541 },     -- ? and the triangle (no seasonal item in the fixture)
-	{ 503, 512, 530 },                    -- red X
+	{ 503, 504, 505, 509, 511, 512, 514, 516, 530, 541 }, -- ? and the triangle, finished items too (no seasonal item in the fixture)
 }
 local STAYS = { 507, 533 }                -- not quest items
 
