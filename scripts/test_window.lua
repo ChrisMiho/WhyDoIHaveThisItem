@@ -179,6 +179,32 @@ cursorX, cursorY = -100000, 100000 -- far past the smallest size
 grip._scripts.OnUpdate(grip)
 grip._scripts.OnMouseUp(grip)
 env.ok("grip stops at the smallest size", frame:GetWidth() == 360 and frame:GetHeight() == 240)
+-- tall, then shortened, then dragged: the clamp must be the short window's, or the game pins a
+-- window it still thinks is tall to the top of the screen. Every drag start refits it, from the
+-- title bar or the list, and so does the end of a resize.
+local function bottomInset(start)
+	clamp = nil
+	rawset(frame, "SetClampRectInsets", function(_, ...) clamp = { ... } end)
+	start()
+	rawset(frame, "SetClampRectInsets", nil)
+	return clamp and clamp[4]
+end
+frame:SetSize(360, 1000)
+local afterResize = bottomInset(function()
+	cursorX, cursorY = 0, 0
+	grip._scripts.OnMouseDown(grip, "LeftButton")
+	cursorY = 70000 -- 700 shorter
+	grip._scripts.OnUpdate(grip) -- no OnSizeChanged: the end of the resize must refit on its own
+	grip._scripts.OnMouseUp(grip)
+end)
+frame:SetSize(360, 320) -- the size changed, and nothing has refit the clamp since
+local fromBar = bottomInset(function() frame.titleBar._scripts.OnDragStart(frame.titleBar) end)
+frame.titleBar._scripts.OnDragStop(frame.titleBar)
+frame:SetSize(360, 280)
+local fromList = bottomInset(function() frame._scripts.OnDragStart(frame) end)
+frame._scripts.OnDragStop(frame)
+env.ok("a drag after a resize uses the new height", afterResize == 300 - 24 and fromBar == 320 - 24
+	and fromList == 280 - 24)
 GetCursorPosition, ns.RenderChecklist = realCursor, render
 why("")
 

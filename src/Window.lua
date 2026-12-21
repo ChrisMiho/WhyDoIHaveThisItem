@@ -496,6 +496,7 @@ local function SaveSize(self)
 	self:StopMovingOrSizing()
 	ns.db.window.width = math.floor((self:GetWidth() or WIDTH) + 0.5)
 	ns.db.window.height = math.floor((self:GetHeight() or HEIGHT) + 0.5)
+	self.fitClamp() -- OnSizeChanged does this too, but the next drag must not depend on it
 	SavePosition(self) -- sizing from a corner moves the window's center
 end
 
@@ -576,7 +577,10 @@ local function BuildWindow()
 	PlaceWindow()
 	f.onMoved = SavePosition
 	f:RegisterForDrag("LeftButton") -- the empty part of the list moves it too
-	f:SetScript("OnDragStart", Safe("window drag", function(self) self:StartMoving() end))
+	f:SetScript("OnDragStart", Safe("window drag", function(self)
+		self.fitClamp()
+		self:StartMoving()
+	end))
 	f:SetScript("OnDragStop", Safe("window drag", SavePosition))
 	f:SetScript("OnHide", Safe("window", ResetDrawer))
 
