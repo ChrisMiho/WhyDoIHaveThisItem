@@ -10,12 +10,14 @@ if ns.disabled then return end -- unsupported client, see Util.lua
 
 local Safe, Log, PREFIX, Skin, Themes = ns.Safe, ns.Log, ns.PREFIX, ns.Skin, ns.Themes
 local GetQuestieDB, QuestieQuery, ScrollArea = ns.GetQuestieDB, ns.QuestieQuery, ns.ScrollArea
+local Throttle, ShareChecklistData = ns.Throttle, ns.ShareChecklistData
 
 local TITLE = "Pinned quests"
 local WIDTH, MAX_HEIGHT = 360, 360        -- until the player resizes it
 local MIN_WIDTH, MIN_HEIGHT = 260, 60
 local MAX_WIDTH, MAX_TALL = 700, 900
 local MARGIN = 6                          -- around the list, inside the panel
+local RELAYOUT_TIME = 0.15                -- while the corner is dragged, the lines are re-laid at most this often
 local HIDDEN = "Pinned quests hidden. Type /why pinned to show them again."
 
 local panel, scroll, child
@@ -156,6 +158,18 @@ local function Build()
 	scroll:SetPoint("TOPLEFT", MARGIN, -4)
 	scroll:SetPoint("BOTTOMRIGHT", -MARGIN - 4, MARGIN)
 
+	-- the lines are re-laid when the width changes. During a corner drag the size changes every
+	-- frame, and a redraw reads every bag: wait a little, and let go redraws at the final width.
+	local lastWidth = ListWidth()
+	local function Relayout()
+		local width = ListWidth()
+		if width ~= lastWidth then
+			lastWidth = width
+			child:SetWidth(width)
+			RefreshPinned()
+		end
+	end
+
 	-- the corner grip sets the width, and how tall the panel may grow before it scrolls
 	local grip = CreateFrame("Button", nil, f)
 	grip:SetSize(14, 14)
@@ -177,16 +191,19 @@ local function Build()
 		ns.db.pinWindow.width = math.floor((f:GetWidth() or WIDTH) + 0.5)
 		ns.db.pinWindow.height = math.floor((f:GetHeight() or MAX_HEIGHT) + 0.5)
 		SavePosition(f)
+		lastWidth = ListWidth() -- one redraw, at the width and the height let go at
+		child:SetWidth(lastWidth)
 		RefreshPinned()
 	end))
 
-	local lastWidth = ListWidth()
+	local RelayoutSoon = Throttle(RELAYOUT_TIME, "pinned panel", function()
+		if sizing then Relayout() end -- once the drag ends, its own redraw has done this
+	end)
 	f:SetScript("OnSizeChanged", Safe("pinned panel", function()
-		local width = ListWidth()
-		if width ~= lastWidth then
-			lastWidth = width
-			child:SetWidth(width)
-			RefreshPinned()
+		if sizing then
+			RelayoutSoon()
+		else
+			Relayout()
 		end
 	end))
 	Themes.Register(function()
@@ -225,11 +242,15 @@ function RefreshPinned()
 	scroll.update()
 end
 
--- Every redraw of the checklist redraws the panel too, also while the checklist is closed
+-- Every redraw of the checklist redraws the panel too, also while the checklist is closed;
+-- the two read the bags once between them
 local RefreshChecklist = ns.RefreshList
-ns.RefreshList = function(...)
+local function RefreshBoth(...)
 	RefreshChecklist(...)
 	RefreshPinned()
+end
+ns.RefreshList = function(...)
+	ShareChecklistData(RefreshBoth, ...)
 end
 
 

@@ -131,6 +131,21 @@ local function After(delay, where, fn)
 	C_Timer.After(delay, Safe(where, fn))
 end
 
+-- Returns a function that runs fn once, delay seconds after the first of any number of calls in
+-- that time: a corner drag changes the size every frame, and the list is re-laid a few times a second
+local function Throttle(delay, where, fn)
+	local waiting = false
+	local run = Safe(where, function()
+		waiting = false
+		fn()
+	end)
+	return function()
+		if waiting then return end
+		waiting = true
+		C_Timer.After(delay, run)
+	end
+end
+
 
 --[[ Small wrappers over the game API ]]--
 
@@ -267,6 +282,7 @@ ns.Secret = Secret
 ns.Log = Log
 ns.Safe = Safe
 ns.After = After
+ns.Throttle = Throttle
 -- game API
 ns.NumLogEntries = NumLogEntries
 ns.LogEntry = LogEntry

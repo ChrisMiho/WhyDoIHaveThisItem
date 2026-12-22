@@ -36,7 +36,7 @@ local function ByName(a, b)
 	return (a.itemID or 0) < (b.itemID or 0)
 end
 
-local function ChecklistData()
+local function BuildChecklistData()
 	local bags = CountBags()
 	local zones, order = {}, {}
 
@@ -179,5 +179,24 @@ local function ChecklistData()
 	return data
 end
 
+-- One redraw of the checklist and the Pinned quests panel reads the bags once: inside
+-- ShareChecklistData(fn), every ChecklistData() returns the same data
+local sharing, shared = false, nil
+
+local function ChecklistData()
+	if not sharing then return BuildChecklistData() end
+	shared = shared or BuildChecklistData()
+	return shared
+end
+
+local function ShareChecklistData(fn, ...)
+	if sharing then return fn(...) end
+	sharing = true
+	local ok, err = pcall(fn, ...)
+	sharing, shared = false, nil -- the next redraw reads the bags afresh
+	if not ok then error(err, 0) end
+end
+
 ns.ChecklistData = ChecklistData
+ns.ShareChecklistData = ShareChecklistData
 ns.QuestIsReady = QuestIsReady

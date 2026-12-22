@@ -10,7 +10,7 @@ local _, ns = ...
 if ns.disabled then return end -- unsupported client, see Util.lua
 
 local CountKeys, ItemName, Safe, VERSION = ns.CountKeys, ns.ItemName, ns.Safe, ns.VERSION
-local Log, PREFIX, Sync = ns.Log, ns.PREFIX, ns.Sync
+local Log, PREFIX, Sync, Throttle = ns.Log, ns.PREFIX, ns.Sync, ns.Throttle
 local buttons, status, Classify = ns.buttons, ns.status, ns.Classify
 local IsMarkable, KnownReport, MARKS, MARK_ORDER = ns.IsMarkable, ns.KnownReport, ns.MARKS, ns.MARK_ORDER
 local Lookup, CountBags, RefreshButtons = ns.Lookup, ns.CountBags, ns.RefreshButtons
@@ -26,6 +26,7 @@ local LIST_LEFT, LIST_RIGHT = 12, 16 -- the list's margins in the window's body;
 local DRAWER_WIDTH = 220
 local PAGE_WIDTH = 188
 local SLIDE_TIME = 0.15
+local RELAYOUT_TIME = 0.15 -- while the corner is dragged, the rows are re-laid at most this often
 local BOOK = "Campaign-QuestLog-LoreBook" -- atlases: the quest log's lore book and its settings gear
 local GEAR = "questlog-icon-setting"
 local PAGE_TITLE = { guide = "What the marks mean", settings = "Settings" }
@@ -38,6 +39,8 @@ local drawer, drawerTitle, book, gear
 local pages = {}
 local page -- the drawer page that is out, or nil
 local RefreshSettings -- set once the settings page is built
+local resizing = false -- the corner grip is held: re-lay the rows a few times a second, not every frame
+local Relayout -- re-lays the rows when the list's width changed; set when the window is built
 
 
 --[[ Small themed pieces ]]--
@@ -538,17 +541,22 @@ local function AddGrip(host, f, place)
 		end
 		startX, startY = CursorXY(f)
 		startW, startH = f:GetWidth() or WIDTH, f:GetHeight() or HEIGHT
+		resizing = true
 		self:SetScript("OnUpdate", step)
 	end))
+	local function Stop(self)
+		self:SetScript("OnUpdate", nil)
+		resizing = false
+		SaveSize(f)
+		if Relayout then Relayout() end -- the rows at the width let go at, without waiting
+	end
 	grip:SetScript("OnMouseUp", Safe("window resize", function(self)
 		if not self:GetScript("OnUpdate") then return end
-		self:SetScript("OnUpdate", nil)
-		SaveSize(f)
+		Stop(self)
 	end))
 	grip:SetScript("OnHide", Safe("window resize", function(self) -- closed mid-drag: keep what was reached
 		if self:GetScript("OnUpdate") then
-			self:SetScript("OnUpdate", nil)
-			SaveSize(f)
+			Stop(self)
 		end
 	end))
 
@@ -608,15 +616,26 @@ local function BuildWindow()
 		RefreshList()
 	end)
 
-	-- a resize re-lays the rows only when the width changes; a taller window just scrolls less
+	-- a resize re-lays the rows only when the width changes; a taller window just scrolls less.
+	-- During a corner drag the size changes every frame, and a redraw reads every bag: wait a little.
 	local lastWidth = ListWidth()
-	f:SetScript("OnSizeChanged", Safe("window resize", function()
-		f.fitClamp()
+	Relayout = function()
 		local width = ListWidth()
 		if width ~= lastWidth then
 			lastWidth = width
 			listChild:SetWidth(width)
 			RefreshList()
+		end
+	end
+	local RelayoutSoon = Throttle(RELAYOUT_TIME, "window resize", function()
+		if resizing then Relayout() end -- once the drag ends, its own relayout has done this
+	end)
+	f:SetScript("OnSizeChanged", Safe("window resize", function()
+		f.fitClamp()
+		if resizing then
+			RelayoutSoon()
+		else
+			Relayout()
 		end
 	end))
 

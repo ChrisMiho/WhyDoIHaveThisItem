@@ -256,7 +256,9 @@ local function IconButton(parent, texture, tooltipText, onClick)
 	end))
 
 	function button.SetActive(_, on)
-		active = on and true or false
+		on = on and true or false
+		if on == active then return end -- every redraw of the list sets it: repaint only a change
+		active = on
 		Paint()
 	end
 
