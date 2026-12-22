@@ -428,6 +428,14 @@ light text, as on Questie's tracker; the slider has nothing to set then.
 - **A pin follows its chain.** When a pinned quest is turned in, the next
   quest of its chain is pinned as soon as it is in the log, so one pin covers
   an attunement. A quest that is abandoned loses its pin.
+- **Tracked quests** (a setting, or `/why pinned tracked`): the pins are the
+  quests the player tracks, not the starred ones. The panel is titled "Tracked
+  quests", the star tracks and untracks (through the game's watch list, which
+  Questie's tracker follows on this client), and a right-click on the panel
+  untracks. While Questie's tracker is on, it says what is tracked: it can
+  track every quest by itself. A tracked quest follows its chain like a pin:
+  turned in, the next quest of its chain is tracked once it is in the log. The
+  starred pins are kept for when the setting is turned off.
 - Only quests in the log can be pinned. The panel reads the checklist's own
   rows: it never answers differently from the checklist.
 

@@ -246,6 +246,7 @@ local OPTIONS = {
 		{ "warn", "Items left in the bank", "Says which ones in chat." } },
 	{ "Pinned quests",
 		{ "pinned", "Show the panel", "Pin quests from the list." },
+		{ "pinTracked", "Tracked quests", "Shows the quests you track." },
 		{ "pinTextOnly", "Text only", "No background, light text." },
 		{ "pinOpacity", "Background", slider = true } },
 	{ "Minimap",

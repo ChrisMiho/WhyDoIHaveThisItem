@@ -49,6 +49,14 @@ local PIN_ALL = "|cff7dff5aAll on you|r"
 local PIN_NONE = "|cff999999No items|r"
 local OPEN_TIP = "Click to see its items. Right-click to unpin."
 local TEXT_CHIP, MAP_CHIP, UNPIN_CHIP = "|cffffd200Quest text|r", "|cffffd200Show on map|r", "|cffffd200Unpin|r"
+-- the same, with the pins the quests the player tracks
+local TRACK_TIP, UNTRACK_TIP = "Track", "Untrack"
+local OPEN_TRACKED_TIP = "Click to see its items. Right-click to untrack."
+local UNTRACK_CHIP = "|cffffd200Untrack|r"
+
+local function Tracking()
+	return ns.PinsAreTracked and ns.PinsAreTracked() or false
+end
 local ROW_BUTTON = 16
 
 -- The grid every row follows (x from the left edge, in pixels)
@@ -437,7 +445,7 @@ local function NewPinLine(parent)
 	row:SetScript("OnEnter", Safe("pinned panel", function(self)
 		hover:Show()
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetText(OPEN_TIP)
+		GameTooltip:SetText(Tracking() and OPEN_TRACKED_TIP or OPEN_TIP)
 		GameTooltip:Show()
 	end))
 	row:SetScript("OnLeave", Safe("pinned panel", function(self)
@@ -466,8 +474,18 @@ local function NewActions(parent)
 	bar.text:SetPoint("LEFT", CHIP_MIN + 10, 0)
 	bar.map = Action(MAP_CHIP, MAP_TIP, function(questID) ns.ShowOnMap(questID) end)
 	bar.map:SetPoint("LEFT", bar.text, "RIGHT", 4, 0)
-	bar.unpin = Action(UNPIN_CHIP, UNPIN_TIP, function(questID) ns.TogglePin(questID) end)
+	local function Unpin(questID) ns.TogglePin(questID) end
+	bar.unpin = Action(UNPIN_CHIP, UNPIN_TIP, Unpin)
 	bar.unpin:SetPoint("LEFT", bar.map, "RIGHT", 4, 0)
+	local shownTracking = false
+	function bar.SetTracking(on) -- Unpin, or Untrack with the pins the tracked quests
+		if on == shownTracking then return end
+		shownTracking = on
+		bar.unpin:SetChip(on and UNTRACK_CHIP or UNPIN_CHIP)
+		bar.unpin:SetAction(on and UNTRACK_TIP or UNPIN_TIP, function()
+			if bar.questID then Unpin(bar.questID) end
+		end)
+	end
 	return bar
 end
 
@@ -723,7 +741,11 @@ local function PlaceQuest(row, quest)
 	row.text:SetActive(openText[quest.questID] and true or false)
 	local pinned = ns.IsPinned and ns.IsPinned(quest.questID) or false
 	row.pin:SetActive(pinned)
-	row.pin:SetTip(pinned and UNPIN_TIP or PIN_TIP)
+	if Tracking() then
+		row.pin:SetTip(pinned and UNTRACK_TIP or TRACK_TIP)
+	else
+		row.pin:SetTip(pinned and UNPIN_TIP or PIN_TIP)
+	end
 	if quest.ready then
 		row.ready:Show()
 		row.title:SetPoint("RIGHT", row.ready, "LEFT", -8, 0)
@@ -928,6 +950,7 @@ local function RenderPinned(parent, width, open, reuse)
 		if open[quest.questID] then
 			local bar = Put("actions")
 			bar.questID = quest.questID
+			bar.SetTracking(Tracking())
 			y = y - 20
 			-- the item rows' own grid is the checklist's: the quest text starts where their icons do
 			QuestTextLines(Line, quest.questID)

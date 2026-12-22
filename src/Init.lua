@@ -77,6 +77,8 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		Toggle("pinned", "Pinned quests panel")
 	elseif msg == "pinned text" then
 		Toggle("pinTextOnly", "Pinned quests as text only")
+	elseif msg == "pinned tracked" or msg == "pinned track" then
+		Toggle("pinTracked", "Your tracked quests on the panel")
 	elseif msg:match("^pinned ") then -- the panel's background, in percent
 		if not ns.SetPinOpacity(msg:match("^pinned%s+(%S+)")) then
 			print(PREFIX .. "Type /why pinned and a number from 0 to 100, like /why pinned 60.")
@@ -96,6 +98,7 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		print("   /why pinned: show or hide the Pinned quests panel (pin a quest from the checklist)")
 		print("   /why pinned 60: how much of its background shows, from 0 to 100")
 		print("   /why pinned text: text only, with no background")
+		print("   /why pinned tracked: the panel shows the quests you track, and the star tracks")
 		print("   /why minimap: show or hide the minimap button")
 		print("   /why bags: show or hide the quest numbers on your items")
 		print("   /why size small, normal or large: the size of the numbers and marks on your items")
@@ -121,6 +124,7 @@ for _, event in ipairs({
 	"QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN",
 	"BAG_UPDATE_DELAYED", "PLAYERBANKSLOTS_CHANGED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
 	"CURSOR_CHANGED", "DELETE_ITEM_CONFIRM", "TRANSMOG_COLLECTION_UPDATED", "TRANSMOG_COLLECTION_SOURCE_ADDED",
+	"QUEST_WATCH_LIST_CHANGED",
 }) do
 	-- an event this client lacks must not break the rest
 	if not pcall(frame.RegisterEvent, frame, event) then
@@ -147,7 +151,7 @@ function handlers.ADDON_LOADED(name)
 		for key, value in pairs({
 			unknown = true, warn = true, questlog = true, debug = false, minimap = true,
 			tracker = true, theme = "parchment", bags = true, size = "normal", welcome = true, pinned = true,
-			pinOpacity = 100, pinTextOnly = false,
+			pinOpacity = 100, pinTextOnly = false, pinTracked = false,
 		}) do
 			if saved.opts[key] == nil then
 				saved.opts[key] = value
@@ -225,6 +229,11 @@ function handlers.PLAYER_ENTERING_WORLD()
 			QueueSync()
 		end)
 	end
+end
+
+-- a quest tracked or untracked: with the pins the tracked quests, the panel follows
+function handlers.QUEST_WATCH_LIST_CHANGED()
+	ns.WatchChanged()
 end
 
 function handlers.QUEST_ACCEPTED(a, b)

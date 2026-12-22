@@ -101,6 +101,9 @@ close it; the × or `/why pinned` hides it and keeps your pins. The Background s
 `/why pinned 60`) lets the game show through it; under half, the text turns white
 so it stays readable. **Text only** in the settings (or `/why pinned text`) drops the
 background altogether and shows just white text, like Questie's tracker.
+**Tracked quests** in the settings (or `/why pinned tracked`) makes the panel show the
+quests you track instead, in Questie's tracker or the quest log, and the star tracks and
+untracks them. Turn in a tracked quest and the next quest of its chain gets tracked too.
 
 When you turn in a pinned quest, the next quest of its chain gets pinned as
 soon as you pick it up, so one pin covers a whole attunement. Abandoning a
@@ -144,6 +147,7 @@ settings.
 | `/why options` | Opens the checklist with the settings and themes in the drawer. |
 | `/why pinned` | Shows or hides the Pinned quests panel. Pin a quest with the star on its row in the checklist. |
 | `/why pinned 60` | How much of the Pinned quests panel's background shows, from 0 to 100. |
+| `/why pinned tracked` | The Pinned quests panel shows the quests you track, and the star tracks and untracks. Again for the starred quests. |
 | `/why pinned text` | Text only on the Pinned quests panel: no background, white text. Again to bring the background back. |
 | `/why minimap` | Toggles the minimap button. |
 | `/why bags` | Toggles the quest numbers on the items in your bags and bank. The marks stay. |

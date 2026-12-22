@@ -12,7 +12,8 @@ local Safe, Log, PREFIX, Skin, Themes = ns.Safe, ns.Log, ns.PREFIX, ns.Skin, ns.
 local GetQuestieDB, QuestieQuery, ScrollArea = ns.GetQuestieDB, ns.QuestieQuery, ns.ScrollArea
 local Throttle, ShareChecklistData = ns.Throttle, ns.ShareChecklistData
 
-local TITLE = "Pinned quests"
+local TITLE, TRACKED_TITLE = "Pinned quests", "Tracked quests"
+local TRACK_FULL = "The game tracks no more quests at once: untrack one first."
 local WIDTH, MAX_HEIGHT = 360, 360        -- until the player resizes it
 local MIN_WIDTH, MIN_HEIGHT = 260, 60
 local MAX_WIDTH, MAX_TALL = 700, 900
@@ -26,14 +27,100 @@ local panel, scroll, child
 local sizing = false -- the player is dragging the corner: a redraw must not change the size under them
 
 
+--[[ Tracked quests: with the setting on, the pins are the quests the player tracks ]]--
+
+-- The pins are the tracked quests (db.opts.pinTracked), not the starred ones
+local function PinsAreTracked()
+	return ns.db and ns.db.opts.pinTracked == true or false
+end
+
+-- Questie's tracker, while it is on: it keeps its own list, which can track a quest the game's
+-- watch list does not hold (its "track every quest" mode)
+local function QuestieTracker()
+	local Questie, loader = _G.Questie, _G.QuestieLoader
+	if not (type(Questie) == "table" and type(Questie.db) == "table" and type(Questie.db.profile) == "table"
+		and Questie.db.profile.trackerEnabled and type(loader) == "table" and type(loader.ImportModule) == "function") then
+		return nil
+	end
+	local ok, tracker = pcall(loader.ImportModule, loader, "QuestieTracker")
+	if ok and type(tracker) == "table" and type(tracker.IsTrackedByQuestie) == "function" then
+		return tracker
+	end
+end
+
+local function IsTracked(questID)
+	local tracker = QuestieTracker()
+	if tracker then
+		local ok, tracked = pcall(tracker.IsTrackedByQuestie, questID)
+		if ok then return tracked and true or false end
+	end
+	if C_QuestLog and C_QuestLog.GetQuestWatchType then
+		return C_QuestLog.GetQuestWatchType(questID) ~= nil
+	end
+	return false
+end
+
+-- Tracks or untracks through the game's watch list, which Questie's tracker follows on this client.
+-- Returns false when the game refuses: it tracks only so many quests at once.
+local function SetTracked(questID, on)
+	if not (C_QuestLog and C_QuestLog.AddQuestWatch and C_QuestLog.RemoveQuestWatch) then return false end
+	if on then
+		local added = C_QuestLog.AddQuestWatch(questID)
+		if added == false then
+			print(PREFIX .. TRACK_FULL)
+			return false
+		end
+		Log("tracked quest", questID)
+	else
+		C_QuestLog.RemoveQuestWatch(questID)
+		Log("untracked quest", questID)
+	end
+	return true
+end
+
+-- questID -> true: tracked at the last look, so a quest turned in can still say it was
+local trackedSeen = {}
+
+-- Tracking changed, in the game's quest log or on Questie's tracker: the panel and the stars follow,
+-- once a frame however many quests changed (Questie tracks every quest one by one at login)
+local WatchChanged = Throttle(0, "tracked quests", function()
+	if PinsAreTracked() then ns.RefreshList() end
+end)
+
+-- Questie's tracker can untrack a quest the game's watch list never held, with no event: hear it
+local questieHooked = false
+local function HookQuestieTracking()
+	if questieHooked then return end
+	local tracker = QuestieTracker()
+	if not tracker then return end
+	questieHooked = true
+	for _, name in ipairs({ "UntrackQuestId", "AQW_Insert" }) do
+		if type(tracker[name]) == "function" then
+			hooksecurefunc(tracker, name, Safe("tracked quests", WatchChanged))
+		end
+	end
+	Log("Questie tracker's tracking heard")
+end
+
+
 --[[ Which quests are pinned ]]--
 
 local function IsPinned(questID)
+	if PinsAreTracked() then return IsTracked(questID) end
 	return ns.db and ns.db.pins[questID] == true or false
 end
 
 local function TogglePin(questID)
 	if type(questID) ~= "number" then return end
+	if PinsAreTracked() then
+		local on = not IsTracked(questID)
+		if SetTracked(questID, on) then
+			trackedSeen[questID] = on or nil
+			if on and not ns.db.opts.pinned then ns.SetOption("pinned", true) end
+		end
+		ns.RefreshList()
+		return
+	end
 	if ns.db.pins[questID] then
 		ns.db.pins[questID] = nil
 		Log("unpinned quest", questID)
@@ -62,10 +149,13 @@ local function Later(questID)
 end
 
 -- A quest left the log, turned in (done) or abandoned. Its pin goes; turned in, the pin waits
--- for the next quest of its chain.
+-- for the next quest of its chain. With the pins the tracked quests, a tracked quest's does the same.
 local function OnQuestGone(questID, done)
-	if not ns.db.pins[questID] then return end
+	local pinned = ns.db.pins[questID]
+	if PinsAreTracked() then pinned = trackedSeen[questID] end
+	trackedSeen[questID] = nil
 	ns.db.pins[questID] = nil
+	if not pinned then return end
 	if done then
 		for _, laterID in ipairs(Later(questID)) do
 			ns.db.pinNext[laterID] = questID
@@ -76,18 +166,31 @@ local function OnQuestGone(questID, done)
 	end
 end
 
--- A quest the pin waits for is in the log: it is pinned, and the other quests that pin waited for are let go
+-- A quest the pin waits for is in the log: it is pinned (tracked, with the pins the tracked quests),
+-- and the other quests that pin waited for are let go
 local function FollowChains()
+	local tracking = PinsAreTracked()
 	for _, slot in pairs(ns.db.slots) do
 		local from = ns.db.pinNext[slot.id]
 		if from then
-			ns.db.pins[slot.id] = true
+			if not tracking then
+				ns.db.pins[slot.id] = true
+			elseif not IsTracked(slot.id) then
+				SetTracked(slot.id, true)
+			end
 			for laterID, origin in pairs(ns.db.pinNext) do
 				if origin == from then
 					ns.db.pinNext[laterID] = nil
 				end
 			end
 			Log("pin followed the chain from quest", from, "to", slot.id)
+		end
+	end
+	-- which quests are tracked now: by the time one is turned in, the game has forgotten
+	wipe(trackedSeen)
+	if tracking then
+		for _, slot in pairs(ns.db.slots) do
+			trackedSeen[slot.id] = IsTracked(slot.id) or nil
 		end
 	end
 end
@@ -260,12 +363,15 @@ end
 -- reuse: draw from the data of the last draw, for a change of width alone.
 function Draw(reuse)
 	if not ns.db then return end
-	if not (ns.db.opts.pinned and next(ns.db.pins)) then
+	local tracking = PinsAreTracked()
+	if tracking then HookQuestieTracking() end
+	if not (ns.db.opts.pinned and (tracking or next(ns.db.pins))) then
 		if panel then panel:Hide() end
 		return
 	end
 	Build()
 	ApplyLook() -- Text only may have just been switched
+	panel.title:SetText(tracking and TRACKED_TITLE or TITLE)
 	local width = ListWidth()
 	child:SetWidth(width)
 	local height, fits = ns.RenderPinned(child, width, ns.db.pinWindow.open, reuse)
@@ -314,4 +420,6 @@ ns.RefreshPinned = RefreshPinned
 ns.SetPinOpacity = SetPinOpacity
 ns.PinOpacity = Opacity
 ns.PinTextOnly = TextOnly
+ns.PinsAreTracked = PinsAreTracked
+ns.WatchChanged = WatchChanged
 ns.PinnedPanel = function() return panel end -- for the tests
