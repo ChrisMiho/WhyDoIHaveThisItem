@@ -414,7 +414,10 @@ moves, resizes, is not closed by Escape, and hides when nothing is pinned.
 `/why pinned` and a setting show or hide it; pins are kept while it is off.
 A slider in the settings, or `/why pinned <0-100>`, sets how much of its
 background and edge is drawn, so the game shows through it; its text and tags
-stay fully drawn, to stay readable.
+stay fully drawn, to stay readable. With less than half the background drawn,
+its text turns light (white, with a shadow) whatever the theme. **Text only**
+(a setting, or `/why pinned text`) draws no background or edge at all, with the
+light text, as on Questie's tracker; the slider has nothing to set then.
 
 - **One line per quest:** its number, its title, and one status, the first
   that applies: "Ready to turn in", "3 in bank" (red), "2 to get", "All on

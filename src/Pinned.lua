@@ -20,6 +20,7 @@ local MARGIN = 6                          -- around the list, inside the panel
 local RELAYOUT_TIME = 0.15                -- while the corner is dragged, the lines are re-laid at most this often
 local HIDDEN = "Pinned quests hidden. Type /why pinned to show them again."
 local OPACITY_LINE = "Pinned quests background: %d%%."
+local LIGHT_BELOW = 50 -- with less of the background drawn than this, in percent, the text turns light
 
 local panel, scroll, child
 local sizing = false -- the player is dragging the corner: a redraw must not change the size under them
@@ -124,12 +125,35 @@ local function Opacity()
 	return math.max(0, math.min(100, value))
 end
 
+-- Text only: no background or edge at all, and light text, as on Questie's tracker
+local function TextOnly()
+	return ns.db and ns.db.opts.pinTextOnly == true or false
+end
+
+-- The panel's background, and whether its text is light: over the world (Text only, or less
+-- than half the background drawn) it is, so it stays readable. Repaints only on a change.
+local shownAlpha, shownLight = nil, false -- pieces start in the theme's ink
+local function ApplyLook()
+	if not (panel and child) then return end
+	local alpha = TextOnly() and 0 or Opacity() / 100
+	local light = TextOnly() or Opacity() < LIGHT_BELOW
+	if alpha ~= shownAlpha then
+		shownAlpha = alpha
+		panel.SetBackgroundAlpha(alpha)
+	end
+	if light ~= shownLight then
+		shownLight = light
+		ns.SetOverWorld(child, light)
+		Themes.Set(Themes.Current().id) -- every piece repaints in its new ink
+	end
+end
+
 -- The settings' slider and /why pinned <percent>. A number out of 0 to 100 is refused.
 local function SetPinOpacity(percent, quiet)
 	percent = tonumber(percent)
 	if not percent or percent < 0 or percent > 100 then return false end
 	ns.db.opts.pinOpacity = math.floor(percent + 0.5)
-	if panel then panel.SetBackgroundAlpha(Opacity() / 100) end
+	ApplyLook()
 	if not quiet then print(PREFIX .. OPACITY_LINE:format(Opacity())) end
 	return true
 end
@@ -167,7 +191,6 @@ local function Build()
 		f:ClearAllPoints()
 		f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -260, -220)
 	end
-	f.SetBackgroundAlpha(Opacity() / 100)
 	f.onMoved = SavePosition
 	f.closeButton:SetScript("OnClick", Safe("pinned panel", function()
 		ns.SetOption("pinned", false)
@@ -177,6 +200,7 @@ local function Build()
 	scroll, child = ScrollArea(f.body, ListWidth())
 	scroll:SetPoint("TOPLEFT", MARGIN, -4)
 	scroll:SetPoint("BOTTOMRIGHT", -MARGIN - 4, MARGIN)
+	ApplyLook()
 
 	-- A resize never reads the bags: the lines are re-laid from the data they were drawn from, and
 	-- only when the width changes. They follow the width by themselves, so during a corner drag only
@@ -241,6 +265,7 @@ function Draw(reuse)
 		return
 	end
 	Build()
+	ApplyLook() -- Text only may have just been switched
 	local width = ListWidth()
 	child:SetWidth(width)
 	local height, fits = ns.RenderPinned(child, width, ns.db.pinWindow.open, reuse)
@@ -288,4 +313,5 @@ ns.FollowChains = FollowChains
 ns.RefreshPinned = RefreshPinned
 ns.SetPinOpacity = SetPinOpacity
 ns.PinOpacity = Opacity
+ns.PinTextOnly = TextOnly
 ns.PinnedPanel = function() return panel end -- for the tests

@@ -246,6 +246,7 @@ local OPTIONS = {
 		{ "warn", "Items left in the bank", "Says which ones in chat." } },
 	{ "Pinned quests",
 		{ "pinned", "Show the panel", "Pin quests from the list." },
+		{ "pinTextOnly", "Text only", "No background, light text." },
 		{ "pinOpacity", "Background", slider = true } },
 	{ "Minimap",
 		{ "minimap", "Show the button", "Right-click it for the settings." } },
@@ -330,6 +331,7 @@ local function BuildSettings(parent)
 		end
 		if sliders.pinOpacity and ns.PinOpacity then
 			sliders.pinOpacity:SetValue(ns.PinOpacity())
+			sliders.pinOpacity:SetEnabled(not ns.db.opts.pinTextOnly) -- Text only draws no background
 		end
 		-- nothing to number without Questie's tracker: show the option, but grayed out
 		local hasTracker = status.questieTracker and true or false

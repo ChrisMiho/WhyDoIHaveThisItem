@@ -340,6 +340,12 @@ local function Slider(parent, width, label, low, high, step, onChange)
 		quiet = false
 		Show(value)
 	end
+	-- grayed out and deaf to the mouse while it has nothing to set
+	function holder.SetEnabled(_, on)
+		holder:SetAlpha(on and 1 or 0.4)
+		slider:EnableMouse(on and true or false)
+		slider:EnableMouseWheel(on and true or false)
+	end
 	holder.slider = slider
 	return holder
 end

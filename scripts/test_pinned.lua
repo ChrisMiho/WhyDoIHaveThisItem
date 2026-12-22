@@ -103,6 +103,33 @@ env.ok("opacity command explains itself", db.opts.pinOpacity == 60 and env.print
 SlashCmdList.WHYDOIHAVETHISITEM("pinned")
 env.ok("plain /why pinned still toggles", db.opts.pinned == false)
 SlashCmdList.WHYDOIHAVETHISITEM("pinned")
+-- low enough, or Text only, and the text turns light: readable over the world, as on Questie's tracker
+local function TitleInk()
+	for _, f in ipairs(env.frames) do
+		if f._shown and rawget(f, "status") and rawget(f, "questID") == 100 then
+			return f.title._color
+		end
+	end
+end
+local function White(c) return c and c[1] == 1 and c[2] == 1 and c[3] == 1 end
+env.ok("text only defaults to off", db.opts.pinTextOnly == false and not ns.PinTextOnly())
+ns.SetPinOpacity(100, true)
+env.ok("a full background keeps the theme's ink", drawn == 1 and not White(TitleInk()))
+ns.SetPinOpacity(60, true)
+env.ok("over half drawn keeps the theme's ink", not White(TitleInk()))
+ns.SetPinOpacity(40, true)
+env.ok("under half drawn turns the text light", drawn == 0.4 and White(TitleInk()))
+ns.SetPinOpacity(100, true)
+env.ok("back to full, back to the theme's ink", not White(TitleInk()))
+SlashCmdList.WHYDOIHAVETHISITEM("pinned text")
+env.ok("text only: no background, light text", db.opts.pinTextOnly == true and drawn == 0 and White(TitleInk())
+	and db.opts.pinOpacity == 100 and env.printed[#env.printed]:find("text only"))
+ns.SetPinOpacity(80, true)
+env.ok("the slider leaves text only alone", drawn == 0 and White(TitleInk()) and db.opts.pinOpacity == 80)
+ns.SetOption("pinTextOnly", false)
+env.ok("text only off: the background is back", drawn == 0.8 and not White(TitleInk()))
+db.opts.pinOpacity = 60
+
 db.opts.pinOpacity = "junk" -- a damaged save reads as full
 env.ok("damaged opacity reads as full", ns.PinOpacity() == 100)
 db.opts.pinOpacity = 100

@@ -75,7 +75,44 @@ local function Plain(text)
 	return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
 end
 
-local Ink = Themes.Ink -- text color, and a drop shadow only for light ink
+-- Parents drawn over the game world (the Pinned quests panel with little or no background): their
+-- text is light with a shadow whatever the theme, and their row hover a dark veil, as on Questie's
+-- tracker. Every other parent keeps the theme's colors.
+local overWorld = setmetatable({}, { __mode = "k" })
+local LIGHT = { TEXT = "ffffff", MUTED = "c8c8c8", SOURCE = "8cc4ff", DIVIDER = "8a8a8a" }
+local VEIL = 0.4 -- the row hover over the world: black, this opaque
+
+local function SetOverWorld(parent, on)
+	overWorld[parent] = on and true or nil
+end
+
+-- text color from a slot; a drop shadow only for light ink
+local function Ink(owner, fontString, slot, alpha)
+	local hex = overWorld[owner] and LIGHT[slot]
+	if not hex then
+		Themes.Ink(fontString, slot, alpha)
+		return
+	end
+	local r, g, b = Themes.ToRGB(hex)
+	fontString:SetTextColor(r, g, b, alpha or 1)
+	fontString:SetShadowColor(0, 0, 0, 1)
+	fontString:SetShadowOffset(1, -1)
+end
+
+local function RGB(owner, slot)
+	local hex = overWorld[owner] and LIGHT[slot]
+	if hex then return Themes.ToRGB(hex) end
+	return Themes.RGB(slot)
+end
+
+local function Hover(owner, texture)
+	if overWorld[owner] then
+		texture:SetColorTexture(0, 0, 0, VEIL)
+	else
+		local r, g, b = Themes.RGB("ROW_HOVER")
+		texture:SetColorTexture(r, g, b, 1)
+	end
+end
 
 
 --[[ Item details ]]--
@@ -243,8 +280,8 @@ local function NewQuest(parent)
 	row.rule:SetPoint("TOPLEFT", INDENT, QUEST_GAP + 1)
 	row.rule:SetPoint("TOPRIGHT", -PAD, QUEST_GAP + 1)
 	Themes.Register(function()
-		Ink(row.title, "TEXT")
-		local r, g, b = Themes.RGB("DIVIDER")
+		Ink(parent, row.title, "TEXT")
+		local r, g, b = RGB(parent, "DIVIDER")
 		row.rule:SetColorTexture(r, g, b, RULE_ALPHA)
 	end)
 	return row
@@ -292,14 +329,13 @@ local function NewItem(parent)
 	-- what the paint reads; set by the layout
 	row.nameSlot, row.countSlot = "TEXT", "TEXT"
 	local function Paint()
-		local r, g, b = Themes.RGB("ROW_HOVER")
-		hover:SetColorTexture(r, g, b, 1)
-		Ink(row.name, row.nameSlot)
-		Ink(row.count, row.countSlot)
-		r, g, b = Themes.RGB("MUTED")
+		Hover(parent, hover)
+		Ink(parent, row.name, row.nameSlot)
+		Ink(parent, row.count, row.countSlot)
+		local r, g, b = RGB(parent, "MUTED")
 		row.strike:SetColorTexture(r, g, b, 1)
 		if not row.quality then
-			r, g, b = Themes.RGB("DIVIDER")
+			r, g, b = RGB(parent, "DIVIDER")
 			row.border:SetVertexColor(r, g, b, 1)
 		end
 	end
@@ -340,9 +376,10 @@ local function NewLine(parent)
 	line.rule:SetPoint("LEFT", line.text, "RIGHT", 8, 0)
 	line.rule:SetPoint("RIGHT", line, "RIGHT", 0, 0)
 	line.slot = "MUTED"
+	line.owner = parent -- our own frame: PlaceLine inks its text for the parent it is drawn in
 	Themes.Register(function()
-		Ink(line.text, line.slot)
-		local r, g, b = Themes.RGB("DIVIDER")
+		Ink(parent, line.text, line.slot)
+		local r, g, b = RGB(parent, "DIVIDER")
 		line.rule:SetColorTexture(r, g, b, 1)
 	end)
 	return line
@@ -364,7 +401,7 @@ local function NewBankBar(parent)
 		end
 	end)
 	Themes.Register(function()
-		Ink(bar.label, "MUTED")
+		Ink(parent, bar.label, "MUTED")
 	end)
 	return bar
 end
@@ -385,9 +422,8 @@ local function NewPinLine(parent)
 	row.title:SetPoint("LEFT", CHIP_MIN + 10, 0)
 	row.title:SetPoint("RIGHT", row.status, "LEFT", -6, 0)
 	Themes.Register(function()
-		Ink(row.title, "TEXT")
-		local r, g, b = Themes.RGB("ROW_HOVER")
-		hover:SetColorTexture(r, g, b, 1)
+		Ink(parent, row.title, "TEXT")
+		Hover(parent, hover)
 	end)
 	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	row:SetScript("OnClick", Safe("pinned panel", function(self, mouseButton)
@@ -641,7 +677,7 @@ local function PlaceLine(line, text, slot, width, opts)
 			line.text:SetPoint("TOPRIGHT") -- one line, cut short at the line's right edge: it follows a resize
 		end
 	end
-	Ink(line.text, slot)
+	Ink(line.owner, line.text, slot)
 	local height = opts and opts.wrap and math.ceil(line.text:GetStringHeight()) or 14
 	line:SetHeight(math.max(height, 1))
 	return height
@@ -917,5 +953,6 @@ end
 
 ns.RenderChecklist = RenderChecklist
 ns.RenderPinned = RenderPinned
+ns.SetOverWorld = SetOverWorld
 ns.PinnedStatus = PinnedStatus
 ns.ChecklistFader = fader -- for the tests

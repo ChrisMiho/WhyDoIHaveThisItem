@@ -5,6 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Text only** for the Pinned quests panel: no background at all, just white text, like Questie's tracker. Tick it in the settings under Pinned quests, or type `/why pinned text`.
+
+### Fixed
+- The Pinned quests panel's text stays readable when you turn its background down: under half, the text turns white.
+
 ## [2.0.0] - 2026-12-22
 
 ### Added

@@ -98,7 +98,9 @@ you", "2 in bank", "3 to get", or "Ready to turn in". Click a line to see its
 items (with Take buttons while the bank is open), its quest text and its map
 pin. Right-click a line to unpin it. Drag its title bar to move it and its corner to resize it. Escape doesn't
 close it; the × or `/why pinned` hides it and keeps your pins. The Background slider in the settings (or
-`/why pinned 60`) lets the game show through it; the text stays sharp.
+`/why pinned 60`) lets the game show through it; under half, the text turns white
+so it stays readable. **Text only** in the settings (or `/why pinned text`) drops the
+background altogether and shows just white text, like Questie's tracker.
 
 When you turn in a pinned quest, the next quest of its chain gets pinned as
 soon as you pick it up, so one pin covers a whole attunement. Abandoning a
@@ -142,6 +144,7 @@ settings.
 | `/why options` | Opens the checklist with the settings and themes in the drawer. |
 | `/why pinned` | Shows or hides the Pinned quests panel. Pin a quest with the star on its row in the checklist. |
 | `/why pinned 60` | How much of the Pinned quests panel's background shows, from 0 to 100. |
+| `/why pinned text` | Text only on the Pinned quests panel: no background, white text. Again to bring the background back. |
 | `/why minimap` | Toggles the minimap button. |
 | `/why bags` | Toggles the quest numbers on the items in your bags and bank. The marks stay. |
 | `/why size small` | Draws the numbers and marks on your items small. Also `normal` and `large`. |
