@@ -250,7 +250,7 @@ def chip(image, s, x, cy, parts, min_w=0, anchor="center", fnt=None, height=16, 
     fnt = fnt or game_font(round(10 * s))
     widths = [11 * s if text == "triangle" else draw.textlength(text, font=fnt) for text, _ in parts]
     w = max(sum(widths) + 8 * s, min_w * s)
-    x0 = x - w / 2 if anchor == "center" else x - w
+    x0 = x - w / 2 if anchor == "center" else x if anchor == "left" else x - w
     box = (x0, cy - height * s / 2, x0 + w, cy + height * s / 2)
     blend(image, box, (0, 0, 0), 0.8, radius=3 * s)
     draw.rounded_rectangle(tuple(round(v) for v in box), radius=round(3 * s),
@@ -366,12 +366,23 @@ def draw_list(layer, theme, s, zones, loose=(), bank_open=False):
                     pins[quest["pin"]] = cy
                 number = quest["n"]
                 chip(layer, s, CHIP_X * s, cy, [("#%d" % number, rgb(PALETTE[(number - 1) % len(PALETTE)]))], CHIP_MIN, fnt=f10)
-                title_right = width - PAD
+                # the three buttons on the right: quest text, show on map, pin to screen
+                # (left out of a bare sketch, where only the numbers matter)
+                buttons_left = width - PAD if quest.get("bare") else row_buttons(layer, theme, s, width - PAD, cy, quest, pins)
+                title_right = buttons_left - 8
                 if quest.get("ready"):
-                    box = chip(layer, s, (width - PAD) * s, cy, [("Ready to turn in", READY_GREEN)], anchor="right", fnt=f10)
+                    box = chip(layer, s, (buttons_left - 6) * s, cy, [("Ready to turn in", READY_GREEN)], anchor="right", fnt=f10)
                     title_right = box[0] / s - 8
                 ink(draw, (INDENT * s, cy), fit(draw, quest["title"], f12, (title_right - INDENT) * s), f12, c["TEXT"])
                 y += QUEST_H
+                if quest.get("text"):  # the quest's own text, open: the objective, then the story
+                    y += 2
+                    for line_text, slot_name in zip(quest["text"], ("TEXT", "MUTED")):
+                        for line in wrap(draw, line_text, f10, (width - INDENT - 4) * s):
+                            ink(draw, (INDENT * s, (y + 6) * s), line, f10, c[slot_name])
+                            y += 13
+                        y += 4
+                    pins.setdefault("questtext", (y - 20) * s)
                 items = quest.get("items", [])
                 if not items and not quest.get("bare"):
                     ink(draw, (INDENT * s, (y + 6) * s), "No items to collect", f10, c["MUTED"])
@@ -423,9 +434,114 @@ def book_icon(draw, center, radius, color, gap):
     draw.line([(cx, cy - radius * 0.6), (cx, cy + radius * 0.85)], fill=gap, width=max(1, round(radius * 0.12)))
 
 
-def draw_window(theme, s, width, height, zones, loose=(), bank_open=False):
+ROW_BUTTON = 16  # the quest row's buttons, from ChecklistView.lua
+
+
+def note_icon(draw, center, r, color):
+    cx, cy = center
+    draw.rounded_rectangle((cx - r * 0.72, cy - r, cx + r * 0.72, cy + r), radius=max(1, r * 0.15), outline=color,
+                           width=max(1, round(r * 0.22)))
+    for step in (-0.4, 0.05, 0.5):
+        draw.line([(cx - r * 0.38, cy + r * step), (cx + r * 0.38, cy + r * step)], fill=color, width=max(1, round(r * 0.16)))
+
+
+def map_icon(draw, center, r, color):
+    cx, cy = center
+    xs = [cx - r, cx - r / 3, cx + r / 3, cx + r]
+    tops = [cy - r * 0.7, cy - r * 0.95, cy - r * 0.7, cy - r * 0.95]
+    for index in range(3):  # three folded panels, the middle one a shade apart
+        poly = [(xs[index], tops[index]), (xs[index + 1], tops[index + 1]),
+                (xs[index + 1], tops[index + 1] + r * 1.7), (xs[index], tops[index] + r * 1.7)]
+        draw.polygon(poly, fill=color if index != 1 else mix(color, (0, 0, 0), 0.3))
+
+
+def star_icon(draw, center, r, color):
+    cx, cy = center
+    points = []
+    for step in range(10):
+        angle = -math.pi / 2 + math.pi * step / 5
+        radius = r if step % 2 == 0 else r * 0.45
+        points.append((cx + math.cos(angle) * radius, cy + math.sin(angle) * radius))
+    draw.polygon(points, fill=color)
+
+
+def row_buttons(layer, theme, s, right, cy, quest, pins):
+    """Skin.IconButton x3, right to left: pin, map, text. A button that is on gets the accent backdrop.
+
+    Returns the left edge of the leftmost button, in the game's units."""
+    c = theme["colors"]
+    draw = ImageDraw.Draw(layer)
+    states = [("pin", star_icon, quest.get("pinned")), ("map", map_icon, False), ("text", note_icon, bool(quest.get("text")))]
+    x = right
+    for name, icon, active in states:
+        box = ((x - ROW_BUTTON) * s, cy - ROW_BUTTON * s / 2, x * s, cy + ROW_BUTTON * s / 2)
+        if active:
+            blend(layer, box, c["BUTTON_BG"], 0.9, radius=2 * s)
+            draw.rounded_rectangle(tuple(round(v) for v in box), radius=round(2 * s), outline=c["ACCENT"], width=max(1, round(s)))
+        color = c["ACCENT"] if active else mix(c["BG"], c["TITLE"], 0.8)
+        # light icons on a light theme: the game's icons have a dark edge, a shadow stands in for it
+        center = ((x - ROW_BUTTON / 2) * s, cy)
+        icon(draw, (center[0] + s * 0.8, center[1] + s * 0.8), 5 * s, (40, 26, 10))
+        icon(draw, center, 5 * s, color)
+        if "pin" in quest:
+            pins.setdefault("btn_" + name, center)
+        x -= ROW_BUTTON + 2
+    return x + 2
+
+
+def pinned_list(layer, theme, s, quests):
+    """RenderPinned: a line per pinned quest (number, title, status); an open one shows its Quest text,
+    Show on map and Unpin chips, then its items. quests: [{n, title, status: (text, color), open, items}]."""
+    c = theme["colors"]
+    draw = ImageDraw.Draw(layer)
+    width = layer.width / s
+    f12, f10 = game_font(round(12 * s)), game_font(round(10 * s))
+    pins = {}
+    y = 0
+    for quest in quests:
+        cy = (y + QUEST_H / 2) * s
+        if "pin" in quest:
+            pins[quest["pin"]] = cy
+        number = quest["n"]
+        chip(layer, s, (4 + CHIP_MIN / 2) * s, cy, [("#%d" % number, rgb(PALETTE[(number - 1) % len(PALETTE)]))], CHIP_MIN, fnt=f10)
+        box = chip(layer, s, (width - 2) * s, cy, [quest["status"]], anchor="right", fnt=f10)
+        left = CHIP_MIN + 10
+        ink(draw, (left * s, cy), fit(draw, quest["title"], f12, box[0] - 6 * s - left * s), f12, c["TEXT"])
+        y += QUEST_H
+        if quest.get("open"):
+            x = CHIP_MIN + 10
+            cy = (y + 9) * s
+            for label in ("Quest text", "Show on map", "Unpin"):
+                box = chip(layer, s, x * s, cy, [(label, BUTTON_GOLD)], anchor="left", fnt=f10, button=True)
+                x = box[2] / s + 4
+            pins["actions"] = cy
+            y += 20
+            for item in quest.get("items", []):
+                iy = (y + ITEM_H / 2) * s
+                size = round(16 * s)
+                draw.rectangle((round((INDENT - 1) * s), round(iy - 9 * s), round((INDENT + 17) * s), round(iy + 9 * s)),
+                               fill=item.get("quality") or c["DIVIDER"])
+                layer.paste(item_icon(item["icon"], size), (round(INDENT * s), round(iy - size / 2)))
+                right = width - PAD
+                if item.get("bank"):
+                    chip(layer, s, right * s, iy, [("%d in bank" % item["bank"], BANK_RED)], anchor="right", fnt=f10)
+                    right -= BANK_W
+                else:
+                    right -= BANK_W if any(other.get("bank") for other in quest["items"]) else 0
+                if item.get("need"):
+                    ink(draw, (right * s, iy), "%d/%d" % (item["have"], item["need"]), f10, c["TEXT"], anchor="rm")
+                ink(draw, (TEXT_X * s, iy), fit(draw, item["name"], f12, (right - COUNT_W - TEXT_X) * s), f12, c["TEXT"])
+                y += ITEM_H
+            y += QUEST_GAP
+    return pins, (y + 2) * s
+
+
+def draw_window(theme, s, width, height, zones, loose=(), bank_open=False, title="Why Do I Have This Item?",
+                tools=True, render=None):
     """Skin.Window with the checklist in it. Sizes are in the game's units; s scales them to pixels.
 
+    title and tools: the title bar's text, and whether the book and gear sit beside the close button.
+    render: draws the list instead of the checklist, as render(layer) -> (pins, height used).
     Returns the window as an image, its outline as a mask, and {pin: y in pixels} for callouts.
     """
     c, kind = theme["colors"], theme["id"]
@@ -446,9 +562,10 @@ def draw_window(theme, s, width, height, zones, loose=(), bank_open=False):
     box = (round((inset + LIST_LEFT) * s), round((inset + TITLE_HEIGHT + 8) * s),
            round((width - inset - LIST_RIGHT) * s), round((height - inset - 8) * s))
     layer = image.crop(box)
-    pins, used = draw_list(layer, theme, s, zones, loose, bank_open)
+    pins, used = render(layer) if render else draw_list(layer, theme, s, zones, loose, bank_open)
     image.paste(layer, box[:2])
-    pins = {name: y + box[1] for name, y in pins.items()}
+    # a pin is a y, or an (x, y) for a spot that is not at the window's left edge
+    pins = {name: (at[0] + box[0], at[1] + box[1]) if isinstance(at, tuple) else at + box[1] for name, at in pins.items()}
     draw = ImageDraw.Draw(image)
     view = box[3] - box[1]
     if used > view:  # the thin scroll thumb
@@ -459,14 +576,15 @@ def draw_window(theme, s, width, height, zones, loose=(), bank_open=False):
     blend(image, (inset * s, top, w - inset * s, bottom), c["TITLE_BG"], 0.85 if kind == "stone" else 1)
     blend(image, (inset * s, bottom - line, w - inset * s, bottom), c["DIVIDER"])
     mid = (top + bottom) / 2
-    ink(draw, ((inset + 10) * s, mid), "Why Do I Have This Item?", game_font(round(12 * s)), c["TITLE"])
+    ink(draw, ((inset + 10) * s, mid), title, game_font(round(12 * s)), c["TITLE"])
     quiet = mix(c["TITLE_BG"], c["TITLE"], 0.8)
     close_x = w - (inset + 14) * s
     arm = 3.6 * s
     for dx in (-1, 1):
         draw.line([(close_x - arm, mid - arm * dx), (close_x + arm, mid + arm * dx)], fill=quiet, width=max(2, round(1.3 * s)))
-    gear_icon(draw, (close_x - 22 * s, mid), 6.5 * s, quiet, c["TITLE_BG"])
-    book_icon(draw, (close_x - 44 * s, mid), 6.5 * s, quiet, c["TITLE_BG"])
+    if tools:
+        gear_icon(draw, (close_x - 22 * s, mid), 6.5 * s, quiet, c["TITLE_BG"])
+        book_icon(draw, (close_x - 44 * s, mid), 6.5 * s, quiet, c["TITLE_BG"])
 
     # the resize grip in the corner
     gx, gy = w - (inset + 2) * s, h - (inset + 2) * s
@@ -630,6 +748,61 @@ def image_checklist():
     image.save(os.path.join(OUT, "04-checklist.png"))
 
 
+def image_pinned():
+    image, draw = canvas()
+    heading(draw, "Pinned quests", "Know where to go, and what to bring.")
+    theme = load_themes()["parchment"]
+    scale = 1.5
+
+    # the checklist, with The Love Potion's text open and the quest pinned
+    love = {"n": 1, "title": "The Love Potion", "pin": "quest", "pinned": True,
+            "text": ("Bring 4 Gromsblood, 10 Giant Silver Veins and Nagmara's Filled Vial to Mistress Nagmara.",
+                     "She has her eye on someone, and a potion might help."),
+            "items": LOVE_POTION["items"][:2]}
+    zones = [{"name": "Blackrock Depths", "summary": "", "quests": [love, ROYAL_RESCUE]}]
+    checklist, mask, list_pins = draw_window(theme, scale, 430, 272, zones)
+    cx, cy = W - 60 - checklist.width, 60
+    place(image, checklist, mask, (cx, cy))
+
+    # the Pinned quests panel, with that quest open
+    quests = [
+        {"n": 1, "title": "The Love Potion", "status": ("1 in bank", BANK_RED), "open": True, "pin": "line",
+         "items": [LOVE_POTION["items"][1], LOVE_POTION["items"][2]]},
+        {"n": 3, "title": "The Royal Rescue", "status": ("Ready to turn in", READY_GREEN)},
+        {"n": 4, "title": "Ascension...", "status": ("All on you", READY_GREEN)},
+        {"n": 6, "title": "Blood of the Black Dragon Champion", "status": ("2 to get", BUTTON_GOLD)},
+    ]
+    panel_w, panel_h = 360, 200
+    pinned, mask, panel_pins = draw_window(theme, scale, panel_w, panel_h, [], title="Pinned quests", tools=False,
+                                           render=lambda layer: pinned_list(layer, theme, scale, quests))
+    px, py = W - 60 - pinned.width - 120, cy + checklist.height + 30
+    place(image, pinned, mask, (px, py))
+    draw = ImageDraw.Draw(image)
+
+    def on_window(origin, at):
+        return (origin[0] + at[0], origin[1] + at[1]) if isinstance(at, tuple) else (origin[0] - 2, origin[1] + at)
+
+    points = [
+        ((cx, cy), list_pins["btn_text"], "Quest text, in the list"),
+        ((cx, cy), list_pins["btn_map"], "Show on map: a pin on the next step"),
+        ((cx, cy), list_pins["btn_pin"], "Pin a quest to the screen"),
+        ((px, py), panel_pins["line"], "Its items: with you, or in the bank"),
+        ((px, py), panel_pins["actions"], "Click for details, right-click to unpin"),
+    ]
+    top = 230
+    for index, (origin, at, title) in enumerate(points):
+        pin(draw, (92, top + 24), index + 1, radius=22)
+        paragraph(draw, (134, top + 4), title, font(33, bold=True), TEXT, cx - 170, spacing=2)
+        top += 112
+        x, y = on_window(origin, at)
+        if isinstance(at, tuple):  # a button: the marker sits just above it
+            pin(draw, (x, y - 26), index + 1, radius=15)
+        else:
+            pin(draw, (x, y), index + 1, radius=17)
+    footer(draw, "When you turn in a pinned quest, the next one in its chain is pinned for you.")
+    image.save(os.path.join(OUT, "06-pinned.png"))
+
+
 def image_themes():
     height = 1120  # taller than the others, so four windows fit at a readable size
     image, draw = canvas(W, height)
@@ -729,7 +902,8 @@ def main():
     if missing:
         print("missing screenshots in %s: %s" % (SHOTS, ", ".join(missing)))
         return 1
-    for build in (image_bags, image_marks, image_checklist, image_how, image_themes, image_logo, image_game_icons):
+    for build in (image_bags, image_marks, image_checklist, image_how, image_themes, image_pinned, image_logo,
+                  image_game_icons):
         build()
     for name in sorted(os.listdir(OUT)):
         print("wrote curseforge/images/" + name)

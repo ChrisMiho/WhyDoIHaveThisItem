@@ -161,6 +161,23 @@ local function Window(name, title, width, height)
 
 	local body = CreateFrame("Frame", nil, frame)
 
+	-- how much of the background and edge is drawn, 0 to 1: the game shows through the rest. The
+	-- text and the chips keep their own colors, so they stay readable over the world.
+	local backgroundAlpha = 1
+	local backdropAlpha, edgeAlpha = 1, 1
+	local function PaintAlpha()
+		frame:SetBackdropColor(1, 1, 1, backdropAlpha * backgroundAlpha)
+		local r, g, b = frame:GetBackdropBorderColor()
+		frame:SetBackdropBorderColor(r or 1, g or 1, b or 1, edgeAlpha * backgroundAlpha)
+		for _, texture in ipairs({ base, art, shade, barBg, barLine }) do
+			texture:SetAlpha(backgroundAlpha)
+		end
+	end
+	function frame.SetBackgroundAlpha(alpha)
+		backgroundAlpha = math.max(0, math.min(1, tonumber(alpha) or 1))
+		PaintAlpha()
+	end
+
 	Themes.Register(function(theme)
 		local tex = theme.textures or {}
 		local inset = tex.inset or 1
@@ -169,7 +186,7 @@ local function Window(name, title, width, height)
 			edgeFile = tex.border or WHITE, edgeSize = tex.edgeSize or 1, tileEdge = tex.border ~= nil,
 			insets = { left = inset, right = inset, top = inset, bottom = inset },
 		})
-		frame:SetBackdropColor(1, 1, 1, tex.bg and 1 or 0)
+		backdropAlpha = tex.bg and 1 or 0
 		if tex.rawBorder then
 			frame:SetBackdropBorderColor(1, 1, 1, 1)
 		else
@@ -208,6 +225,7 @@ local function Window(name, title, width, height)
 		body:ClearAllPoints()
 		body:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, 0)
 		body:SetPoint("BOTTOMRIGHT", -inset, inset)
+		PaintAlpha()
 	end)
 
 	frame.titleBar, frame.title, frame.closeButton, frame.body = bar, text, close, body
@@ -271,6 +289,61 @@ local function IconButton(parent, texture, tooltipText, onClick)
 end
 
 -- A themed tick box with a caption and a one-line note under it. onClick(self, checked).
+-- A slider for a number from low to high in steps, with its label above it and its value, as a
+-- percent, on the right. onChange(value) is called while the player drags it; SetValue(value)
+-- shows a value without calling it.
+local function Slider(parent, width, label, low, high, step, onChange)
+	local holder = CreateFrame("Frame", nil, parent)
+	holder:SetSize(width, 34)
+	local caption = Font(holder, "GameFontHighlight")
+	caption:SetPoint("TOPLEFT", 2, 0)
+	caption:SetText(label)
+	local shown = Font(holder, "GameFontHighlightSmall")
+	shown:SetPoint("TOPRIGHT", -2, 0)
+
+	local slider = CreateFrame("Slider", nil, holder, "BackdropTemplate")
+	slider:SetPoint("TOPLEFT", 2, -18)
+	slider:SetPoint("TOPRIGHT", -2, -18)
+	slider:SetHeight(12)
+	slider:SetOrientation("HORIZONTAL")
+	slider:SetMinMaxValues(low, high)
+	slider:SetValueStep(step)
+	if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
+	slider:EnableMouseWheel(true)
+	local thumb = slider:CreateTexture(nil, "OVERLAY")
+	thumb:SetSize(8, 12)
+	slider:SetThumbTexture(thumb)
+
+	local quiet = false -- SetValue from the code: show it, do not report it
+	local function Show(value)
+		shown:SetText(("%d%%"):format(math.floor(value + 0.5)))
+	end
+	slider:SetScript("OnValueChanged", Safe("slider", function(_, value)
+		value = math.floor(value / step + 0.5) * step
+		Show(value)
+		if not quiet then onChange(value) end
+	end))
+	slider:SetScript("OnMouseWheel", Safe("slider", function(self, delta)
+		self:SetValue(math.max(low, math.min(high, (self:GetValue() or low) + delta * step)))
+	end))
+
+	Themes.Register(function()
+		FlatBackdrop(slider, "BAR_TRACK", "BUTTON_EDGE")
+		Fill(thumb, "ACCENT")
+		Ink(caption, "TEXT")
+		Ink(shown, "MUTED")
+	end)
+
+	function holder.SetValue(_, value)
+		quiet = true
+		slider:SetValue(value)
+		quiet = false
+		Show(value)
+	end
+	holder.slider = slider
+	return holder
+end
+
 local function Check(parent, label, note, onClick)
 	local check = CreateFrame("CheckButton", nil, parent, "BackdropTemplate")
 	check:SetSize(16, 16)
@@ -788,6 +861,7 @@ ns.Skin = {
 	Window = Window,
 	IconButton = IconButton,
 	Check = Check,
+	Slider = Slider,
 	TextButton = TextButton,
 	Dropdown = Dropdown,
 	Chip = Chip,

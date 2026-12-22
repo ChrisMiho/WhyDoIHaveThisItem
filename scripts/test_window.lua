@@ -159,20 +159,20 @@ ns.RenderChecklist = function(parent, width, ...)
 	return render(parent, width, ...)
 end
 grip._scripts.OnMouseDown(grip, "LeftButton")
-cursorX, cursorY = 14000, -6000 -- 140 wider, 60 taller than the default 460 by 660
+cursorX, cursorY = 14000, -6000 -- 140 wider, 60 taller than the default 460 by 706
 grip._scripts.OnUpdate(grip)
 frame._scripts.OnSizeChanged(frame)
 grip._scripts.OnMouseUp(grip)
 local inset = (ns.Themes.Current().textures or {}).inset or 1
-env.ok("grip resizes", frame:GetWidth() == 600 and frame:GetHeight() == 720
-	and ns.db.window.width == 600 and ns.db.window.height == 720 and widths[#widths] == 600 - 2 * inset - 28)
+env.ok("grip resizes", frame:GetWidth() == 600 and frame:GetHeight() == 766
+	and ns.db.window.width == 600 and ns.db.window.height == 766 and widths[#widths] == 600 - 2 * inset - 28)
 -- only the middle 120 of the title bar is held on screen, and that follows a resize
 local clamp
 rawset(frame, "SetClampRectInsets", function(_, ...) clamp = { ... } end)
 frame._scripts.OnSizeChanged(frame)
 rawset(frame, "SetClampRectInsets", nil)
 env.ok("only the title bar's middle is clamped to the screen", clamp ~= nil and clamp[1] == 240 and clamp[2] == -240
-	and clamp[3] == 0 and clamp[4] == 720 - 24)
+	and clamp[3] == 0 and clamp[4] == 766 - 24)
 cursorX, cursorY = 0, 0
 grip._scripts.OnMouseDown(grip, "LeftButton")
 cursorX, cursorY = -100000, 100000 -- far past the smallest size

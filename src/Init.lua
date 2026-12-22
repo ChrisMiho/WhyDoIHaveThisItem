@@ -75,6 +75,10 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		Toggle("questlog", "Numbers in the quest log")
 	elseif msg == "pinned" or msg == "pins" or msg == "pin" then
 		Toggle("pinned", "Pinned quests panel")
+	elseif msg:match("^pinned ") then -- the panel's background, in percent
+		if not ns.SetPinOpacity(msg:match("^pinned%s+(%S+)")) then
+			print(PREFIX .. "Type /why pinned and a number from 0 to 100, like /why pinned 60.")
+		end
 	elseif msg == "minimap" then
 		Toggle("minimap", "Minimap button")
 	elseif msg == "debug" then
@@ -88,6 +92,7 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		print("   /why guide: the checklist, with what the marks mean beside it")
 		print("   /why options: the checklist, with every setting and the themes beside it")
 		print("   /why pinned: show or hide the Pinned quests panel (pin a quest from the checklist)")
+	print("   /why pinned 60: how much of its background shows, from 0 to 100")
 		print("   /why minimap: show or hide the minimap button")
 		print("   /why bags: show or hide the quest numbers on your items")
 		print("   /why size small, normal or large: the size of the numbers and marks on your items")
@@ -139,6 +144,7 @@ function handlers.ADDON_LOADED(name)
 		for key, value in pairs({
 			unknown = true, warn = true, questlog = true, debug = false, minimap = true,
 			tracker = true, theme = "parchment", bags = true, size = "normal", welcome = true, pinned = true,
+			pinOpacity = 100,
 		}) do
 			if saved.opts[key] == nil then
 				saved.opts[key] = value

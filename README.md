@@ -68,6 +68,8 @@ move the window; it stays where you put it, per character.
   and those items move from the bank into your bags. A zone with items in the
   bank gets a **Take all** button on its header, for everything its quests
   need. Stacks move one at a time; if your bags fill up it stops and says so.
+  Once an item is out of the bank, a green **3 in bags** tag takes the button's
+  place, so you can see what you already have.
 - **Put all in bank** (at the top of the list while the bank is open) does the
   reverse for every quest item in your bags. Green `!` items go first, then
   items for your quests, then repeatables, seasonal, and `?` and triangle
@@ -95,7 +97,8 @@ reminder. Each line says whether that quest's items are with you: "All on
 you", "2 in bank", "3 to get", or "Ready to turn in". Click a line to see its
 items (with Take buttons while the bank is open), its quest text and its map
 pin. Right-click a line to unpin it. Drag its title bar to move it and its corner to resize it. Escape doesn't
-close it; the × or `/why pinned` hides it and keeps your pins.
+close it; the × or `/why pinned` hides it and keeps your pins. The Background slider in the settings (or
+`/why pinned 60`) lets the game show through it; the text stays sharp.
 
 When you turn in a pinned quest, the next quest of its chain gets pinned as
 soon as you pick it up, so one pin covers a whole attunement. Abandoning a
@@ -138,6 +141,7 @@ settings.
 | `/why guide` | Opens the checklist with what the marks mean in the drawer. |
 | `/why options` | Opens the checklist with the settings and themes in the drawer. |
 | `/why pinned` | Shows or hides the Pinned quests panel. Pin a quest with the star on its row in the checklist. |
+| `/why pinned 60` | How much of the Pinned quests panel's background shows, from 0 to 100. |
 | `/why minimap` | Toggles the minimap button. |
 | `/why bags` | Toggles the quest numbers on the items in your bags and bank. The marks stay. |
 | `/why size small` | Draws the numbers and marks on your items small. Also `normal` and `large`. |

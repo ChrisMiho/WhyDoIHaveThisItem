@@ -19,6 +19,7 @@ local MAX_WIDTH, MAX_TALL = 700, 900
 local MARGIN = 6                          -- around the list, inside the panel
 local RELAYOUT_TIME = 0.15                -- while the corner is dragged, the lines are re-laid at most this often
 local HIDDEN = "Pinned quests hidden. Type /why pinned to show them again."
+local OPACITY_LINE = "Pinned quests background: %d%%."
 
 local panel, scroll, child
 local sizing = false -- the player is dragging the corner: a redraw must not change the size under them
@@ -117,6 +118,22 @@ local function ListWidth()
 	return math.floor(width - 2 * inset - 2 * MARGIN - 4)
 end
 
+-- How much of the panel's background is drawn, in percent: the game shows through the rest
+local function Opacity()
+	local value = tonumber(ns.db and ns.db.opts.pinOpacity) or 100
+	return math.max(0, math.min(100, value))
+end
+
+-- The settings' slider and /why pinned <percent>. A number out of 0 to 100 is refused.
+local function SetPinOpacity(percent, quiet)
+	percent = tonumber(percent)
+	if not percent or percent < 0 or percent > 100 then return false end
+	ns.db.opts.pinOpacity = math.floor(percent + 0.5)
+	if panel then panel.SetBackgroundAlpha(Opacity() / 100) end
+	if not quiet then print(PREFIX .. OPACITY_LINE:format(Opacity())) end
+	return true
+end
+
 local Draw
 local follows = false -- the lines last drawn follow a change of width with no redraw
 local drawnWidth -- the width they were last drawn at
@@ -150,6 +167,7 @@ local function Build()
 		f:ClearAllPoints()
 		f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -260, -220)
 	end
+	f.SetBackgroundAlpha(Opacity() / 100)
 	f.onMoved = SavePosition
 	f.closeButton:SetScript("OnClick", Safe("pinned panel", function()
 		ns.SetOption("pinned", false)
@@ -268,4 +286,6 @@ ns.TogglePin = TogglePin
 ns.OnQuestGone = OnQuestGone
 ns.FollowChains = FollowChains
 ns.RefreshPinned = RefreshPinned
+ns.SetPinOpacity = SetPinOpacity
+ns.PinOpacity = Opacity
 ns.PinnedPanel = function() return panel end -- for the tests

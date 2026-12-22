@@ -92,7 +92,8 @@ env.bag[#env.bag + 1] = 520
 fire("BAG_UPDATE_DELAYED")
 ns.RenderChecklist(parent, 410)
 row = VialRow()
-env.ok("back again", (Vial() or {}).used == nil and row ~= nil and not row.strike:IsShown() and row.count._text == "2 in bags")
+env.ok("back again", (Vial() or {}).used == nil and row ~= nil and not row.strike:IsShown()
+	and row.count._text == "" and env.strip(row.bank.text._text) == "2 in bags") -- the bank is open: the green chip says it
 
 -- destroyed: not crossed out, still needed, and recorded with what it showed
 cursor = 520

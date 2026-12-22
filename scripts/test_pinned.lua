@@ -84,6 +84,30 @@ ns.FollowChains()
 env.ok("pin follows the chain", ns.IsPinned(601) and next(db.pinNext) == nil)
 db.slots[9] = nil
 
+-- the panel's background: 100% by default, set by the settings' slider or /why pinned <percent>
+env.ok("opacity defaults to full", db.opts.pinOpacity == 100 and ns.PinOpacity() == 100)
+db.pins[100] = true
+ns.RefreshPinned()
+panel = ns.PinnedPanel()
+local drawn
+local paint = panel.SetBackgroundAlpha
+panel.SetBackgroundAlpha = function(alpha) drawn = alpha; paint(alpha) end
+env.ok("opacity set", ns.SetPinOpacity(40, true) and db.opts.pinOpacity == 40 and drawn == 0.4)
+env.ok("opacity out of range refused", not ns.SetPinOpacity(140) and not ns.SetPinOpacity("x")
+	and db.opts.pinOpacity == 40)
+SlashCmdList.WHYDOIHAVETHISITEM("pinned 60")
+env.ok("opacity by command", db.opts.pinOpacity == 60 and drawn == 0.6
+	and env.printed[#env.printed]:find("60%%"))
+SlashCmdList.WHYDOIHAVETHISITEM("pinned lots")
+env.ok("opacity command explains itself", db.opts.pinOpacity == 60 and env.printed[#env.printed]:find("0 to 100"))
+SlashCmdList.WHYDOIHAVETHISITEM("pinned")
+env.ok("plain /why pinned still toggles", db.opts.pinned == false)
+SlashCmdList.WHYDOIHAVETHISITEM("pinned")
+db.opts.pinOpacity = "junk" -- a damaged save reads as full
+env.ok("damaged opacity reads as full", ns.PinOpacity() == 100)
+db.opts.pinOpacity = 100
+db.pins[100] = nil
+
 local errors = 0
 for _, l in ipairs(env.printed) do if l:find("wrong") then errors = errors + 1; env.realprint("  " .. l) end end
 env.ok("no errors", errors == 0)

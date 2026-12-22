@@ -17,7 +17,7 @@ This addon answers one question for every quest item you own: **why do I have th
 - **Leftover quest items get a mark**: keep it, not sure, or no data.
 - **Tooltips give the verdict first**, then the reason: the quest, its zone, and how many you have.
 - **Close the bank with quest items inside** and one line in chat says how many and names the first two.
-- **Bank open? Take it.** The checklist's "in bank" tag becomes a Take button, and each zone gets Take all: your quest items come out of the bank into your bags. **Put all in bank** does the reverse, most useful items first.
+- **Bank open? Take it.** The checklist's "in bank" tag becomes a Take button, and each zone gets Take all: your quest items come out of the bank into your bags, and a green "in bags" tag shows what you already have. **Put all in bank** does the reverse, most useful items first.
 
 It only labels items, and moves them between bank and bags only when you click. You decide what to keep.
 
@@ -50,8 +50,9 @@ It opens the checklist: every quest in your log, grouped by zone, with the zone 
 - **What you already used**: an empty vial you have filled is crossed out, so the next step stands out.
 - **Leftover quest items** come last, in one foldable section per mark.
 - **Hover over an item** for its tooltip, or shift-click it to link it in chat.
+- **Three buttons on each quest**: its quest text, a map pin on where to go next, and a star to pin it to your screen.
 
-![The checklist: every quest by zone, with progress, where to find items, and what is in the bank](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/04-checklist.png?v=8)
+![The checklist: every quest by zone, with progress, where to find items, and what is in the bank](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/04-checklist.png?v=9)
 
 Two buttons in the window's title bar open a drawer beside the checklist:
 
@@ -61,7 +62,7 @@ Two buttons in the window's title bar open a drawer beside the checklist:
 - **Move it** by its title bar and **resize it** by its corner. It keeps its place and size. Escape closes it.
 - **Right-click the minimap button** to go straight to the settings, or drag the button around the minimap.
 
-![Five themes: Parchment is the default, with Stone, Night, Horde and Alliance in the settings](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/05-themes.png?v=3)
+![Five themes: Parchment is the default, with Stone, Night, Horde and Alliance in the settings](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/05-themes.png?v=4)
 
 Parchment is the default theme. The marks and quest numbers keep their colors in every theme.
 
@@ -70,9 +71,24 @@ Parchment is the default theme. The marks and quest numbers keep their colors in
 | `/why` | The checklist. |
 | `/why guide` | The checklist, with what the marks mean beside it. |
 | `/why options` | The checklist, with the settings and themes beside it. |
+| `/why pinned` | Shows or hides the Pinned quests panel. |
+| `/why pinned 60` | How much of the panel's background shows, from 0 to 100. |
 | `/why bags` | Shows or hides the quest numbers on your items. |
 | `/why size small` | Small numbers and marks on your items. Also `normal` and `large`. |
 | `/why help` | Every command. Each setting has one. |
+
+## Pinned quests
+
+Getting ready for a long quest chain, like an attunement? Pin it.
+
+- **A small panel stays on screen** with a line per pinned quest: "All on you", "2 in bank", "3 to get" or "Ready to turn in". You see before you leave town whether you have everything.
+- **Click a quest on the panel** to see its items. At the bank, each one has a Take button.
+- **The pin follows the chain.** Turn in a pinned quest and the next one in its chain is pinned as soon as you pick it up.
+- **Show on map** puts a map pin on the quest's next step: who to hand it in to, or where to find what you still need. A target inside a dungeon gets its pin at the entrance.
+- **Right-click a quest** on the panel to unpin it. Drag the corner to resize the panel, and close it or type `/why pinned` to hide it.
+- **See through it.** The Background slider in the settings fades the panel so the game shows through, and the text stays sharp.
+
+![Pinned quests: quest text, a map pin and a panel that shows where each pinned quest's items are](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/06-pinned.png?v=1)
 
 ## What you need
 

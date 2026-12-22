@@ -70,6 +70,15 @@ ok("Take: the stack is in bag 1", env.containers[1] and env.containers[1][1] == 
 ok("Take: nothing left on the cursor", env.cursor() == nil)
 ok("Take: chat says how many", Printed("Took 1 stack from the bank%."))
 
+-- taken: where the Take button was, a green chip says it is in the bags, while the bank is open
+fire("BAG_UPDATE_DELAYED"); env.runTimers()
+ns.RefreshList()
+ok("taken: the chip says 2 in bags", #Chips("2 in bags") == 1)
+fire("BANKFRAME_CLOSED"); env.runTimers()
+ns.RefreshList()
+ok("bank closed: no in bags chip", #Chips("2 in bags") == 0)
+fire("BANKFRAME_OPENED"); env.runTimers()
+
 -- Take all: every bank stack of the zone's items, two stacks of Bear Paw
 env.containers[5][1], env.containers[5][2] = 501, 501
 env.containers[1][1] = nil

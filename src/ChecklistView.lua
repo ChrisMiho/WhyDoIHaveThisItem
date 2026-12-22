@@ -22,6 +22,7 @@ local EMPTY = "No quests yet. Pick some up and their items show up here."
 local READY = "|cff7dff5aReady to turn in|r"
 local BANK = "|cffff5050%d in bank|r"
 local TAKE = "|cffffd200Take %d|r" -- the bank chip while the bank is open: a click moves the item to the bags
+local IN_BAGS = "|cff7dff5a%d in bags|r" -- in its place once the item is out of the bank, while the bank is open
 local TAKE_ALL = "|cffffd200Take all|r" -- on a zone header while the bank is open
 local TAKE_TIP = "Move it from the bank into your bags"
 local TAKE_ALL_TIP = "Move this zone's quest items from the bank into your bags"
@@ -565,6 +566,8 @@ local function PlaceItem(row, item, mark, bankColumn, takeable)
 		else
 			SetChip(row.bank, BANK:format(item.inBank))
 		end
+	elseif takeable and ns.bankOpen and (item.inBags or 0) > 0 then
+		SetChip(row.bank, IN_BAGS:format(item.inBags)) -- taken, or never in the bank: it is with you
 	elseif item.destroyed then
 		SetChip(row.bank, DESTROYED)
 	else
@@ -584,7 +587,8 @@ local function PlaceItem(row, item, mark, bankColumn, takeable)
 		row.bar:Show()
 		nameRight = right - COUNT_W - 6 - BAR_W - 10
 	elseif (item.inBags or 0) > 0 then
-		row.count:SetText(item.inBags .. " in bags")
+		-- the green chip says it while the bank is open
+		row.count:SetText((takeable and ns.bankOpen and (item.inBank or 0) == 0) and "" or (item.inBags .. " in bags"))
 		row.bar:Hide()
 	elseif (item.inBank or 0) > 0 then
 		row.count:SetText("")
@@ -643,9 +647,11 @@ local function PlaceLine(line, text, slot, width, opts)
 	return height
 end
 
-local function NeedsColumn(items)
+-- takeable: a quest's own items, which show "in bags" in the column while the bank is open
+local function NeedsColumn(items, takeable)
 	for _, item in ipairs(items) do
 		if (item.inBank or 0) > 0 or item.destroyed then return BANK_W end
+		if takeable and ns.bankOpen and (item.inBags or 0) > 0 then return BANK_W end
 	end
 	return 0
 end
@@ -787,7 +793,7 @@ local function RenderChecklist(parent, width, reuse)
 				if #quest.items == 0 then
 					Line(NO_ITEMS, "MUTED", INDENT, nil, 2)
 				end
-				local column = NeedsColumn(quest.items)
+				local column = NeedsColumn(quest.items, true)
 				for _, item in ipairs(quest.items) do
 					Item(item, nil, column, true)
 					y = y - ITEM_H
@@ -889,7 +895,7 @@ local function RenderPinned(parent, width, open, reuse)
 			y = y - 20
 			-- the item rows' own grid is the checklist's: the quest text starts where their icons do
 			QuestTextLines(Line, quest.questID)
-			local column = NeedsColumn(quest.items)
+			local column = NeedsColumn(quest.items, true)
 			for _, item in ipairs(quest.items) do
 				PlaceItem(Put("item"), item, nil, column, true)
 				if item.used then follows = false end

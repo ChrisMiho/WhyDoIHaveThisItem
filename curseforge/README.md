@@ -65,16 +65,17 @@ the one CurseForge gives that image.
 
 ## 4. Gallery images
 
-Upload the five numbered files in `images/` in order. The first is the one
+Upload the six numbered files in `images/` in order. The first is the one
 shown in search results.
 
 | File | Title | Description |
 |---|---|---|
 | `01-bags.png` | Every quest item says which quest it is for | A real bag: numbers on the items of quests in the log, marks on the rest. |
 | `02-how-it-works.png` | How it works | Quests get a number, their items carry it, the rest get a mark. |
-| `03-marks.png` | What the marks mean | The full key: X to destroy, ! to keep, ? for no data. |
+| `03-marks.png` | What the marks mean | The full key: ! to keep, the triangle to check first, ? for no data. |
 | `04-checklist.png` | The checklist | Your quests by zone, with each item's progress, what is in the bank, and where to get what is missing. |
 | `05-themes.png` | Five themes | Parchment is the default; Stone, Night, Horde and Alliance are in the settings. |
+| `06-pinned.png` | Pinned quests | Quest text, a map pin on the next step, and a panel that shows where each pinned quest's items are. |
 
 ## 5. Links
 

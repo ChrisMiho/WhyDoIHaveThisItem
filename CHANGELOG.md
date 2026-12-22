@@ -5,10 +5,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-22
+
 ### Added
 - **Quest text** in the checklist. A note button on each quest opens the quest's own text under its title: what to do, then the story. Click again to close it.
 - **Show on map.** A map button on each quest puts a map pin on the quest's next step and opens the map there: the person to hand it in to once it's ready, or what you still need to kill, loot or use. A target inside a dungeon gets a pin at the dungeon's entrance. A line in chat says what the pin is for.
-- **Pinned quests.** A star button on each quest pins it to a small panel that stays on screen, so you can see before you head out whether that quest's items are with you: "All on you", "2 in bank", "3 to get" or "Ready to turn in". Click a quest on the panel to see its items, with Take buttons at the bank. When you turn in a pinned quest, the next quest of its chain gets pinned as soon as you pick it up, so one pin covers a whole attunement. Right-click a quest on the panel to unpin it. Drag the corner to resize it. `/why pinned` or the settings hide it.
+- **Pinned quests.** A star button on each quest pins it to a small panel that stays on screen, so you can see before you head out whether that quest's items are with you: "All on you", "2 in bank", "3 to get" or "Ready to turn in". Click a quest on the panel to see its items, with Take buttons at the bank. When you turn in a pinned quest, the next quest of its chain gets pinned as soon as you pick it up, so one pin covers a whole attunement. Right-click a quest on the panel to unpin it. Drag the corner to resize it. `/why pinned` or the settings hide it. The Background slider in the settings, or `/why pinned 60`, lets the game show through it.
+- **"In bags" tag at the bank.** While the bank is open, a quest item that is in your bags and not in the bank gets a green "3 in bags" tag where the Take button would be, so you can see at a glance what you already have.
 
 ### Fixed
 - Dragging the corner of the checklist or the Pinned quests panel no longer makes the game stutter. The lines stretch with the window as you drag, and the addon no longer re-reads your bags while you resize.

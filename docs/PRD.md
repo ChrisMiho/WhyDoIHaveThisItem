@@ -372,6 +372,9 @@ quest number: the marks mean the same in every theme.
   at a time, whole. When the bags have no empty slot it stops and says so in
   chat; one line says how many stacks were taken. Items with no active quest
   never get a button: the point is fetching what a quest in the log needs.
+  Once a quest's item is in the bags and none is left in the bank, the same
+  place shows a green "3 in bags" tag while the bank is open, so it is plain
+  what is already with you.
 - **Put all in bank.** While the bank is open, a strip at the top of the list
   has a **Put all in bank** button. It moves the quest items in the bags into
   empty slots of the bank, in this order, so that a bank too small for all of
@@ -409,6 +412,9 @@ A small panel that stays on screen with the quests the player pinned from the
 checklist: a reminder, before heading out, that their items are with you. It
 moves, resizes, is not closed by Escape, and hides when nothing is pinned.
 `/why pinned` and a setting show or hide it; pins are kept while it is off.
+A slider in the settings, or `/why pinned <0-100>`, sets how much of its
+background and edge is drawn, so the game shows through it; its text and tags
+stay fully drawn, to stay readable.
 
 - **One line per quest:** its number, its title, and one status, the first
   that applies: "Ready to turn in", "3 in bank" (red), "2 to get", "All on

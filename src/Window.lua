@@ -18,7 +18,7 @@ local BANK_ICON, StampQuestLog, RefreshQuestieTracker = ns.BANK_ICON, ns.StampQu
 local Color, Tag, Skin, Themes = ns.Color, ns.Tag, ns.Skin, ns.Themes
 local SIZE_ORDER, StampSize, DestroyedLine = ns.SIZE_ORDER, ns.StampSize, ns.DestroyedLine
 
-local WIDTH, HEIGHT = 460, 660 -- the window's size until it is resized; the settings page fits this height
+local WIDTH, HEIGHT = 460, 706 -- the window's size until it is resized; the settings page fits this height
 local MIN_WIDTH, MIN_HEIGHT = 360, 240
 local MAX_WIDTH, MAX_HEIGHT = 1000, 1100
 local GRIP = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-" -- -Up, -Down, -Highlight
@@ -245,7 +245,8 @@ local OPTIONS = {
 		{ "welcome", "Welcome line at login", "The addon's name and version." },
 		{ "warn", "Items left in the bank", "Says which ones in chat." } },
 	{ "Pinned quests",
-		{ "pinned", "Show the panel", "Pin quests from the list." } },
+		{ "pinned", "Show the panel", "Pin quests from the list." },
+		{ "pinOpacity", "Background", slider = true } },
 	{ "Minimap",
 		{ "minimap", "Show the button", "Right-click it for the settings." } },
 }
@@ -270,19 +271,29 @@ local function BuildSettings(parent)
 	sizes:SetPoint("TOPLEFT", 0, y)
 	y = y - Skin.PICKER_HEIGHT - 12
 
-	local checks = {}
+	local checks, sliders = {}, {}
 	for _, group in ipairs(OPTIONS) do
 		y = Heading(parent, group[1], y)
 		for i = 2, #group do
 			local key, label, note = group[i][1], group[i][2], group[i][3]
-			local check = Skin.Check(parent, label, note, function(_, checked)
-				SetOption(key, checked)
-			end)
-			check:SetPoint("TOPLEFT", 2, y - 1)
-			check.caption:SetWidth(PAGE_WIDTH - 26)
-			check.note:SetWidth(PAGE_WIDTH - 26)
-			checks[key] = check
-			y = y - 16 - (check.note:GetStringHeight() or 12) - 12
+			if group[i].slider then
+				-- the Pinned quests panel's background: Pinned.lua loads after this file
+				local slider = Skin.Slider(parent, PAGE_WIDTH - 4, label, 0, 100, 5, function(value)
+					ns.SetPinOpacity(value, true)
+				end)
+				slider:SetPoint("TOPLEFT", 0, y)
+				sliders[key] = slider
+				y = y - 34 - 12
+			else
+				local check = Skin.Check(parent, label, note, function(_, checked)
+					SetOption(key, checked)
+				end)
+				check:SetPoint("TOPLEFT", 2, y - 1)
+				check.caption:SetWidth(PAGE_WIDTH - 26)
+				check.note:SetWidth(PAGE_WIDTH - 26)
+				checks[key] = check
+				y = y - 16 - (check.note:GetStringHeight() or 12) - 12
+			end
 		end
 		y = y - 4
 	end
@@ -316,6 +327,9 @@ local function BuildSettings(parent)
 		Arm(false)
 		for key, check in pairs(checks) do
 			check:SetChecked(ns.db.opts[key] and true or false)
+		end
+		if sliders.pinOpacity and ns.PinOpacity then
+			sliders.pinOpacity:SetValue(ns.PinOpacity())
 		end
 		-- nothing to number without Questie's tracker: show the option, but grayed out
 		local hasTracker = status.questieTracker and true or false
