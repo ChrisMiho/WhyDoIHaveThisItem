@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-22
+
 ### Added
 - **Tracked quests** for the Pinned quests panel: it shows the quests you track, in Questie's tracker or the quest log, and the star tracks and untracks them. Turn in a tracked quest and the next quest of its chain gets tracked as soon as you pick it up. Tick it in the settings under Pinned quests, or type `/why pinned tracked`.
 - **Text only** for the Pinned quests panel: no background at all, just white text, like Questie's tracker. Tick it in the settings under Pinned quests, or type `/why pinned text`.
