@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - The Pinned quests panel's text stays readable when you turn its background down: under half, the text turns white.
+- Turning the Pinned quests panel's background down now fades all of it: a faint dark shade stayed behind the list on the Night, Horde and Alliance themes.
 
 ## [2.0.0] - 2026-12-22
 

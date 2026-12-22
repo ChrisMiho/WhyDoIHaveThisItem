@@ -124,10 +124,21 @@ env.ok("back to full, back to the theme's ink", not White(TitleInk()))
 SlashCmdList.WHYDOIHAVETHISITEM("pinned text")
 env.ok("text only: no background, light text", db.opts.pinTextOnly == true and drawn == 0 and White(TitleInk())
 	and db.opts.pinOpacity == 100 and env.printed[#env.printed]:find("text only"))
+local function Drawn()
+	local count = 0
+	for _, texture in ipairs(panel.backgroundPieces) do
+		if texture._shown then count = count + 1 end
+	end
+	return count
+end
+ns.Themes.Set("night") -- a flat theme: a shade under the list, which ignores its texture's alpha
+env.ok("text only draws no piece of the background, the shade included", drawn == 0 and Drawn() == 0)
+ns.Themes.Set("parchment")
+env.ok("nor on a textured theme", Drawn() == 0)
 ns.SetPinOpacity(80, true)
 env.ok("the slider leaves text only alone", drawn == 0 and White(TitleInk()) and db.opts.pinOpacity == 80)
 ns.SetOption("pinTextOnly", false)
-env.ok("text only off: the background is back", drawn == 0.8 and not White(TitleInk()))
+env.ok("text only off: the background is back", drawn == 0.8 and not White(TitleInk()) and Drawn() >= 3)
 db.opts.pinOpacity = 60
 
 db.opts.pinOpacity = "junk" -- a damaged save reads as full

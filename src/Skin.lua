@@ -15,6 +15,7 @@ local CHECK = "Interface\\Buttons\\UI-CheckBox-Check"
 local CHEVRON = "Interface\\ChatFrame\\ChatFrameExpandArrow" -- points right; turned down when open
 local CLOSE = "\195\151" -- multiplication sign
 local TITLE_HEIGHT = 24
+local SHADE = 0.35 -- how dark the bottom of a flat theme's window is shaded
 local HANDHOLD = 120 -- how much of a window's title bar always stays on screen
 
 -- Pieces are built once and pooled by their windows, so each one's theme registration is permanent.
@@ -109,6 +110,7 @@ local function Window(name, title, width, height)
 	-- list of Escape handlers, and the game then blocks its own SpellStopCasting on every press.
 
 	-- under the theme's art: its average color, so the text is readable before the art loads
+	local artShown = false -- the theme has art
 	local base = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
 	local art = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
 	local shade = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
@@ -163,14 +165,26 @@ local function Window(name, title, width, height)
 
 	-- how much of the background and edge is drawn, 0 to 1: the game shows through the rest. The
 	-- text and the chips keep their own colors, so they stay readable over the world.
+	-- None of it drawn hides every piece: the shade's gradient ignores the alpha of its texture, so
+	-- its strength is set in the gradient itself.
 	local backgroundAlpha = 1
 	local backdropAlpha, edgeAlpha = 1, 1
+	local shaded = false -- a flat theme: the shade is drawn
 	local function PaintAlpha()
 		frame:SetBackdropColor(1, 1, 1, backdropAlpha * backgroundAlpha)
 		local r, g, b = frame:GetBackdropBorderColor()
 		frame:SetBackdropBorderColor(r or 1, g or 1, b or 1, edgeAlpha * backgroundAlpha)
-		for _, texture in ipairs({ base, art, shade, barBg, barLine }) do
+		local none = backgroundAlpha <= 0
+		for _, texture in ipairs({ base, art, barBg, barLine }) do
 			texture:SetAlpha(backgroundAlpha)
+		end
+		base:SetShown(not none)
+		barBg:SetShown(not none)
+		barLine:SetShown(not none)
+		art:SetShown(artShown and not none)
+		shade:SetShown(shaded and not none)
+		if shaded and not none then
+			Shade(shade, SHADE * backgroundAlpha)
 		end
 	end
 	function frame.SetBackgroundAlpha(alpha)
@@ -200,19 +214,12 @@ local function Window(name, title, width, height)
 			texture:SetPoint("BOTTOMRIGHT", -inset, inset)
 		end
 		Fill(base, "BG")
-		if tex.atlas then
+		artShown = tex.atlas ~= nil
+		if artShown then
 			art:SetAtlas(tex.atlas)
 			art:SetVertexColor(1, 1, 1, 1)
-			art:Show()
-		else
-			art:Hide()
 		end
-		if tex.atlas or tex.bg then
-			shade:Hide()
-		else
-			Shade(shade, 0.35)
-			shade:Show()
-		end
+		shaded = not (tex.atlas or tex.bg)
 
 		bar:ClearAllPoints()
 		bar:SetPoint("TOPLEFT", inset, -inset)
@@ -229,6 +236,7 @@ local function Window(name, title, width, height)
 	end)
 
 	frame.titleBar, frame.title, frame.closeButton, frame.body = bar, text, close, body
+	frame.backgroundPieces = { base, art, shade, barBg, barLine } -- for the tests
 	frame:Hide()
 	return frame
 end
