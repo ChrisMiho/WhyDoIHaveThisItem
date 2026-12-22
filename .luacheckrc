@@ -31,6 +31,7 @@ read_globals = {
 	"C_Item",
 	"C_Map",
 	"C_QuestLog",
+	"C_SuperTrack",
 	"C_Timer",
 	"C_TransmogCollection",
 	"ChatEdit_InsertLink",
@@ -52,6 +53,7 @@ read_globals = {
 	"GetLibQuestieDB",
 	"GetLocale",
 	"GetNumQuestLogEntries",
+	"GetQuestLogQuestText",
 	"GetQuestLogTitle",
 	"GetRealZoneText",
 	"GetTime",
@@ -61,6 +63,7 @@ read_globals = {
 	"IsShiftKeyDown",
 	"KEYRING_CONTAINER",
 	"Minimap",
+	"OpenWorldMap",
 	"NUM_BAG_SLOTS",
 	"NUM_BANKBAGSLOTS",
 	"NUM_TOTAL_EQUIPPED_BAG_SLOTS",
@@ -83,6 +86,9 @@ read_globals = {
 	"tContains",
 	"tinsert",
 	"wipe",
+	"ToggleWorldMap",
+	"UiMapPoint",
+	"WorldMapFrame",
 }
 
 -- One item per line reads better than wrapped lines

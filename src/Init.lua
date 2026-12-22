@@ -20,7 +20,7 @@ local SetOption, SetSize, ShowDump = ns.SetOption, ns.SetSize, ns.ShowDump
 local RegisterOptionsPanel, ResetNumbers = ns.RegisterOptionsPanel, ns.ResetNumbers
 
 -- What this release brings, for the "Updated to" line at login. Update it every release.
-local WHATS_NEW = "items a quest needs show in the checklist even when the quest data misses them"
+local WHATS_NEW = "quest text, a map pin for each quest's next step, and a Pinned quests panel"
 
 local TITLE = "|cff40c8ffWhy Do I Have This Item?|r" -- the welcome line says the full name, in the tag's blue
 
@@ -72,6 +72,8 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		Toggle("welcome", "Welcome line at login")
 	elseif msg == "questlog" or msg == "log" then
 		Toggle("questlog", "Numbers in the quest log")
+	elseif msg == "pinned" or msg == "pins" or msg == "pin" then
+		Toggle("pinned", "Pinned quests panel")
 	elseif msg == "minimap" then
 		Toggle("minimap", "Minimap button")
 	elseif msg == "debug" then
@@ -84,6 +86,7 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		print(PREFIX .. VERSION .. " \194\183 /why opens the checklist of your quests and their items")
 		print("   /why guide: the checklist, with what the marks mean beside it")
 		print("   /why options: the checklist, with every setting and the themes beside it")
+		print("   /why pinned: show or hide the Pinned quests panel (pin a quest from the checklist)")
 		print("   /why minimap: show or hide the minimap button")
 		print("   /why bags: show or hide the quest numbers on your items")
 		print("   /why size small, normal or large: the size of the numbers and marks on your items")
@@ -126,18 +129,22 @@ function handlers.ADDON_LOADED(name)
 		oldSave = saved.seenVersion == nil
 			and ((type(saved.slots) == "table" and next(saved.slots) ~= nil)
 				or (type(saved.opts) == "table" and next(saved.opts) ~= nil))
-		for _, key in ipairs({ "slots", "bank", "opts", "log", "history", "collapsed", "window", "destroyed" }) do
+		for _, key in ipairs({ "slots", "bank", "opts", "log", "history", "collapsed", "window", "destroyed",
+			"pins", "pinNext", "pinWindow" }) do
 			if type(saved[key]) ~= "table" then
 				saved[key] = {}
 			end
 		end
 		for key, value in pairs({
 			unknown = true, warn = true, questlog = true, debug = false, minimap = true,
-			tracker = true, theme = "parchment", bags = true, size = "normal", welcome = true,
+			tracker = true, theme = "parchment", bags = true, size = "normal", welcome = true, pinned = true,
 		}) do
 			if saved.opts[key] == nil then
 				saved.opts[key] = value
 			end
+		end
+		if type(saved.pinWindow.open) ~= "table" then
+			saved.pinWindow.open = {} -- pinned quests showing their items
 		end
 		saved.opts.whyList = nil -- /why swap is gone: /why always opens the checklist
 		for n, slot in pairs(saved.slots) do -- drop anything damaged rather than erroring on it forever

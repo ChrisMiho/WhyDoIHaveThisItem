@@ -35,6 +35,20 @@ local DESTROYED = "|cffff5050none left|r" -- in the bank chip's place: the playe
 local USED = "used" -- a crossed-out item: held for this quest, used up since
 local USED_ALPHA = 0.45 -- its icon, faded
 local WAITING = { mark = "|cff999999" .. ELLIPSIS .. "|r", name = "Still checking" .. ELLIPSIS }
+-- the three buttons on a quest row: its text, its next step on the map, and the Pinned quests panel
+local TEXT_ICON = "Interface\\Buttons\\UI-GuildButton-PublicNote-Up"
+local MAP_ICON = "Interface\\WorldMap\\WorldMap-Icon"
+local PIN_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
+local TEXT_TIP, MAP_TIP, PIN_TIP, UNPIN_TIP = "Quest text", "Show on map", "Pin to screen", "Unpin"
+local NO_TEXT = "No quest text yet."
+-- a pinned quest's one status on the Pinned quests panel, the first that applies
+local PIN_BANK = "|cffff5050%d in bank|r"
+local PIN_GET = "|cffffd200%d to get|r"
+local PIN_ALL = "|cff7dff5aAll on you|r"
+local PIN_NONE = "|cff999999No items|r"
+local OPEN_TIP = "Click to see its items. Right-click to unpin."
+local TEXT_CHIP, MAP_CHIP, UNPIN_CHIP = "|cffffd200Quest text|r", "|cffffd200Show on map|r", "|cffffd200Unpin|r"
+local ROW_BUTTON = 16
 
 -- The grid every row follows (x from the left edge, in pixels)
 local PAD = 8          -- left and right margin
@@ -51,6 +65,8 @@ local HEADER_H, QUEST_H, ITEM_H = 20, 20, 20
 local QUEST_GAP = 4    -- under a quest's last line; a hairline and the same gap again part it from the next quest
 local RULE_ALPHA = 0.55 -- the hairline between quests: the theme's divider color, fainter
 local FADE_TIME = 0.12 -- a section's rows fading in when its header is clicked open
+
+local openText = {} -- questID -> true: its text shows under its title, for this session
 
 -- Data strings can carry the game's color codes (QuestLabel's gold zone): the view colors them itself
 local function Plain(text)
@@ -199,10 +215,28 @@ local function NewQuest(parent)
 	row.number = Skin.Chip(row)
 	row.number:SetPoint("CENTER", row, "LEFT", CHIP_X, 0)
 	row.ready = Skin.Chip(row)
-	row.ready:SetPoint("RIGHT", -PAD, 0)
 	row.ready:SetChip(READY)
 	row.title = Font(row, "GameFontNormal")
 	row.title:SetWordWrap(false)
+	-- our own frame: the quest it shows is kept on it, for the buttons to read
+	local function Button(icon, tip, onClick)
+		local button = Skin.IconButton(row, icon, tip, function()
+			if row.questID then onClick(row.questID) end
+		end)
+		button:SetSize(ROW_BUTTON, ROW_BUTTON)
+		return button
+	end
+	row.pin = Button(PIN_ICON, PIN_TIP, function(questID) ns.TogglePin(questID) end)
+	row.pin:SetPoint("RIGHT", -PAD, 0)
+	row.map = Button(MAP_ICON, MAP_TIP, function(questID) ns.ShowOnMap(questID) end)
+	row.map:SetPoint("RIGHT", row.pin, "LEFT", -2, 0)
+	row.text = Button(TEXT_ICON, TEXT_TIP, function(questID)
+		openText[questID] = not openText[questID] or nil
+		ns.RefreshList()
+		if ns.RefreshPinned then ns.RefreshPinned() end
+	end)
+	row.text:SetPoint("RIGHT", row.map, "LEFT", -2, 0)
+	row.ready:SetPoint("RIGHT", row.text, "LEFT", -6, 0)
 	row.rule = row:CreateTexture(nil, "ARTWORK")
 	row.rule:SetHeight(1)
 	row.rule:SetPoint("TOPLEFT", INDENT, QUEST_GAP + 1)
@@ -334,7 +368,74 @@ local function NewBankBar(parent)
 	return bar
 end
 
-local BUILD = { header = NewHeader, quest = NewQuest, item = NewItem, line = NewLine, bankbar = NewBankBar }
+-- A line on the Pinned quests panel: the quest's number, its title and its status. A click opens it.
+local function NewPinLine(parent)
+	local row = CreateFrame("Button", nil, parent)
+	row:SetHeight(QUEST_H)
+	local hover = row:CreateTexture(nil, "BACKGROUND")
+	hover:SetAllPoints()
+	hover:Hide()
+	row.number = Skin.Chip(row)
+	row.number:SetPoint("CENTER", row, "LEFT", 4 + CHIP_MIN / 2, 0)
+	row.status = Skin.Chip(row)
+	row.status:SetPoint("RIGHT", -2, 0)
+	row.title = Font(row, "GameFontNormal")
+	row.title:SetWordWrap(false)
+	row.title:SetPoint("LEFT", CHIP_MIN + 10, 0)
+	row.title:SetPoint("RIGHT", row.status, "LEFT", -6, 0)
+	Themes.Register(function()
+		Ink(row.title, "TEXT")
+		local r, g, b = Themes.RGB("ROW_HOVER")
+		hover:SetColorTexture(r, g, b, 1)
+	end)
+	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	row:SetScript("OnClick", Safe("pinned panel", function(self, mouseButton)
+		if self.questID and mouseButton == "RightButton" then
+			ns.TogglePin(self.questID)
+		elseif self.questID and self.open then
+			self.open[self.questID] = not self.open[self.questID] or nil
+			ns.RefreshPinned()
+		end
+	end))
+	row:SetScript("OnEnter", Safe("pinned panel", function(self)
+		hover:Show()
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(OPEN_TIP)
+		GameTooltip:Show()
+	end))
+	row:SetScript("OnLeave", Safe("pinned panel", function(self)
+		hover:Hide()
+		if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+	end))
+	return row
+end
+
+-- Under an open pinned quest: its text, its map pin, and unpin, as small buttons
+local function NewActions(parent)
+	local bar = CreateFrame("Frame", nil, parent)
+	bar:SetHeight(18)
+	local function Action(label, tip, onClick)
+		local chip = Skin.Chip(bar, true)
+		chip:SetChip(label)
+		chip:SetAction(tip, function()
+			if bar.questID then onClick(bar.questID) end
+		end)
+		return chip
+	end
+	bar.text = Action(TEXT_CHIP, TEXT_TIP, function(questID)
+		openText[questID] = not openText[questID] or nil
+		ns.RefreshList()
+	end)
+	bar.text:SetPoint("LEFT", CHIP_MIN + 10, 0)
+	bar.map = Action(MAP_CHIP, MAP_TIP, function(questID) ns.ShowOnMap(questID) end)
+	bar.map:SetPoint("LEFT", bar.text, "RIGHT", 4, 0)
+	bar.unpin = Action(UNPIN_CHIP, UNPIN_TIP, function(questID) ns.TogglePin(questID) end)
+	bar.unpin:SetPoint("LEFT", bar.map, "RIGHT", 4, 0)
+	return bar
+end
+
+local BUILD = { header = NewHeader, quest = NewQuest, item = NewItem, line = NewLine, bankbar = NewBankBar,
+	pinline = NewPinLine, actions = NewActions }
 
 local pools = setmetatable({}, { __mode = "k" }) -- parent -> kind -> { pieces, used }
 
@@ -562,6 +663,42 @@ local function BankItems(zone)
 	return any and ids or nil
 end
 
+-- A quest row: number, title, Ready to turn in, and its three buttons
+local function PlaceQuest(row, quest)
+	row.questID = quest.questID -- our own frame: a field here taints nothing
+	SetChip(row.number, Tag(quest.n), CHIP_MIN)
+	row.title:SetText(Plain(quest.title))
+	row.title:ClearAllPoints()
+	row.title:SetPoint("LEFT", INDENT, 0)
+	row.text:SetActive(openText[quest.questID] and true or false)
+	local pinned = ns.IsPinned and ns.IsPinned(quest.questID) or false
+	row.pin:SetActive(pinned)
+	row.pin:SetTip(pinned and UNPIN_TIP or PIN_TIP)
+	if quest.ready then
+		row.ready:Show()
+		row.title:SetPoint("RIGHT", row.ready, "LEFT", -8, 0)
+	else
+		row.ready:Hide()
+		row.title:SetPoint("RIGHT", row.text, "LEFT", -8, 0)
+	end
+end
+
+-- The quest's own text under its title, when its text button is on: the objective, then the story
+local function QuestTextLines(Line, questID)
+	if not openText[questID] then return end
+	local objective, story = ns.QuestText(questID)
+	if not (objective or story) then
+		Line(NO_TEXT, "MUTED", INDENT, { wrap = true }, 4)
+		return
+	end
+	if objective then
+		Line(objective, "TEXT", INDENT, { wrap = true }, 4)
+	end
+	if story then
+		Line(story, "MUTED", INDENT, { wrap = true }, 4)
+	end
+end
+
 -- Draws the checklist into parent (a scroll child) and returns the height it takes
 local function RenderChecklist(parent, width)
 	local data = ns.ChecklistData()
@@ -613,18 +750,9 @@ local function RenderChecklist(parent, width)
 				end
 				local row = Put("quest")
 				row.rule:SetShown(i > 1)
-				SetChip(row.number, Tag(quest.n), CHIP_MIN)
-				row.title:SetText(Plain(quest.title))
-				row.title:ClearAllPoints()
-				row.title:SetPoint("LEFT", INDENT, 0)
-				if quest.ready then
-					row.ready:Show()
-					row.title:SetPoint("RIGHT", row.ready, "LEFT", -8, 0)
-				else
-					row.ready:Hide()
-					row.title:SetPoint("RIGHT", -PAD, 0)
-				end
+				PlaceQuest(row, quest)
 				y = y - QUEST_H
+				QuestTextLines(Line, quest.questID)
 
 				if #quest.items == 0 then
 					Line(NO_ITEMS, "MUTED", INDENT, nil, 2)
@@ -673,5 +801,81 @@ local function RenderChecklist(parent, width)
 	return -y + 2
 end
 
+-- A pinned quest's one status: ready, items in the bank, items still to get, all on you, or no items
+local function PinnedStatus(quest)
+	if quest.ready then return READY end
+	local bank, missing = 0, 0
+	for _, item in ipairs(quest.items) do
+		if (item.inBank or 0) > 0 then bank = bank + 1 end
+		if item.missing then missing = missing + 1 end
+	end
+	if bank > 0 then return PIN_BANK:format(bank) end
+	if missing > 0 then return PIN_GET:format(missing) end
+	if #quest.items == 0 then return PIN_NONE end
+	return PIN_ALL
+end
+
+-- Draws the pinned quests that are in the log into parent, in number order; open (questID -> true)
+-- says which show their items. Returns the height it takes, 0 for none.
+local function RenderPinned(parent, width, open)
+	local data = ns.ChecklistData()
+	local quests = {}
+	for _, zone in ipairs(data.zones) do
+		for _, quest in ipairs(zone.rows) do
+			if ns.IsPinned(quest.questID) then quests[#quests + 1] = quest end
+		end
+	end
+	table.sort(quests, function(a, b) return a.n < b.n end)
+
+	local mine = Pools(parent)
+	local y = 0
+	local function Put(kind, x, w)
+		local piece = Acquire(mine[kind], kind, parent, w or width)
+		piece:SetPoint("TOPLEFT", parent, "TOPLEFT", x or 0, y)
+		return piece
+	end
+	local function Line(text, slot, x, opts, gapAfter)
+		local w = width - x - 4
+		local line = Put("line", x, w)
+		local height = PlaceLine(line, text, slot, w, opts)
+		y = y - height - (gapAfter or 0)
+		return line
+	end
+
+	for _, quest in ipairs(quests) do
+		local row = Put("pinline")
+		row.questID, row.open = quest.questID, open -- our own frame
+		SetChip(row.number, Tag(quest.n), CHIP_MIN)
+		row.title:SetText(Plain(quest.title))
+		SetChip(row.status, PinnedStatus(quest))
+		y = y - QUEST_H
+
+		if open[quest.questID] then
+			local bar = Put("actions")
+			bar.questID = quest.questID
+			y = y - 20
+			-- the item rows' own grid is the checklist's: the quest text starts where their icons do
+			QuestTextLines(Line, quest.questID)
+			local column = NeedsColumn(quest.items)
+			for _, item in ipairs(quest.items) do
+				PlaceItem(Put("item"), item, nil, column, true)
+				y = y - ITEM_H
+				if item.missing and item.source then
+					Line(Plain(item.source), "SOURCE", TEXT_X, nil, 2)
+				end
+			end
+			if #quest.items == 0 then
+				Line(NO_ITEMS, "MUTED", INDENT, nil, 2)
+			end
+			y = y - QUEST_GAP
+		end
+	end
+
+	ReleaseRest(mine)
+	return #quests > 0 and (-y + 2) or 0
+end
+
 ns.RenderChecklist = RenderChecklist
+ns.RenderPinned = RenderPinned
+ns.PinnedStatus = PinnedStatus
 ns.ChecklistFader = fader -- for the tests

@@ -79,6 +79,27 @@ move the window; it stays where you put it, per character.
   filled) is crossed out and says "used". If it left your bags some other way,
   it says "none left" in red and still says where to get another.
 - Every quest in your log is listed. One with no items says "No items to collect".
+- Three small buttons sit on the right of each quest. The **note** opens the
+  quest's own text under its title (what to do, then the story). The **map**
+  puts a map pin on the quest's next step and opens the map: whoever you hand
+  it in to once it's ready, otherwise what you still need to kill, loot or
+  use, with spawns in your own zone first. A target inside a dungeon gets a pin
+  at the entrance. The pin comes from the quest database, so read the quest
+  text if it looks wrong. The **star** pins the quest to the Pinned quests
+  panel.
+
+### Pinned quests
+
+A small panel for the quests you pinned with the star, kept on screen as a
+reminder. Each line says whether that quest's items are with you: "All on
+you", "2 in bank", "3 to get", or "Ready to turn in". Click a line to see its
+items (with Take buttons while the bank is open), its quest text and its map
+pin. Right-click a line to unpin it. Drag its title bar to move it and its corner to resize it. Escape doesn't
+close it; the × or `/why pinned` hides it and keeps your pins.
+
+When you turn in a pinned quest, the next quest of its chain gets pinned as
+soon as you pick it up, so one pin covers a whole attunement. Abandoning a
+quest removes its pin.
 - Quest items for no quest in your log come last, one foldable section per
   mark.
 
@@ -116,6 +137,7 @@ settings.
 | `/why` | Opens the checklist. `/why list` does the same. |
 | `/why guide` | Opens the checklist with what the marks mean in the drawer. |
 | `/why options` | Opens the checklist with the settings and themes in the drawer. |
+| `/why pinned` | Shows or hides the Pinned quests panel. Pin a quest with the star on its row in the checklist. |
 | `/why minimap` | Toggles the minimap button. |
 | `/why bags` | Toggles the quest numbers on the items in your bags and bank. The marks stay. |
 | `/why size small` | Draws the numbers and marks on your items small. Also `normal` and `large`. |

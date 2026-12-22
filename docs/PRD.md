@@ -334,7 +334,7 @@ review works and what it cannot see.
 
 ## The checklist
 
-`/why` (or `/why list`) opens the checklist, the addon's one window. It shows
+`/why` (or `/why list`) opens the checklist, the addon's main window. It shows
 the same information as the stamps, as a list of themed rows. The guide (what
 the marks mean) and the settings live in a drawer that slides out of the
 window's right side; `/why guide` and `/why options` open it on that page.
@@ -349,7 +349,7 @@ quest number: the marks mean the same in every theme.
   quest's own objective), how many are in the bank (a red "in bank" tag), and, when you still need some and none are in the
   bank, where it comes from: what drops, holds or sells it, and the zone
   ("Wormwing Harpy +6 more, Mount Hyjal"). That is zone-level guidance from the
-  quest database; putting it on the map is Questie's job.
+  quest database; Show on map (below) puts the quest's next step on the map.
 - **Used items are crossed out.** Some quests hand you an item that turns into
   another (an empty vial you fill). The quest database lists both, but does not
   say that one becomes the other. An item the quest's objectives do not count,
@@ -384,8 +384,43 @@ quest number: the marks mean the same in every theme.
 - **Every quest is listed**, in number order, whether or not it has items. One
   with none says "No items to collect" under its title. The checklist is the
   player's whole quest log by zone, and a quest left out of it reads as lost.
+- **Quest text.** A button on each quest row opens the quest's own text under
+  its title: the short objective first, the story under it. It comes from the
+  game's quest log, so it is right even where the database is not; without it,
+  the database's objective line. A second click closes it.
+- **Show on map.** A button on each quest row puts the game's map pin on the
+  quest's *next* step and opens the map there: the turn-in NPC once the quest
+  is ready (or when it has no objectives), else what the first unfinished
+  objective needs (the creature, the object, or what drops the item), from the
+  quest database. Spawns in your own zone come first. A target inside a
+  dungeon opens the map outside it and says which dungeon. One line in chat
+  says what the pin is for. With nothing known, the map opens on the quest's
+  zone and chat says no spot is known. This came from a player sent to Upper
+  Blackrock Spire while the quest in the log ("Ascension...") was to find
+  Rexxar in Desolace first.
+- **Pin to screen.** A third button on each quest row pins it to the Pinned
+  quests panel (below).
 - **Quest items with no active quest** (items for no quest in your log) come last, under a plain label, with one
   collapsible section per mark (each kind of keep, not sure, no data), so the kinds you do not care about can be folded away.
+
+### Pinned quests
+
+A small panel that stays on screen with the quests the player pinned from the
+checklist: a reminder, before heading out, that their items are with you. It
+moves, resizes, is not closed by Escape, and hides when nothing is pinned.
+`/why pinned` and a setting show or hide it; pins are kept while it is off.
+
+- **One line per quest:** its number, its title, and one status, the first
+  that applies: "Ready to turn in", "3 in bank" (red), "2 to get", "All on
+  you" (green), "No items".
+- **A click opens the line:** the quest's items as in the checklist (with the
+  Take button while the bank is open, and where to get what is missing), and
+  the quest text and Show on map buttons.
+- **A pin follows its chain.** When a pinned quest is turned in, the next
+  quest of its chain is pinned as soon as it is in the log, so one pin covers
+  an attunement. A quest that is abandoned loses its pin.
+- Only quests in the log can be pinned. The panel reads the checklist's own
+  rows: it never answers differently from the checklist.
 
 ### The record of destroyed items
 
@@ -431,8 +466,8 @@ between the two is a possible later addition.
 
 | Source | Needed? | Gives |
 |---|---|---|
-| The game's quest log | always | Quests, objective text, the zone header a quest sits under |
-| QuestieDB | required, installed separately | Which items every quest uses, repeatable flags, rewards, race and class limits, quest chains, and what drops or holds each item |
+| The game's quest log | always | Quests, objective and quest text, the zone header a quest sits under |
+| QuestieDB | required, installed separately | Which items every quest uses, repeatable flags, rewards, race and class limits, quest chains, what drops or holds each item, and where NPCs and objects stand (for Show on map) |
 | Questie | optional | Seasonal events, its do-not-show list of quests, and a tracker to put the numbers on |
 | Bagnon | optional | Numbers on Bagnon's buttons, and the bank contents it remembers between sessions |
 | The addon's own memory | always | Bank contents from your last visit, items a quest handed you, leftovers of quests that left the log |
@@ -497,7 +532,9 @@ Five items the database would mark `X` after their quest are listed as
   Attune and similar addons do that.
 - Marking gear, trade goods or reagents, other than by number for a quest in
   the log, or by a line on the hand-picked list.
-- Guiding you to quests. Questie does that.
+- Guiding you to quests you have not picked up, routes and arrows. Questie
+  does that. The addon points at the next step of a quest already in the log
+  (one map pin, on a click), and that is all.
 
 ## Ideas not built
 

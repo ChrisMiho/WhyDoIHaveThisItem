@@ -207,4 +207,31 @@ if paw then paw._scripts.OnLeave(paw) end
 env.ok("leave hides only its own tooltip", not hidden)
 ns.ChecklistData = data
 
+-- the quest row's buttons: quest text opens under the title, the map pin, and pin to screen
+GameTooltip.Hide = function() end
+Render()
+local questRow
+for _, f in ipairs(env.frames) do
+	if f._shown and rawget(f, "number") and rawget(f, "map") and rawget(f, "questID") == 100 then questRow = f end
+end
+env.ok("quest row has buttons", questRow ~= nil)
+if questRow then
+	questRow.text._scripts.OnClick(questRow.text)
+	env.ok("quest text shows", Shows("Collect 5 Bear Paws.") and Shows("The bears are angry."))
+	questRow.text._scripts.OnClick(questRow.text)
+	env.ok("quest text hides", not Shows("Collect 5 Bear Paws."))
+	local asked
+	local show = ns.ShowOnMap
+	ns.ShowOnMap = function(questID) asked = questID end
+	questRow.map._scripts.OnClick(questRow.map)
+	ns.ShowOnMap = show
+	env.ok("map button", asked == 100)
+	local toggle = ns.TogglePin
+	ns.TogglePin = function(questID) asked = "pin " .. questID end
+	questRow.pin._scripts.OnClick(questRow.pin)
+	ns.TogglePin = toggle
+	env.ok("pin button", asked == "pin 100")
+end
+env.ok("no errors after buttons", Errors() == 0)
+
 env.Finish()

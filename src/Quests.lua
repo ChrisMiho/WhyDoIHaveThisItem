@@ -363,6 +363,7 @@ local function Sync()
 					end
 				end
 				ns.db.slots[n] = nil
+				ns.OnQuestGone(slot.id, done) -- Pinned.lua: a pin goes, or waits for the chain's next quest
 			end
 		end
 	end
@@ -405,6 +406,7 @@ local function Sync()
 
 	RebuildIndex()
 	NoteHeld()
+	ns.FollowChains() -- Pinned.lua: a quest a pin waited for is in the log now
 	ns.RefreshButtons()
 	ns.RefreshList()
 	ns.HookQuestLog()

@@ -1,0 +1,242 @@
+--[[
+	Pinned quests: the quests the player pinned from the checklist, on a small
+	panel that stays on screen, each saying whether its items are on you. A pin
+	follows its quest chain: turn a pinned quest in, and the next quest of the
+	chain is pinned as soon as it is in the log.
+--]]
+
+local _, ns = ...
+if ns.disabled then return end -- unsupported client, see Util.lua
+
+local Safe, Log, PREFIX, Skin, Themes = ns.Safe, ns.Log, ns.PREFIX, ns.Skin, ns.Themes
+local GetQuestieDB, QuestieQuery, ScrollArea = ns.GetQuestieDB, ns.QuestieQuery, ns.ScrollArea
+
+local TITLE = "Pinned quests"
+local WIDTH, MAX_HEIGHT = 360, 360        -- until the player resizes it
+local MIN_WIDTH, MIN_HEIGHT = 260, 60
+local MAX_WIDTH, MAX_TALL = 700, 900
+local MARGIN = 6                          -- around the list, inside the panel
+local HIDDEN = "Pinned quests hidden. Type /why pinned to show them again."
+
+local panel, scroll, child
+local sizing = false -- the player is dragging the corner: a redraw must not change the size under them
+
+
+--[[ Which quests are pinned ]]--
+
+local function IsPinned(questID)
+	return ns.db and ns.db.pins[questID] == true or false
+end
+
+local function TogglePin(questID)
+	if type(questID) ~= "number" then return end
+	if ns.db.pins[questID] then
+		ns.db.pins[questID] = nil
+		Log("unpinned quest", questID)
+	else
+		ns.db.pins[questID] = true
+		Log("pinned quest", questID)
+		if not ns.db.opts.pinned then -- pinning is asking to see it
+			ns.SetOption("pinned", true)
+		end
+	end
+	ns.RefreshList()
+end
+
+-- The quests that come after questID: its chain link, and every quest that names it as a prerequisite
+local function Later(questID)
+	local list = {}
+	local QuestieDB = GetQuestieDB()
+	local nextID = QuestieDB and QuestieQuery(QuestieDB, questID, "nextQuestInChain")
+	if type(nextID) == "number" and nextID > 0 then
+		list[#list + 1] = nextID
+	end
+	for _, follower in ipairs(ns.followers and ns.followers[questID] or {}) do
+		list[#list + 1] = follower
+	end
+	return list
+end
+
+-- A quest left the log, turned in (done) or abandoned. Its pin goes; turned in, the pin waits
+-- for the next quest of its chain.
+local function OnQuestGone(questID, done)
+	if not ns.db.pins[questID] then return end
+	ns.db.pins[questID] = nil
+	if done then
+		for _, laterID in ipairs(Later(questID)) do
+			ns.db.pinNext[laterID] = questID
+		end
+		Log("pinned quest", questID, "turned in, the pin waits for the next in its chain")
+	else
+		Log("pinned quest", questID, "abandoned, unpinned")
+	end
+end
+
+-- A quest the pin waits for is in the log: it is pinned, and the other quests that pin waited for are let go
+local function FollowChains()
+	for _, slot in pairs(ns.db.slots) do
+		local from = ns.db.pinNext[slot.id]
+		if from then
+			ns.db.pins[slot.id] = true
+			for laterID, origin in pairs(ns.db.pinNext) do
+				if origin == from then
+					ns.db.pinNext[laterID] = nil
+				end
+			end
+			Log("pin followed the chain from quest", from, "to", slot.id)
+		end
+	end
+end
+
+
+--[[ The panel ]]--
+
+local function SavePosition(self)
+	self:StopMovingOrSizing()
+	if self.SetUserPlaced then
+		self:SetUserPlaced(false) -- the addon keeps the position, per character
+	end
+	local left, top = self:GetLeft(), self:GetTop()
+	if left and top then
+		local saved = ns.db.pinWindow
+		saved.left, saved.top = left, top
+	end
+end
+
+local function Clamp(value, low, high, default)
+	value = tonumber(value)
+	if not value then return default end
+	return math.min(math.max(value, low), high)
+end
+
+local function ListWidth()
+	local inset = (Themes.Current().textures or {}).inset or 1
+	local width = panel and tonumber(panel:GetWidth()) or WIDTH
+	return math.floor(width - 2 * inset - 2 * MARGIN - 4)
+end
+
+local RefreshPinned
+
+local function Build()
+	if panel then return end
+	local f = Skin.Window("WhyDoIHaveThisItemPinned", TITLE, WIDTH, MAX_HEIGHT)
+	panel = f
+	-- an ornament: Escape leaves it, and it sits under the game's windows
+	for i = #UISpecialFrames, 1, -1 do
+		if UISpecialFrames[i] == "WhyDoIHaveThisItemPinned" then
+			table.remove(UISpecialFrames, i)
+		end
+	end
+	f:SetFrameStrata("MEDIUM")
+	f:SetToplevel(false)
+	if f.SetResizable then f:SetResizable(true) end
+	if f.SetResizeBounds then
+		f:SetResizeBounds(MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_TALL)
+	elseif f.SetMinResize then -- the classic name
+		f:SetMinResize(MIN_WIDTH, MIN_HEIGHT)
+		f:SetMaxResize(MAX_WIDTH, MAX_TALL)
+	end
+
+	local saved = ns.db.pinWindow
+	f:SetWidth(Clamp(saved.width, MIN_WIDTH, MAX_WIDTH, WIDTH))
+	if tonumber(saved.left) and tonumber(saved.top) then
+		f:ClearAllPoints()
+		f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", tonumber(saved.left), tonumber(saved.top))
+	else
+		f:ClearAllPoints()
+		f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -260, -220)
+	end
+	f.onMoved = SavePosition
+	f.closeButton:SetScript("OnClick", Safe("pinned panel", function()
+		ns.SetOption("pinned", false)
+		print(PREFIX .. HIDDEN)
+	end))
+
+	scroll, child = ScrollArea(f.body, ListWidth())
+	scroll:SetPoint("TOPLEFT", MARGIN, -4)
+	scroll:SetPoint("BOTTOMRIGHT", -MARGIN - 4, MARGIN)
+
+	-- the corner grip sets the width, and how tall the panel may grow before it scrolls
+	local grip = CreateFrame("Button", nil, f)
+	grip:SetSize(14, 14)
+	grip:SetFrameLevel(f:GetFrameLevel() + 20)
+	grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+	grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+	grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+	grip:SetPoint("BOTTOMRIGHT", -2, 2)
+	grip:SetScript("OnMouseDown", Safe("pinned panel", function(_, mouseButton)
+		if mouseButton == "LeftButton" and f.StartSizing then
+			sizing = true
+			f:StartSizing("BOTTOMRIGHT")
+		end
+	end))
+	grip:SetScript("OnMouseUp", Safe("pinned panel", function()
+		if not sizing then return end
+		sizing = false
+		f:StopMovingOrSizing()
+		ns.db.pinWindow.width = math.floor((f:GetWidth() or WIDTH) + 0.5)
+		ns.db.pinWindow.height = math.floor((f:GetHeight() or MAX_HEIGHT) + 0.5)
+		SavePosition(f)
+		RefreshPinned()
+	end))
+
+	local lastWidth = ListWidth()
+	f:SetScript("OnSizeChanged", Safe("pinned panel", function()
+		local width = ListWidth()
+		if width ~= lastWidth then
+			lastWidth = width
+			child:SetWidth(width)
+			RefreshPinned()
+		end
+	end))
+	Themes.Register(function()
+		if child then
+			child:SetWidth(ListWidth())
+			RefreshPinned()
+		end
+	end)
+end
+
+-- Redraws the panel: shown while the option is on and a pinned quest is in the log. Once the
+-- player has resized it, it keeps the height they chose and scrolls; before that it fits its lines.
+function RefreshPinned()
+	if not ns.db then return end
+	if not (ns.db.opts.pinned and next(ns.db.pins)) then
+		if panel then panel:Hide() end
+		return
+	end
+	Build()
+	local height = tonumber(ns.RenderPinned(child, ListWidth(), ns.db.pinWindow.open)) or 0
+	if height <= 0 then
+		panel:Hide()
+		return
+	end
+	child:SetHeight(height)
+	if not sizing then
+		local chosen = tonumber(ns.db.pinWindow.height)
+		if chosen then
+			panel:SetHeight(Clamp(chosen, MIN_HEIGHT, MAX_TALL, MAX_HEIGHT))
+		else
+			local chrome = Skin.TITLE_HEIGHT + 4 + MARGIN + 2
+			panel:SetHeight(math.min(height + chrome, MAX_HEIGHT))
+		end
+	end
+	panel:Show()
+	scroll.update()
+end
+
+-- Every redraw of the checklist redraws the panel too, also while the checklist is closed
+local RefreshChecklist = ns.RefreshList
+ns.RefreshList = function(...)
+	RefreshChecklist(...)
+	RefreshPinned()
+end
+
+
+-- Shared with the other files
+ns.IsPinned = IsPinned
+ns.TogglePin = TogglePin
+ns.OnQuestGone = OnQuestGone
+ns.FollowChains = FollowChains
+ns.RefreshPinned = RefreshPinned
+ns.PinnedPanel = function() return panel end -- for the tests

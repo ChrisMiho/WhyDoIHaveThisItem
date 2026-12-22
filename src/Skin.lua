@@ -8,7 +8,7 @@
 local _, ns = ...
 if ns.disabled then return end -- unsupported client, see Util.lua
 
-local Safe, Themes = ns.Safe, ns.Themes
+local Safe, Themes, Log = ns.Safe, ns.Themes, ns.Log
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local CHECK = "Interface\\Buttons\\UI-CheckBox-Check"
@@ -89,6 +89,20 @@ local function Window(name, title, width, height)
 		frame:SetClampRectInsets(side, -side, 0, math.max(0, h - TITLE_HEIGHT))
 	end
 	frame.fitClamp()
+	-- where the window is at each moment of a drag, for /why dump: a window that jumps when dragged
+	function frame.LogDrag(moment)
+		local point, _, relativePoint, x, y = frame:GetPoint(1)
+		local cx, cy = GetCursorPosition()
+		local left, right, top, bottom = 0, 0, 0, 0
+		if frame.GetClampRectInsets then
+			left, right, top, bottom = frame:GetClampRectInsets()
+		end
+		local function n(v) return v and math.floor(v + 0.5) or "?" end
+		Log("drag", name, moment, "left", n(frame:GetLeft()), "top", n(frame:GetTop()),
+			"size", n(frame:GetWidth()), n(frame:GetHeight()), "point", point, relativePoint, n(x), n(y),
+			"cursor", n(cx and cx / (frame:GetEffectiveScale() or 1)), n(cy and cy / (frame:GetEffectiveScale() or 1)),
+			"clamp", n(left), n(right), n(top), n(bottom), "scale", frame:GetEffectiveScale())
+	end
 	frame:EnableMouse(true)
 	tinsert(UISpecialFrames, name)
 	-- Never register with the client's RegisterGameMenuEscHandler: an addon's entry taints the
@@ -105,9 +119,13 @@ local function Window(name, title, width, height)
 	bar:RegisterForDrag("LeftButton")
 	bar:SetScript("OnDragStart", Safe("window drag", function()
 		frame.fitClamp()
+		frame.LogDrag("before")
 		frame:StartMoving()
+		frame.LogDrag("after")
+		C_Timer.After(0, Safe("window drag", function() frame.LogDrag("next frame") end))
 	end))
 	bar:SetScript("OnDragStop", Safe("window drag", function()
+		frame.LogDrag("stop")
 		frame:StopMovingOrSizing()
 		if frame.onMoved then frame.onMoved(frame) end
 	end))
@@ -240,6 +258,10 @@ local function IconButton(parent, texture, tooltipText, onClick)
 	function button.SetActive(_, on)
 		active = on and true or false
 		Paint()
+	end
+
+	function button.SetTip(_, text)
+		tooltipText = text
 	end
 
 	Themes.Register(Paint)

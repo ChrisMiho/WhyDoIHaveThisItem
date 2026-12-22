@@ -171,10 +171,16 @@ function M.Load(repo)
 			return {}
 		end,
 		IsQuestFlaggedCompleted = function(q) return completed[q] or false end,
+		GetLogIndexForQuestID = function(q) return (q == 100 and 2) or (q == 101 and 3) or nil end,
+		IsComplete = function(q) return env.complete[q] == true end,
 	}
+	env.complete = {} -- questID -> true: ready to turn in
+	-- the quest log's text: (story, objective) for quest 100 only; 101 falls back to the database
+	function GetQuestLogQuestText(i) if i == 2 then return "The bears are angry.", "Collect 5 Bear Paws." end end
 	local QUESTS = {
-		[100] = { name = "Bear Necessities", objectives = { nil, nil, { { 501 } } }, zoneOrSort = 616 },
-		[101] = { name = "Other", objectives = { nil, nil, { { 513 } } }, zoneOrSort = 616, sourceItemId = 518 },
+		[100] = { name = "Bear Necessities", objectives = { nil, nil, { { 501 } } }, zoneOrSort = 616, finishedBy = { { 7100 } } },
+		[101] = { name = "Other", objectives = { nil, nil, { { 513 } } }, zoneOrSort = 616, sourceItemId = 518,
+			objectivesText = { "Bring back 3 fangs." } },
 		[200] = { name = "Rep Turn-in", objectives = { nil, nil, { { 502 } } }, specialFlags = 1 },
 		[300] = { name = "Done Quest", objectives = { nil, nil, { { 503 }, { 506 }, { 18629 }, { 516 }, { 540 }, { 541 }, { 530 }, { 531 }, { 532 } } } },
 		[700] = { name = "Warriors Only", objectives = { nil, nil, { { 514 } } }, requiredClasses = 1 },
@@ -182,14 +188,18 @@ function M.Load(repo)
 		[400] = { name = "Hidden", objectives = { nil, nil, { { 505 } } } },
 		[500] = { name = "Later Quest", objectives = { nil, nil, { { 508 }, { 517 } } } },
 		-- a chain: 600 is finished, 601 follows it and is not
-		[301] = { name = "Done Turn-in" }, -- finished, and no quest follows it
+		[301] = { name = "Done Turn-in", finishedBy = { { 7100 } } }, -- finished, and no quest follows it
+		-- handed in to someone inside a dungeon: the map pin goes to the dungeon's door
+		[302] = { name = "Dungeon Turn-in", finishedBy = { { 7200 } } },
 		[600] = { name = "Chain Start", objectives = { nil, nil, { { 542 } } } },
 		[601] = { name = "Chain Second", preQuestSingle = { 600 } },
 	}
 	-- two different items are both called "Twin Leftover"
 	local DBITEMS = { [506] = { questRewards = { 300 } }, [530] = { questRewards = { 300 } }, [531] = { questRewards = { 300 } }, [511] = { name = "Twin Leftover" }, [9511] = { name = "Twin Leftover" },
 		[501] = { npcDrops = { 7001, 7002, 7003 } }, [513] = { npcDrops = { 7001, 7002, 7003 } } } -- two kinds of bear
-	local DBNPCS = { [7001] = { name = "Angry Bear", zoneID = 616 }, [7002] = { name = "Angry Bear", zoneID = 616 },
+	local DBNPCS = { [7001] = { name = "Angry Bear", zoneID = 616, spawns = { [616] = { { 40, 50 }, { 41, 51 } } } },
+		[7100] = { name = "Bear Keeper", zoneID = 616, spawns = { [616] = { { 10, 20 } } } },
+		[7200] = { name = "Deep Keeper", zoneID = 1583, spawns = { [1583] = { { 50, 50 } } } }, [7002] = { name = "Angry Bear", zoneID = 616 },
 		[7003] = { name = "Sleepy Bear", zoneID = 616 } }
 	function GetLibQuestieDB() return {
 		Quest = { Get = function(id, key) return QUESTS[id] and QUESTS[id][key] end,
@@ -198,6 +208,11 @@ function M.Load(repo)
 			GetAllIds = function() local t = {} for id in pairs(DBITEMS) do t[id] = true end return t end },
 		Npc = { Get = function(id, key) return DBNPCS[id] and DBNPCS[id][key] end },
 		Object = { Get = function() end },
+		-- Questie's zone tables as QuestieDB ships them: Mount Hyjal (area 616) is map 198
+		Support = { Get = function(name)
+			if name == "ZoneDB" then return { private = { areaIdToUiMapId = "return { [616] = 198 }",
+				dungeons = { [1583] = { "Blackrock Spire", nil, 616, { { 616, 30, 40 } } } } } } end
+		end },
 	} end
 	-- Questie's tracker: the function that names a quest on it, and the redraw
 	questieTrackerUpdates = 0
@@ -211,7 +226,15 @@ function M.Load(repo)
 		if name == "QuestieTracker" then return questieTrackerModule end
 		return {}
 	end }
-	C_Map = { GetAreaInfo = function() return "Mount Hyjal" end }
+	env.waypoints, env.openedMaps = {}, {}
+	C_Map = { GetAreaInfo = function() return "Mount Hyjal" end,
+		GetMapInfo = function(id) return { name = id == 198 and "Mount Hyjal" or "Somewhere" } end,
+		GetBestMapForUnit = function() return 198 end,
+		CanSetUserWaypointOnMap = function() return true end,
+		SetUserWaypoint = function(point) env.waypoints[#env.waypoints + 1] = point end }
+	UiMapPoint = { CreateFromCoordinates = function(map, x, y) return { map = map, x = x, y = y } end }
+	C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) env.superTracked = on end }
+	function OpenWorldMap(map) env.openedMaps[#env.openedMaps + 1] = map end
 	Bagnon = { Item = { Update = function() end } }
 	
 	-- the quest list beside the world map: one title row and one objective row for quest 100

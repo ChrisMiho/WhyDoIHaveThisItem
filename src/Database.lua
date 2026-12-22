@@ -41,6 +41,7 @@ local function GetQuestieDB()
 				ItemPointers = type(lib.Item.GetAllIds) == "function" and select(2, pcall(lib.Item.GetAllIds, true)) or nil,
 				QueryNPCSingle = type(lib.Npc) == "table" and lib.Npc.Get or nil,
 				QueryObjectSingle = type(lib.Object) == "table" and lib.Object.Get or nil,
+				Support = type(lib.Support) == "table" and lib.Support or nil, -- zone tables, for map pins
 			}
 			state = "ready, QuestieDB " .. (_G.QuestieLoader and "with Questie" or "standalone")
 		else
@@ -373,7 +374,7 @@ end
 local sourceCache = {} -- itemID -> text | false
 
 -- "Wormwing Harpy +6 more, Mount Hyjal": what drops, holds or sells an item, and the zone, or nil.
--- Zone-level guidance only. Putting it on the map is Questie's job.
+-- Zone-level guidance only. Show on map (Steps.lua) pins the quest's next step.
 local function ItemSource(itemID)
 	local cached = sourceCache[itemID]
 	if cached ~= nil then

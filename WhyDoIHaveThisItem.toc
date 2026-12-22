@@ -18,6 +18,7 @@ src\Words.lua
 src\Themes.lua
 src\Skin.lua
 src\Database.lua
+src\Steps.lua
 src\Marks.lua
 src\Quests.lua
 src\Bags.lua
@@ -26,4 +27,5 @@ src\Tooltip.lua
 src\Checklist.lua
 src\ChecklistView.lua
 src\Window.lua
+src\Pinned.lua
 src\Init.lua

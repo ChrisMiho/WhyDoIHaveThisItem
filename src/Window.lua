@@ -190,6 +190,9 @@ local function SetOption(key, value)
 	StampQuestLog()
 	RefreshQuestieTracker()
 	UpdateMinimapButton()
+	if ns.RefreshPinned then -- Pinned.lua loads after this file
+		ns.RefreshPinned()
+	end
 	if RefreshSettings then
 		RefreshSettings()
 	end
@@ -227,6 +230,8 @@ local OPTIONS = {
 	{ "Chat",
 		{ "welcome", "Welcome line at login", "The addon's name and version." },
 		{ "warn", "Items left in the bank", "Says which ones in chat." } },
+	{ "Pinned quests",
+		{ "pinned", "Show the panel", "Pin quests from the list." } },
 	{ "Minimap",
 		{ "minimap", "Show the button", "Right-click it for the settings." } },
 }
@@ -579,9 +584,14 @@ local function BuildWindow()
 	f:RegisterForDrag("LeftButton") -- the empty part of the list moves it too
 	f:SetScript("OnDragStart", Safe("window drag", function(self)
 		self.fitClamp()
+		self.LogDrag("before (list)")
 		self:StartMoving()
+		self.LogDrag("after (list)")
 	end))
-	f:SetScript("OnDragStop", Safe("window drag", SavePosition))
+	f:SetScript("OnDragStop", Safe("window drag", function(self)
+		self.LogDrag("stop")
+		SavePosition(self)
+	end))
 	f:SetScript("OnHide", Safe("window", ResetDrawer))
 
 	book = Skin.IconButton(f.titleBar, BOOK, "What the marks mean", function() TogglePage("guide") end)
@@ -909,6 +919,7 @@ end
 
 
 -- Shared with the other files
+ns.ScrollArea = ScrollArea
 ns.RegisterOptionsPanel = RegisterOptionsPanel
 ns.ResetNumbers = ResetNumbers
 ns.OpenWindow = OpenWindow
