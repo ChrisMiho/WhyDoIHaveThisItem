@@ -81,16 +81,23 @@ local function Decorate(button, itemID)
 			state.label:SetFont(STANDARD_TEXT_FONT, SIZES[size][1], SIZES[size][2])
 			state.size = size
 		end
-		state.label:SetText(text)
+		if state.text ~= text then -- the bank ticker revisits every button a few times a second
+			state.label:SetText(text)
+			state.text = text
+		end
 		state.holder:Show()
 	elseif state.holder then
 		state.holder:Hide()
 	end
 end
 
+-- Every button ever seen is kept, open bag or not. One that is not on screen waits: a bag, the
+-- bank and Bagnon all redraw their buttons when they open, and that redraw stamps them afresh.
 local function RefreshButtons()
 	for button, state in pairs(buttons) do
-		Decorate(button, state.itemID)
+		if not button.IsVisible or button:IsVisible() then
+			Decorate(button, state.itemID)
+		end
 	end
 end
 

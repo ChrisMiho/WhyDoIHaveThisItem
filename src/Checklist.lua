@@ -40,6 +40,27 @@ local function BuildChecklistData()
 	local bags = CountBags()
 	local zones, order = {}, {}
 
+	-- each item's name is asked for once per build, not once per quest
+	local nameOf = {} -- itemID -> name | false while its data loads
+	local function Name(itemID)
+		local name = nameOf[itemID]
+		if name == nil then
+			name = ItemName(itemID) or false
+			nameOf[itemID] = name
+		end
+		return name or nil
+	end
+	local heldByName = {} -- name -> { itemID -> true }: what the player holds, in bags or bank
+	for _, source in ipairs({ bags, ns.db.bank }) do
+		for itemID in pairs(source) do
+			local name = Name(itemID)
+			if name then
+				heldByName[name] = heldByName[name] or {}
+				heldByName[name][itemID] = true
+			end
+		end
+	end
+
 	local spots = {}
 	for n in pairs(ns.db.slots) do
 		spots[#spots + 1] = n
@@ -62,19 +83,16 @@ local function BuildChecklistData()
 		for itemID in pairs(slot.items or {}) do
 			ids[itemID] = true
 		end
-		for _, source in ipairs({ bags, ns.db.bank }) do
-			for itemID in pairs(source) do
-				local name = ItemName(itemID)
-				if name and slot.names and slot.names[name] then
-					ids[itemID] = true
-				end
+		for name in pairs(slot.names or {}) do
+			for itemID in pairs(heldByName[name] or {}) do
+				ids[itemID] = true
 			end
 		end
 
 		local progress = ns.ObjectiveProgress(slot.id)
 		local items, shownNames, questNeeds = {}, {}, false
 		for itemID in pairs(ids) do
-			local name = ItemName(itemID)
+			local name = Name(itemID)
 			if name then
 				shownNames[name] = true
 			elseif C_Item and C_Item.RequestLoadItemDataByID then
@@ -151,7 +169,7 @@ local function BuildChecklistData()
 				listed[itemID] = true
 				local class = Classify(itemID)
 				local item = {
-					itemID = itemID, name = ItemName(itemID), inBags = bags[itemID] or 0, inBank = ns.db.bank[itemID] or 0,
+					itemID = itemID, name = Name(itemID), inBags = bags[itemID] or 0, inBank = ns.db.bank[itemID] or 0,
 				}
 				if class.note then
 					item.note = class.note

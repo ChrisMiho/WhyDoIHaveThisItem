@@ -117,7 +117,9 @@ local function ListWidth()
 	return math.floor(width - 2 * inset - 2 * MARGIN - 4)
 end
 
-local RefreshPinned
+local Draw
+local follows = false -- the lines last drawn follow a change of width with no redraw
+local drawnWidth -- the width they were last drawn at
 
 local function Build()
 	if panel then return end
@@ -158,15 +160,12 @@ local function Build()
 	scroll:SetPoint("TOPLEFT", MARGIN, -4)
 	scroll:SetPoint("BOTTOMRIGHT", -MARGIN - 4, MARGIN)
 
-	-- the lines are re-laid when the width changes. During a corner drag the size changes every
-	-- frame, and a redraw reads every bag: wait a little, and let go redraws at the final width.
-	local lastWidth = ListWidth()
+	-- A resize never reads the bags: the lines are re-laid from the data they were drawn from, and
+	-- only when the width changes. They follow the width by themselves, so during a corner drag only
+	-- wrapped text or a crossed-out name is re-laid, a few times a second; letting go re-lays exactly.
 	local function Relayout()
-		local width = ListWidth()
-		if width ~= lastWidth then
-			lastWidth = width
-			child:SetWidth(width)
-			RefreshPinned()
+		if drawnWidth ~= ListWidth() then
+			Draw(true)
 		end
 	end
 
@@ -191,39 +190,44 @@ local function Build()
 		ns.db.pinWindow.width = math.floor((f:GetWidth() or WIDTH) + 0.5)
 		ns.db.pinWindow.height = math.floor((f:GetHeight() or MAX_HEIGHT) + 0.5)
 		SavePosition(f)
-		lastWidth = ListWidth() -- one redraw, at the width and the height let go at
-		child:SetWidth(lastWidth)
-		RefreshPinned()
+		Draw(true) -- one redraw, at the width and the height let go at
 	end))
 
 	local RelayoutSoon = Throttle(RELAYOUT_TIME, "pinned panel", function()
 		if sizing then Relayout() end -- once the drag ends, its own redraw has done this
 	end)
 	f:SetScript("OnSizeChanged", Safe("pinned panel", function()
-		if sizing then
-			RelayoutSoon()
-		else
+		if not sizing then
 			Relayout()
+			return
+		end
+		child:SetWidth(ListWidth()) -- the lines follow it
+		if not follows then
+			RelayoutSoon()
 		end
 	end))
 	Themes.Register(function()
 		if child then
-			child:SetWidth(ListWidth())
-			RefreshPinned()
+			Draw(true)
 		end
 	end)
 end
 
 -- Redraws the panel: shown while the option is on and a pinned quest is in the log. Once the
 -- player has resized it, it keeps the height they chose and scrolls; before that it fits its lines.
-function RefreshPinned()
+-- reuse: draw from the data of the last draw, for a change of width alone.
+function Draw(reuse)
 	if not ns.db then return end
 	if not (ns.db.opts.pinned and next(ns.db.pins)) then
 		if panel then panel:Hide() end
 		return
 	end
 	Build()
-	local height = tonumber(ns.RenderPinned(child, ListWidth(), ns.db.pinWindow.open)) or 0
+	local width = ListWidth()
+	child:SetWidth(width)
+	local height, fits = ns.RenderPinned(child, width, ns.db.pinWindow.open, reuse)
+	follows, drawnWidth = fits and true or false, width
+	height = tonumber(height) or 0
 	if height <= 0 then
 		panel:Hide()
 		return
@@ -240,6 +244,10 @@ function RefreshPinned()
 	end
 	panel:Show()
 	scroll.update()
+end
+
+local function RefreshPinned()
+	Draw(false)
 end
 
 -- Every redraw of the checklist redraws the panel too, also while the checklist is closed;

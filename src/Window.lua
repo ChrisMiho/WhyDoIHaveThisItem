@@ -40,7 +40,7 @@ local pages = {}
 local page -- the drawer page that is out, or nil
 local RefreshSettings -- set once the settings page is built
 local resizing = false -- the corner grip is held: re-lay the rows a few times a second, not every frame
-local Relayout -- re-lays the rows when the list's width changed; set when the window is built
+local Relayout -- re-lays the rows at the list's width, if they were drawn at another; set with the window
 
 
 --[[ Small themed pieces ]]--
@@ -129,11 +129,22 @@ local function ListWidth()
 	return math.floor(width - 2 * inset - LIST_LEFT - LIST_RIGHT)
 end
 
-local function RefreshList()
+local listFollows = false -- the rows last drawn follow a change of width with no redraw
+local drawnWidth -- the width they were last drawn at
+
+-- reuse: draw from the data of the last draw, for a change of width alone
+local function DrawList(reuse)
 	if not (frame and frame:IsShown()) then return end
-	local height = tonumber(ns.RenderChecklist(listChild, ListWidth())) or 0
-	listChild:SetHeight(math.max(height, 1))
+	local width = ListWidth()
+	listChild:SetWidth(width)
+	local height, follows = ns.RenderChecklist(listChild, width, reuse)
+	listFollows, drawnWidth = follows and true or false, width
+	listChild:SetHeight(math.max(tonumber(height) or 0, 1))
 	listScroll.update()
+end
+
+local function RefreshList()
+	DrawList(false)
 end
 
 
@@ -548,7 +559,7 @@ local function AddGrip(host, f, place)
 		self:SetScript("OnUpdate", nil)
 		resizing = false
 		SaveSize(f)
-		if Relayout then Relayout() end -- the rows at the width let go at, without waiting
+		if Relayout then Relayout() end -- the rows exactly at the width let go at, without waiting
 	end
 	grip:SetScript("OnMouseUp", Safe("window resize", function(self)
 		if not self:GetScript("OnUpdate") then return end
@@ -612,19 +623,16 @@ local function BuildWindow()
 	listScroll:SetPoint("TOPLEFT", LIST_LEFT, -8)
 	listScroll:SetPoint("BOTTOMRIGHT", -LIST_RIGHT, 8)
 	Themes.Register(function() -- the window's edge, and so the list's width, changes with the theme
-		listChild:SetWidth(ListWidth())
-		RefreshList()
+		DrawList(true)
 	end)
 
-	-- a resize re-lays the rows only when the width changes; a taller window just scrolls less.
-	-- During a corner drag the size changes every frame, and a redraw reads every bag: wait a little.
-	local lastWidth = ListWidth()
+	-- A resize never reads the bags: the rows are re-laid from the data they were drawn from, and only
+	-- when the width changes; a taller window just scrolls less. Rows follow the width by themselves,
+	-- so during a corner drag only a list with wrapped text or a crossed-out name is re-laid, a few
+	-- times a second. Letting go re-lays it exactly.
 	Relayout = function()
-		local width = ListWidth()
-		if width ~= lastWidth then
-			lastWidth = width
-			listChild:SetWidth(width)
-			RefreshList()
+		if drawnWidth ~= ListWidth() then
+			DrawList(true)
 		end
 	end
 	local RelayoutSoon = Throttle(RELAYOUT_TIME, "window resize", function()
@@ -632,10 +640,13 @@ local function BuildWindow()
 	end)
 	f:SetScript("OnSizeChanged", Safe("window resize", function()
 		f.fitClamp()
-		if resizing then
-			RelayoutSoon()
-		else
+		if not resizing then
 			Relayout()
+			return
+		end
+		listChild:SetWidth(ListWidth()) -- the rows follow it
+		if not listFollows then
+			RelayoutSoon()
 		end
 	end))
 

@@ -6,6 +6,7 @@ local ADDON, ns = ...
 if ns.disabled then return end -- unsupported client, see Util.lua
 
 local After, Log, PREFIX, Safe, Secret, VERSION = ns.After, ns.Log, ns.PREFIX, ns.Safe, ns.Secret, ns.VERSION
+local Throttle = ns.Throttle
 local classCache, earlyLog, lookupCache, pending = ns.classCache, ns.earlyLog, ns.lookupCache, ns.pending
 local status, turnedIn, wanted, GetQuestieDB = ns.status, ns.turnedIn, ns.wanted, ns.GetQuestieDB
 local QueueRefresh, QueueSync, RebuildIndex = ns.QueueRefresh, ns.QueueSync, ns.RebuildIndex
@@ -231,6 +232,13 @@ function handlers.QUEST_TURNED_IN(questID)
 		turnedIn[questID] = true
 	end
 	QueueSync()
+	-- the server may flag the quest completed a moment after the sync: work every item's answer
+	-- out again once it surely has (a sync keeps the answers when the log looks unchanged)
+	After(3, "turn-in settle", function()
+		RebuildIndex()
+		ns.RefreshButtons()
+		ns.RefreshList()
+	end)
 end
 
 function handlers.QUEST_LOG_UPDATE()
@@ -258,7 +266,10 @@ function handlers.BANKFRAME_CLOSED()
 	end
 end
 
+local bankSlotsChanged = false
+
 function handlers.BAG_UPDATE_DELAYED()
+	bankSlotsChanged = false -- this reads the bank too
 	if ns.db then
 		RememberBags()
 		ScanBank()
@@ -267,7 +278,17 @@ function handlers.BAG_UPDATE_DELAYED()
 	end
 end
 
-handlers.PLAYERBANKSLOTS_CHANGED = handlers.BAG_UPDATE_DELAYED
+-- fires once per bank slot: a sort, or the checklist's Take all, changes many in one frame
+local BankSlotsSoon = Throttle(0, "bank slots", function()
+	if bankSlotsChanged then
+		handlers.BAG_UPDATE_DELAYED()
+	end
+end)
+
+function handlers.PLAYERBANKSLOTS_CHANGED()
+	bankSlotsChanged = true
+	BankSlotsSoon()
+end
 
 -- the item on the cursor is remembered, so a destroy can be recorded: the game does not say which item went
 handlers.CURSOR_CHANGED = NoteCursor

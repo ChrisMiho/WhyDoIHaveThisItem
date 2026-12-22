@@ -42,7 +42,7 @@ function M.Load(repo)
 			if k == "Show" then return function(self) self._shown = true end end
 			if k == "Hide" then return function(self) self._shown = false end end
 			if k == "SetShown" then return function(self, v) self._shown = v and true or false end end
-			if k == "IsShown" then return function(self) return self._shown end end
+			if k == "IsShown" or k == "IsVisible" then return function(self) return self._shown end end
 			if k == "SetAlpha" then return function(self, a) self._alpha = a end end
 			if k == "GetAlpha" then return function(self) return rawget(self, "_alpha") or 1 end end
 			if k == "GetFrameLevel" then return function() return 1 end end
@@ -196,7 +196,8 @@ function M.Load(repo)
 	}
 	-- two different items are both called "Twin Leftover"
 	local DBITEMS = { [506] = { questRewards = { 300 } }, [530] = { questRewards = { 300 } }, [531] = { questRewards = { 300 } }, [511] = { name = "Twin Leftover" }, [9511] = { name = "Twin Leftover" },
-		[501] = { npcDrops = { 7001, 7002, 7003 } }, [513] = { npcDrops = { 7001, 7002, 7003 } } } -- two kinds of bear
+		[501] = { npcDrops = { 7001, 7002, 7003 } }, [513] = { npcDrops = { 7001, 7002, 7003 } }, -- two kinds of bear
+		[519] = { itemDrops = { 520 } } } -- found inside a box whose item data has not arrived
 	local DBNPCS = { [7001] = { name = "Angry Bear", zoneID = 616, spawns = { [616] = { { 40, 50 }, { 41, 51 } } } },
 		[7100] = { name = "Bear Keeper", zoneID = 616, spawns = { [616] = { { 10, 20 } } } },
 		[7200] = { name = "Deep Keeper", zoneID = 1583, spawns = { [1583] = { { 50, 50 } } } }, [7002] = { name = "Angry Bear", zoneID = 616 },

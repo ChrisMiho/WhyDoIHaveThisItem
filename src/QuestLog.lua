@@ -116,9 +116,17 @@ local function StampModernLog()
 			local gutter = not taken[row] and Gutter(row) or gutters[row]
 			local inMargin = n and gutter and not taken[row]
 
-			if gutter then
-				gutter.number:SetText(inMargin and Tag(n) or "")
-				gutter.bank:SetText(inMargin and BankSpots()[n] and BANK_ICON or "")
+			if gutter then -- this runs four times a second while the log is open: set only what changed
+				local number = inMargin and Tag(n) or ""
+				local bank = inMargin and BankSpots()[n] and BANK_ICON or ""
+				if gutter.shownNumber ~= number then
+					gutter.number:SetText(number)
+					gutter.shownNumber = number
+				end
+				if gutter.shownBank ~= bank then
+					gutter.bank:SetText(bank)
+					gutter.shownBank = bank
+				end
 			end
 
 			local before = Height(row.Text)

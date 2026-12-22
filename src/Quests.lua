@@ -144,8 +144,50 @@ end
 
 --[[ From an item to its spots ]]--
 
-local function RebuildIndex()
-	wipe(slotOf); wipe(byItem); wipe(byName); wipe(lookupCache); wipe(classCache)
+-- Everything an item's cached answer (Lookup, Classify) rests on that a quest log update can
+-- change: the spots and what each quest uses, the objective texts Lookup searches (without their
+-- "3/8" counts, which change with every kill and never decide a match), turn-ins and leftovers.
+local function Keys(t)
+	local list = {}
+	for key in pairs(t or {}) do
+		list[#list + 1] = tostring(key)
+	end
+	sort(list)
+	return table.concat(list, ",")
+end
+
+local function AnswersSignature()
+	local parts, order = {}, {}
+	for n in pairs(ns.db.slots) do
+		order[#order + 1] = n
+	end
+	sort(order)
+	for _, n in ipairs(order) do
+		local slot = ns.db.slots[n]
+		local texts = {}
+		for i, text in ipairs(textsOf[slot.id] or {}) do
+			texts[i] = text:gsub("%d+%s*/%s*%d+", "")
+		end
+		parts[#parts + 1] = n .. "=" .. tostring(slot.id) .. "|" .. Keys(slot.items) .. "|" .. Keys(slot.names)
+			.. "|" .. table.concat(texts, ";")
+	end
+	parts[#parts + 1] = "turned in " .. CountKeys(turnedIn) .. ", leftovers " .. CountKeys(ns.db.history)
+		.. ", settled " .. tostring(ns.settled)
+	return table.concat(parts, "\n")
+end
+
+local lastSignature
+
+-- Rebuilds the spot index. The cached answers are wiped too, unless keepUnchanged is set and
+-- nothing they rest on changed: returns whether they were wiped.
+local function RebuildIndex(keepUnchanged)
+	local signature = AnswersSignature()
+	local wiped = not (keepUnchanged and signature == lastSignature)
+	lastSignature = signature
+	wipe(slotOf); wipe(byItem); wipe(byName)
+	if wiped then
+		wipe(lookupCache); wipe(classCache)
+	end
 	ns.bankSpots = nil
 
 	local order = {}
@@ -167,6 +209,7 @@ local function RebuildIndex()
 			tinsert(byName[name], n)
 		end
 	end
+	return wiped
 end
 
 -- returns a list of slot numbers the item belongs to, or nil
@@ -404,10 +447,14 @@ local function Sync()
 		Log("quest log has", #order, "quests,", CountKeys(ns.db.slots), "spots in use")
 	end
 
-	RebuildIndex()
+	-- most updates only move an objective's count: the items' answers, and so the marks on the
+	-- bag buttons, stay as they were
+	local wiped = RebuildIndex(true)
 	NoteHeld()
 	ns.FollowChains() -- Pinned.lua: a quest a pin waited for is in the log now
-	ns.RefreshButtons()
+	if wiped then
+		ns.RefreshButtons()
+	end
 	ns.RefreshList()
 	ns.HookQuestLog()
 	ns.StampQuestLog()

@@ -438,6 +438,9 @@ local BUILD = { header = NewHeader, quest = NewQuest, item = NewItem, line = New
 	pinline = NewPinLine, actions = NewActions }
 
 local pools = setmetatable({}, { __mode = "k" }) -- parent -> kind -> { pieces, used }
+-- parent -> the data it was last drawn from: a change of width alone re-lays the rows from it
+-- instead of reading the bags again
+local lastData = setmetatable({}, { __mode = "k" })
 
 local function Pools(parent)
 	local mine = pools[parent]
@@ -620,6 +623,8 @@ end
 local function PlaceLine(line, text, slot, width, opts)
 	line.slot = slot
 	line.text:SetText(text)
+	line.text:ClearAllPoints()
+	line.text:SetPoint("TOPLEFT")
 	line.text:SetWidth(width)
 	line.text:SetWordWrap(opts and opts.wrap or false)
 	line.text:SetJustifyH(opts and opts.center and "CENTER" or "LEFT")
@@ -628,6 +633,9 @@ local function PlaceLine(line, text, slot, width, opts)
 		line.rule:Show()
 	else
 		line.rule:Hide()
+		if not (opts and opts.wrap) then
+			line.text:SetPoint("TOPRIGHT") -- one line, cut short at the line's right edge: it follows a resize
+		end
 	end
 	Ink(line.text, slot)
 	local height = opts and opts.wrap and math.ceil(line.text:GetStringHeight()) or 14
@@ -699,22 +707,39 @@ local function QuestTextLines(Line, questID)
 	end
 end
 
--- Draws the checklist into parent (a scroll child) and returns the height it takes
-local function RenderChecklist(parent, width)
-	local data = ns.ChecklistData()
+-- Every piece is held by both of its top corners, so it follows the parent's width by itself.
+-- Returns the function that places a piece at x on the current y.
+local function Placer(parent, width, mine, onPut)
+	return function(kind, x, w, y)
+		x, w = x or 0, w or width
+		local piece = Acquire(mine[kind], kind, parent, w)
+		piece:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+		piece:SetPoint("TOPRIGHT", parent, "TOPRIGHT", x + w - width, y)
+		if onPut then onPut(piece) end
+		return piece
+	end
+end
+
+-- Draws the checklist into parent (a scroll child) and returns the height it takes, and whether
+-- it follows a change of width with no redraw: false when a line wraps or a name is crossed
+-- out, whose size depends on the width. reuse: draw from the data of the last draw (a resize).
+local function RenderChecklist(parent, width, reuse)
+	local data = reuse and lastData[parent] or ns.ChecklistData()
+	lastData[parent] = data
 	local mine = Pools(parent)
 	local y = -4
+	local follows = true
 	EndFade()
 	local fadeKey, fadeIn = opened, false
 	opened = nil
 
-	local function Put(kind, x, w)
-		local piece = Acquire(mine[kind], kind, parent, w or width)
-		piece:SetPoint("TOPLEFT", parent, "TOPLEFT", x or 0, y)
+	local Place = Placer(parent, width, mine, function(piece)
 		if fadeIn then
 			fading[#fading + 1] = piece
 		end
-		return piece
+	end)
+	local function Put(kind, x, w)
+		return Place(kind, x, w, y)
 	end
 
 	local function Line(text, slot, x, opts, gapAfter)
@@ -722,7 +747,12 @@ local function RenderChecklist(parent, width)
 		local line = Put("line", x, w)
 		local height = PlaceLine(line, text, slot, w, opts)
 		y = y - height - (gapAfter or 0)
+		if opts and opts.wrap then follows = false end
 		return line
+	end
+	local function Item(item, mark, column, takeable)
+		PlaceItem(Put("item"), item, mark, column, takeable)
+		if item.used then follows = false end -- its strike is as long as the room its name has
 	end
 
 	if ns.bankOpen then
@@ -734,7 +764,7 @@ local function RenderChecklist(parent, width)
 		y = y - 56
 		Line(EMPTY, "MUTED", 40, { wrap = true, center = true }, 56)
 		ReleaseRest(mine)
-		return -y
+		return -y, follows
 	end
 
 	for _, zone in ipairs(data.zones) do
@@ -759,7 +789,7 @@ local function RenderChecklist(parent, width)
 				end
 				local column = NeedsColumn(quest.items)
 				for _, item in ipairs(quest.items) do
-					PlaceItem(Put("item"), item, nil, column, true)
+					Item(item, nil, column, true)
 					y = y - ITEM_H
 					if item.missing and item.source then
 						Line(Plain(item.source), "SOURCE", TEXT_X, nil, 2)
@@ -784,7 +814,7 @@ local function RenderChecklist(parent, width)
 				fadeIn = key == fadeKey
 				local column = NeedsColumn(group.items)
 				for _, item in ipairs(group.items) do
-					PlaceItem(Put("item"), item, mark.mark, column)
+					Item(item, mark.mark, column)
 					y = y - ITEM_H
 					if item.note then
 						Line(Plain(item.note), "MUTED", TEXT_X, nil, 3)
@@ -798,7 +828,7 @@ local function RenderChecklist(parent, width)
 
 	ReleaseRest(mine)
 	StartFade()
-	return -y + 2
+	return -y + 2, follows
 end
 
 -- A pinned quest's one status: ready, items in the bank, items still to get, all on you, or no items
@@ -816,9 +846,11 @@ local function PinnedStatus(quest)
 end
 
 -- Draws the pinned quests that are in the log into parent, in number order; open (questID -> true)
--- says which show their items. Returns the height it takes, 0 for none.
-local function RenderPinned(parent, width, open)
-	local data = ns.ChecklistData()
+-- says which show their items. Returns the height it takes, 0 for none, and whether it follows a
+-- change of width with no redraw, as RenderChecklist does. reuse: draw from the last draw's data.
+local function RenderPinned(parent, width, open, reuse)
+	local data = reuse and lastData[parent] or ns.ChecklistData()
+	lastData[parent] = data
 	local quests = {}
 	for _, zone in ipairs(data.zones) do
 		for _, quest in ipairs(zone.rows) do
@@ -829,16 +861,17 @@ local function RenderPinned(parent, width, open)
 
 	local mine = Pools(parent)
 	local y = 0
+	local follows = true
+	local Place = Placer(parent, width, mine)
 	local function Put(kind, x, w)
-		local piece = Acquire(mine[kind], kind, parent, w or width)
-		piece:SetPoint("TOPLEFT", parent, "TOPLEFT", x or 0, y)
-		return piece
+		return Place(kind, x, w, y)
 	end
 	local function Line(text, slot, x, opts, gapAfter)
 		local w = width - x - 4
 		local line = Put("line", x, w)
 		local height = PlaceLine(line, text, slot, w, opts)
 		y = y - height - (gapAfter or 0)
+		if opts and opts.wrap then follows = false end
 		return line
 	end
 
@@ -859,6 +892,7 @@ local function RenderPinned(parent, width, open)
 			local column = NeedsColumn(quest.items)
 			for _, item in ipairs(quest.items) do
 				PlaceItem(Put("item"), item, nil, column, true)
+				if item.used then follows = false end
 				y = y - ITEM_H
 				if item.missing and item.source then
 					Line(Plain(item.source), "SOURCE", TEXT_X, nil, 2)
@@ -872,7 +906,7 @@ local function RenderPinned(parent, width, open)
 	end
 
 	ReleaseRest(mine)
-	return #quests > 0 and (-y + 2) or 0
+	return #quests > 0 and (-y + 2) or 0, follows
 end
 
 ns.RenderChecklist = RenderChecklist

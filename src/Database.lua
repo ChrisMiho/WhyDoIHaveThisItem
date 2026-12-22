@@ -416,6 +416,7 @@ local function ItemSource(itemID)
 	local text = describe(field("npcDrops"), QuestieDB.QueryNPCSingle, "")
 		or describe(field("objectDrops"), QuestieDB.QueryObjectSingle, "")
 		or describe(field("vendors"), QuestieDB.QueryNPCSingle, "sold by ")
+	local loading = false -- a container's name has not arrived yet: ask again once it has
 	if not text then
 		for _, containerID in ipairs(field("itemDrops") or {}) do
 			local name = ItemName(containerID)
@@ -423,10 +424,13 @@ local function ItemSource(itemID)
 				text = "inside " .. name
 				break
 			end
+			loading = true
 		end
 	end
 
-	sourceCache[itemID] = text or false
+	if text or not loading then -- the item data arriving redraws the checklist, which asks again
+		sourceCache[itemID] = text or false
+	end
 	return text
 end
 
