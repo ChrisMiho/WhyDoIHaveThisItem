@@ -15,6 +15,7 @@ local DEFAULT = "parchment"
 local SLOTS = {
 	"BG", "BORDER", "TITLE_BG", "TITLE", "TEXT", "MUTED", "HEADER_BG", "HEADER_TEXT", "ROW_HOVER",
 	"DIVIDER", "BAR_TRACK", "BAR_FILL", "BAR_DONE", "SOURCE", "DRAWER_BG", "BUTTON_BG", "BUTTON_EDGE", "ACCENT",
+	"SECTION", -- a label with a rule after it (a zone on the Pinned quests panel): MUTED, or darker where faint
 }
 
 -- textures, all optional:
@@ -31,9 +32,9 @@ local LIST = {
 		colors = {
 			BG = "d2bc90", BORDER = "6b4a24", TITLE_BG = "3a2612", TITLE = "ffd36a", TEXT = "2a1a0a",
 			MUTED = "5e4a32", HEADER_BG = "6b4a26", HEADER_TEXT = "ffe4a8", ROW_HOVER = "bfa572",
-			DIVIDER = "9c8058", BAR_TRACK = "a48c64", BAR_FILL = "8a561a", BAR_DONE = "3c7a1c",
+			DIVIDER = "7a5e3a", BAR_TRACK = "a48c64", BAR_FILL = "8a561a", BAR_DONE = "3c7a1c",
 			SOURCE = "1c3c8a", DRAWER_BG = "cab384", BUTTON_BG = "e4d4ae", BUTTON_EDGE = "7a5a30",
-			ACCENT = "e8a83c",
+			ACCENT = "e8a83c", SECTION = "3a2612",
 		},
 		textures = { -- the quest log's paper, in a tooltip-style edge tinted brown
 			atlas = "QuestBG-Parchment",
@@ -48,7 +49,7 @@ local LIST = {
 			MUTED = "a39a8a", HEADER_BG = "3a332a", HEADER_TEXT = "ffd36b", ROW_HOVER = "3d372e",
 			DIVIDER = "5a4f3c", BAR_TRACK = "141210", BAR_FILL = "c9a24a", BAR_DONE = "5fc24a",
 			SOURCE = "7fb8ff", DRAWER_BG = "201e1c", BUTTON_BG = "1a1816", BUTTON_EDGE = "8a7440",
-			ACCENT = "ffd100",
+			ACCENT = "ffd100", SECTION = "a39a8a",
 		},
 		textures = { -- the game's dialog boxes: dark stone, gold trim
 			bg = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -64,7 +65,7 @@ local LIST = {
 			MUTED = "8e88a8", HEADER_BG = "262040", HEADER_TEXT = "d8ccff", ROW_HOVER = "221d38",
 			DIVIDER = "2e2848", BAR_TRACK = "0a0912", BAR_FILL = "9c88e8", BAR_DONE = "7fd6a8",
 			SOURCE = "9fb4ff", DRAWER_BG = "100e1a", BUTTON_BG = "1b1830", BUTTON_EDGE = "4a4270",
-			ACCENT = "b9a4ff",
+			ACCENT = "b9a4ff", SECTION = "8e88a8",
 		},
 	},
 	{
@@ -75,7 +76,7 @@ local LIST = {
 			MUTED = "a39484", HEADER_BG = "5a1410", HEADER_TEXT = "f4e3c4", ROW_HOVER = "3a1e1a",
 			DIVIDER = "4a2a24", BAR_TRACK = "0e0b0a", BAR_FILL = "c0281e", BAR_DONE = "6fcf4a",
 			SOURCE = "8fb4e8", DRAWER_BG = "141010", BUTTON_BG = "241a18", BUTTON_EDGE = "6e2a20",
-			ACCENT = "ff4a36",
+			ACCENT = "ff4a36", SECTION = "a39484",
 		},
 	},
 	{
@@ -86,7 +87,7 @@ local LIST = {
 			MUTED = "98a6c4", HEADER_BG = "1b2d55", HEADER_TEXT = "ffd56a", ROW_HOVER = "1f3462",
 			DIVIDER = "2c4170", BAR_TRACK = "081226", BAR_FILL = "d4a83a", BAR_DONE = "6fcf6a",
 			SOURCE = "8cc4ff", DRAWER_BG = "0b1630", BUTTON_BG = "13234a", BUTTON_EDGE = "8a6d2a",
-			ACCENT = "ffd56a",
+			ACCENT = "ffd56a", SECTION = "98a6c4",
 		},
 	},
 }

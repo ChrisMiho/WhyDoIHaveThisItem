@@ -88,7 +88,7 @@ end
 -- text is light with a shadow whatever the theme, and their row hover a dark veil, as on Questie's
 -- tracker. Every other parent keeps the theme's colors.
 local overWorld = setmetatable({}, { __mode = "k" })
-local LIGHT = { TEXT = "ffffff", MUTED = "c8c8c8", SOURCE = "8cc4ff", DIVIDER = "8a8a8a" }
+local LIGHT = { TEXT = "ffffff", MUTED = "c8c8c8", SECTION = "c8c8c8", SOURCE = "8cc4ff", DIVIDER = "8a8a8a" }
 local VEIL = 0.4 -- the row hover over the world: black, this opaque
 
 local function SetOverWorld(parent, on)
@@ -869,7 +869,7 @@ local function RenderChecklist(parent, width, reuse)
 
 	if #data.loose > 0 then
 		y = y - 6
-		Line(LOOSE_LABEL, "MUTED", PAD, { rule = true }, 8)
+		Line(LOOSE_LABEL, "SECTION", PAD, { rule = true }, 8)
 		for _, group in ipairs(data.loose) do
 			local mark = MARKS[group.kind] or WAITING
 			local key = LOOSE .. group.kind
@@ -949,7 +949,7 @@ local function RenderPinned(parent, width, open, reuse)
 
 	for g, group in ipairs(groups) do
 		if g > 1 then y = y - PIN_ZONE_GAP end
-		Line(Plain(group.name), "MUTED", PAD, { rule = true }, 3)
+		Line(Plain(group.name), "SECTION", PAD, { rule = true }, 3)
 		for _, quest in ipairs(group.quests) do
 			local row = Put("pinline")
 			row.questID, row.open = quest.questID, open -- our own frame
