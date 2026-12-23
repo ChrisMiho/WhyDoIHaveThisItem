@@ -21,6 +21,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 - A click anywhere on the Pinned quests panel's title bar collapses it and opens it again. Dragging the bar still moves it.
 - The Pinned quests panel's title bar can no longer be dragged off the screen: it stops at the edges. Low on the screen the list scrolls instead of running off the bottom.
+- The window about the map markers says **No thanks** where it said Not now, comes back at most once if you never answer it, and one answer counts for all your characters.
 
 ### Fixed
 - The Pinned quests panel's title bar no longer shifts when the list collapses or grows: the list opens downward from the bar.

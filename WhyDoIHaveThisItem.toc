@@ -11,7 +11,7 @@
 ## AddonCompartmentFuncOnEnter: WhyDoIHaveThisItem_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: WhyDoIHaveThisItem_OnAddonCompartmentLeave
 ## SavedVariablesPerCharacter: WhyDoIHaveThisItemDB
-## SavedVariables: WhyDoIHaveThisItemPlaces
+## SavedVariables: WhyDoIHaveThisItemPlaces, WhyDoIHaveThisItemAccount
 
 libs\LibStub\LibStub.lua
 libs\CallbackHandler-1.0\CallbackHandler-1.0.lua

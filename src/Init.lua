@@ -222,6 +222,7 @@ function handlers.ADDON_LOADED(name)
 
 		ns.db = saved
 		LoadPlaces() -- the account's save: where quests were picked up and turned in
+		ns.LoadNews() -- and which news the account has seen
 		Log("---- session start,", VERSION, "----")
 		for _, line in ipairs(earlyLog) do
 			ns.db.log[#ns.db.log + 1] = line

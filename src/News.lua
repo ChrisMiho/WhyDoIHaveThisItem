@@ -1,9 +1,12 @@
 --[[
 	The what's-new popup: a small window that tells a player who updated about a
 	feature they would not find by themselves. Each entry of NEWS is shown once
-	per character (ns.db.news holds the keys already seen), one a session. Seen
-	means the player answered it, with one of its buttons or its close button. A
-	later feature adds an entry and gets the same popup.
+	per account (ns.account.news holds the keys already seen), one a session. Seen
+	means the player answered it, with one of its buttons or its close button, on
+	any character. A
+	popup that went unanswered comes back at one later login and no more: the
+	second showing counts as seen. A later feature adds an entry and gets the
+	same popup.
 --]]
 
 local _, ns = ...
@@ -19,8 +22,31 @@ local LEAD_SIZE, LEAD_HEIGHT = 14, 34 -- the lead's font, and room for its two l
 local NOTE_HEIGHT = 14
 local PIN_SIZE, PIN_COLUMN, ROW_HEIGHT = 24, 40, 34 -- the column and row leave room for the badges
 
+local SHOWINGS = 2 -- an unanswered popup is shown at this many logins, then left alone
+
+-- ns.account.news[key]: true once seen, else how many logins it was shown at, on any character.
+-- ns.db.news[key]: "new" for a character made after the feature, which has nothing to catch up
+-- on; true is an answer from when this was kept per character.
 local function Seen(key)
-	ns.db.news[key] = true
+	ns.account.news[key] = true
+end
+
+local function IsSeen(key)
+	return ns.account.news[key] == true or ns.db.news[key] == "new"
+end
+
+-- The account's save, made whole: an old or damaged one must still load. Needs ns.db.
+local function LoadNews()
+	WhyDoIHaveThisItemAccount = type(WhyDoIHaveThisItemAccount) == "table" and WhyDoIHaveThisItemAccount or {}
+	local saved = WhyDoIHaveThisItemAccount
+	if type(saved.news) ~= "table" then
+		saved.news = {}
+	end
+	ns.account = saved
+	-- an answer given while it was kept per character counts for the account
+	for key, value in pairs(ns.db.news) do
+		if value == true then saved.news[key] = true end
+	end
 end
 
 -- { key, title, lead, rows = { { pin, text }, ... }, note, ready = function or nil: false while the
@@ -40,7 +66,7 @@ local NEWS = {
 				ns.SetOption("mapMinimap", true)
 			end, true },
 			{ "Settings", function() ns.ShowSettings("Map markers") end },
-			{ "Not now", function() end },
+			{ "No thanks", function() end },
 		},
 	},
 }
@@ -57,7 +83,7 @@ local function Build(entry)
 			table.remove(UISpecialFrames, i)
 		end
 	end
-	-- the player's answer. Hidden any other way, the popup is due again at the next login.
+	-- the player's answer. Hidden any other way, the popup is due once more, at the next login.
 	local function Answer()
 		Seen(entry.key)
 		f:Hide()
@@ -124,11 +150,13 @@ end
 local function Show()
 	if window and window:IsShown() then return end
 	for _, entry in ipairs(NEWS) do
-		if not ns.db.news[entry.key] and (not entry.ready or entry.ready()) then
+		if not IsSeen(entry.key) and (not entry.ready or entry.ready()) then
 			if InCombat() then
 				waiting = true
 				return
 			end
+			local shown = (tonumber(ns.account.news[entry.key]) or 0) + 1
+			ns.account.news[entry.key] = shown >= SHOWINGS or shown -- the last showing counts as seen
 			window = window or Build(entry)
 			window:Show()
 			return
@@ -136,10 +164,10 @@ local function Show()
 	end
 end
 
--- a new character: everything counts as seen
+-- a new character: it has nothing to catch up on, whatever the account's other characters saw
 local function SkipNews()
 	for _, entry in ipairs(NEWS) do
-		Seen(entry.key)
+		ns.db.news[entry.key] = "new"
 	end
 end
 
@@ -151,6 +179,7 @@ end
 
 -- Shared with the other files
 ns.SkipNews = SkipNews
+ns.LoadNews = LoadNews
 ns.ShowNews = Show
 ns.ShowWaitingNews = ShowWaitingNews
 ns.NewsWindow = function() return window end -- for the tests

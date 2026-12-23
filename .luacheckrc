@@ -15,6 +15,7 @@ exclude_files = {
 globals = {
 	"WhyDoIHaveThisItemDB",
 	"WhyDoIHaveThisItemPlaces",
+	"WhyDoIHaveThisItemAccount",
 	"WhyDoIHaveThisItem_OnAddonCompartmentClick",
 	"WhyDoIHaveThisItem_OnAddonCompartmentEnter",
 	"WhyDoIHaveThisItem_OnAddonCompartmentLeave",

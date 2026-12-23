@@ -648,12 +648,15 @@ The owner settled it over three rounds of mockups.
   is the key to them: a line saying what they are, one row per kind of marker (a
   sample in the player's theme and marker style, and what it means), and that
   they are off until turned on. It comes about two seconds after entering the
-  world, never in combat (it waits for the fight to end), once a session until
-  the player answers it. Only its three buttons, **Turn on** (the one that
-  stands out), **Settings** (at the Map markers group) and **Not now**, or its
-  close button count as seen; it does not close on Escape. It is not shown, and
+  world, never in combat (it waits for the fight to end), once a session. Its
+  three buttons, **Turn on** (the one that stands out), **Settings** (at the
+  Map markers group) and **No thanks**, or its close button answer it for
+  good; it does not close on Escape. Left unanswered it comes back at one
+  later login and no more: the second showing counts as seen. It is not shown, and
   not counted as seen, while the markers cannot work, and not shown on a fresh
-  install. What has been seen is kept per character. A later feature adds an
+  install. An answer counts for every character of the account: it is kept in
+  an account-wide save. A character made after the feature is never shown it,
+  and does not answer for the others. A later feature adds an
   entry and gets the same popup.
 - **The key can be found again** on the guide page, under "Map markers", with
   the same rows. Without the map library there are no markers to show, and the
