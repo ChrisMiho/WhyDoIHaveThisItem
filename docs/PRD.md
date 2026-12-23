@@ -22,6 +22,7 @@ Every quest in the log holds a number until it is turned in or abandoned. Items
 that belong to a quest in the log carry that quest's number. Quest items that
 belong to nothing in the log carry a mark that says what to do with them.
 Tooltips, a checklist window and a one-line bank reminder say the same thing in words.
+Map markers, off until turned on, show where to take it.
 
 ## Two kinds of label, and which items get them
 
@@ -453,6 +454,109 @@ light text, as on Questie's tracker; the slider has nothing to set then.
 - Only quests in the log can be pinned. The panel reads the checklist's own
   rows: it never answers differently from the checklist.
 
+### Map markers
+
+Numbered pins on the world map and the minimap, for a player who quests with
+this addon alone. The number on a pin is the number stamped on the quest's
+items and shown in the quest log and on the panel: the map answers "where" in
+the same words the bags answer "why". Off by default: a player who did not ask
+for markers never sees one.
+
+#### What gets a pin
+
+| Pin | When | Where | Shows |
+|---|---|---|---|
+| Objective | A quest in the log has an unfinished objective the database can place | The creature, the object, or what drops or holds the item | The quest's number |
+| Turn-in | The game says the quest is ready, or lists no objectives for it | The quest's turn-in NPC or object | The quest's number, with a gold `?` badge |
+| Repeatable hand-in | An item in bags or bank is blue `!` and a quest is known for it | That quest's turn-in NPC or object | A blue `!` |
+| Quest for an item held | An item in bags or bank is yellow `!` and a quest is known for it | Where that quest starts; when the item itself starts the quest, where the quest is turned in | A yellow `!` |
+
+- **Every quest in the log** gets pins, not only the tracked or pinned ones,
+  and every unfinished objective, not only the next one.
+- **A turn-in pin never guesses.** "Lists no objectives" only counts once the
+  quest log has settled after login, because a quest whose data has not loaded
+  looks the same; until then that quest has no pin. A quest whose remaining
+  objectives are inside a dungeon, or unknown to the database, has no pin at
+  all until the game says it is ready: a `?` on a quest that cannot be handed
+  in yet would send the player somewhere for nothing.
+- **Item pins need a quest ID.** An item kept by a hand-picked line that names
+  no quest, or an item left over from an abandoned quest that only the addon's
+  own memory knows about, gets no pin.
+- **An item with several quests** gets a pin for each quest that has a spot. A
+  yellow item kept because a later quest of its chain is still to do gets its
+  pin where that later quest starts.
+- **When every copy of an item is in the bank**, its pin has a red dot.
+- **A yellow pin for a quest the player cannot start yet is faded**, and its
+  tooltip says what is needed: a level above the player's ("Needs level 58") or
+  an earlier quest not finished ("After: ..."), including a group of earlier
+  quests that must all be finished. With no such data the pin is drawn
+  normally. The player still learns where the item goes, and is not sent there
+  in vain.
+- **Spots are thinned**, so a creature with a hundred spawn points does not
+  become a hundred pins: nearby spawns of one target make one pin, and one
+  objective adds at most twelve, spread over where the target lives.
+- **Pins on one spot become one pin**, numbered as an item with two quests is:
+  `3/7`, and `3+` for more than two. The tooltip lists every quest and item.
+  An objective and a turn-in on the same spot show the `?` badge. A numbered
+  pin wins over an item pin on the same spot, and the tooltip still lists the
+  item. An item pin is faded, or has the red dot, only when that goes for
+  everything it lists.
+- **Where the database knows no spot there is no pin.** That includes every
+  target inside a dungeon (no pin on the entrance either), and a map the pin
+  library has no position for.
+- **Pins follow the log and the bags.** An objective is finished and its pins
+  go; a quest becomes ready and its turn-in pin appears; an item is handed in
+  and its pin goes.
+- **Hovering a pin** shows the quest's number and title, the objective with its
+  progress or "Turn in", and the name of the NPC or object. For an item pin:
+  the item, how many are in bags and in the bank, and the quest.
+- **Which maps:** the zone map the spot is on, and the minimap when the player
+  is near. Not the continent or world maps, and no pins stuck to the minimap's
+  edge.
+- **A click on a pin does nothing.** The owner asked for markers, not buttons.
+
+#### The look
+
+The owner settled it over three rounds of mockups.
+
+- **One shape in every theme:** a rounded square with a point at the bottom
+  that marks the spot. The face fills most of it. A label longer than two
+  characters (`3/7`, `12+`, `12/34`) makes the pin wider.
+- **Two color treatments.** *Light:* a pale face, a strong edge in the theme's
+  color and a dark number; a `!` pin's face is the mark's own yellow or blue,
+  with a dark `!`. *Dark:* the theme's dark title-bar color as the body, the
+  theme's edge and a cream number; a `!` pin keeps the dark body and shows its
+  `!` in yellow or light blue. Only light writing on a dark pin has a thin
+  black outline: around dark ink it fills the letters in.
+- **Pin style:** "Match theme" (the default) gives Parchment the light pin and
+  Stone, Night, Horde and Alliance the dark one, so a pin looks like a piece of
+  its theme's window. "Light" and "Dark" override it.
+- **Numbers are one ink**, not the per-quest colors of the checklist's chips,
+  which were hard to read on a small dark pin.
+- **Heavy digits:** quest numbers run to 40 and must read on a pin about 24
+  pixels high on the world map and 18 on the minimap.
+- **Mark colors keep their meaning in every theme:** yellow `!`, blue `!`, gold
+  `?` badge, red bank dot. The colors of a pin's body and edge are theme
+  colors, covered by the contrast test.
+
+#### Settings and the popup
+
+- A "Map markers" group in the settings: **On the world map** and **On the
+  minimap** (both off by default), **For items you hold** (on by default; it
+  matters only while one of the first two is on, and turns off the blue and
+  yellow item pins for a player who wants only their log's quests) and **Pin
+  style**. `/why map` and its sub-commands do the same.
+- Without QuestieDB there are no spots: the three tick boxes are grayed out,
+  the first says why, and no pin is drawn.
+- **A what's-new popup** tells a player who updated that the markers exist. It
+  comes about two seconds after entering the world, never in combat (it waits
+  for the fight to end), once a session until the player answers it. Only its
+  three buttons, **Turn on**, **Open settings** (at the Map markers group) and
+  **Not now**, or its close button count as seen; it does not close on Escape.
+  It is not shown, and not counted as seen, while the markers cannot work, and
+  not shown on a fresh install. What has been seen is kept per character. A
+  later feature adds an entry and gets the same popup.
+
 ### The record of destroyed items
 
 When the player destroys an item the addon says something about (a numbered
@@ -498,7 +602,8 @@ between the two is a possible later addition.
 | Source | Needed? | Gives |
 |---|---|---|
 | The game's quest log | always | Quests, objective and quest text, the zone header a quest sits under |
-| QuestieDB | required, installed separately | Which items every quest uses, repeatable flags, rewards, race and class limits, quest chains, what drops or holds each item, and where NPCs and objects stand (for Show on map) |
+| QuestieDB | required, installed separately | Which items every quest uses, repeatable flags, rewards, race and class limits, quest chains, what drops or holds each item, and where NPCs and objects stand (for Show on map and the map markers) |
+| HereBeDragons | bundled in `libs` | Puts a map marker at its place on the world map and the minimap |
 | Questie | optional | Seasonal events, its do-not-show list of quests, and a tracker to put the numbers on |
 | Bagnon | optional | Numbers on Bagnon's buttons, and the bank contents it remembers between sessions |
 | The addon's own memory | always | Bank contents from your last visit, items a quest handed you, leftovers of quests that left the log |
@@ -529,6 +634,14 @@ other quest item shows the gray `?`. Questie itself is not needed.
 - **Without Bagnon**, the bank is unknown until it has been opened once.
 - **Item names** in objective text are only matched in the client's own
   language, and the hand-picked list's names are English.
+- **Map markers are missing inside dungeons**, and for many of Forever's own
+  quests, which the database often cannot place.
+- **Dungeon entrances get no marker** for a target inside.
+- **No markers for quests the player could pick up** and holds no item for;
+  that is out of scope.
+- **A wide marker** is the square art stretched.
+- **The Pin style dropdown is not grayed out** when the markers cannot work.
+- **`/why map` gives no reason in chat** when nothing can be drawn.
 
 ### Class quest items still unexplained
 
@@ -563,9 +676,10 @@ Five items the database would mark `X` after their quest are listed as
   Attune and similar addons do that.
 - Marking gear, trade goods or reagents, other than by number for a quest in
   the log, or by a line on the hand-picked list.
-- Guiding you to quests you have not picked up, routes and arrows. Questie
-  does that. The addon points at the next step of a quest already in the log
-  (one map pin, on a click), and that is all.
+- Guiding you to quests you have not picked up and hold no item for, routes and
+  arrows. Questie does that. The addon marks where the quests in the log and
+  the quest items you hold need you (see "Map markers"), and puts the game's
+  map pin on a quest's next step on a click.
 
 ## Ideas not built
 

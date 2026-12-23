@@ -121,7 +121,8 @@ corner has one too while it is out). The size is saved per character.
 Two buttons in the title bar open a drawer on the window's right side. The
 book shows what the marks mean. The gear shows the settings: the theme, the
 size of the numbers and marks on your items (small, normal or large), then
-every option as a tick box with a line on what it does (the pin style is a dropdown). "On your items" turns
+the other options. Most are tick boxes with a line on what each does; the pin
+style is a dropdown and the panel's background is a slider. "On your items" turns
 the quest numbers in your bags and bank off, for when the checklist is enough.
 Scroll the page with the mouse wheel to reach the settings further down. Press the same button
 again to close the drawer.
@@ -132,6 +133,36 @@ Pick Parchment (the default), Stone, Night, Horde or Alliance from the
 dropdown at the top of the settings. The window changes at once and the choice is saved per
 character. Themes color the window only: the marks and quest numbers look the
 same in all of them.
+
+## Map markers
+
+Numbered pins on your zone map and minimap show where each quest in your log
+needs you next, with the same number you see on its items. They are off until
+you turn them on. After an update a small window offers to do that.
+
+| Pin | What it means |
+|---|---|
+| a number | Something that quest still needs you to kill, loot or use. |
+| a number with a gold `?` | Hand that quest in here. |
+| `3/7` or `3+` | Two quests, or more than two, at the same spot. |
+| yellow `!` | For a quest item you hold, for a quest you haven't picked up: where that quest starts, or where to hand it in if the item itself starts it. Faded if you can't start the quest yet. |
+| blue `!` | For a quest item you hold: a repeatable hand-in. |
+| red dot | All of that item is in your bank. |
+
+Hover over a pin to see the quest, how far along you are and who to look for.
+Where the quest database doesn't know a spot there is no pin, and that includes
+anything inside a dungeon.
+
+The settings are under **Map markers**:
+
+- **On the world map** and **On the minimap** turn the pins on. Both are off by
+  default.
+- **For items you hold** shows the yellow and blue `!` pins. It is on by
+  default, and only matters while the markers are on.
+- **Pin style** is Match theme, Light or Dark.
+
+`/why map` turns both maps on or off together. The other `/why map` commands are
+in the table below. The markers need QuestieDB.
 
 ## The minimap button
 

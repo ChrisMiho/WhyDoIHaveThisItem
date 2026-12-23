@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Map markers**: numbered pins on your zone map and minimap show where each quest in your log needs you next, and where to take the quest items you hold. Off until you tick them in the settings under Map markers, or type `/why map`.
+- **Pin style** for the map markers: Match theme, Light or Dark, in the settings under Map markers, or `/why map style` followed by `theme`, `light` or `dark`.
+- A small window after updating tells you about the map markers, with buttons to turn them on or open the settings.
 - **Hide the game's tracker**: keeps the game's own quest tracker off the screen, for when the Pinned quests panel is your tracker. Tick it in the settings under Pinned quests, or type `/why pinned hidetracker`. Off by default.
 - The Pinned quests panel collapses to its title bar: click the dash beside the ×, and the plus to open it again.
 - The Pinned quests panel groups its quests by zone, with the zone's name above each group and the zone you are in first.

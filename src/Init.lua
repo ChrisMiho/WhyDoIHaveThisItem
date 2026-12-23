@@ -22,7 +22,7 @@ local SetMapStyle = ns.SetMapStyle
 local RegisterOptionsPanel, ResetNumbers = ns.RegisterOptionsPanel, ns.ResetNumbers
 
 -- What this release brings, for the "Updated to" line at login. Update it every release.
-local WHATS_NEW = "quest text, a map pin for each quest's next step, and a Pinned quests panel"
+local WHATS_NEW = "numbered map and minimap markers for your quests, off until you turn them on"
 
 local TITLE = "|cff40c8ffWhy Do I Have This Item?|r" -- the welcome line says the full name, in the tag's blue
 

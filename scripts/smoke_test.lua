@@ -217,6 +217,26 @@ local bankCount = WhyDoIHaveThisItemDB.bank[501]
 if bankCount ~= 2 then failed = failed + 1 end
 realprint((bankCount == 2 and "ok  " or "FAIL") .. " bank contents remembered: Bear Paw x" .. tostring(bankCount))
 
+-- map markers: with both settings on the log's quests get numbered pins, with both off there are none
+do
+	local function numbered(list)
+		local n = 0
+		for _, p in ipairs(list) do
+			if #(p.icon.pin.numbers or {}) > 0 then n = n + 1 end
+		end
+		return n
+	end
+	SlashCmdList.WHYDOIHAVETHISITEM("map") -- both on
+	runTimers()
+	local world, mini = numbered(env.worldPins), numbered(env.miniPins)
+	SlashCmdList.WHYDOIHAVETHISITEM("map") -- both off
+	runTimers()
+	local mapOk = world > 0 and mini > 0 and #env.worldPins == 0 and #env.miniPins == 0
+	if not mapOk then failed = failed + 1 end
+	realprint((mapOk and "ok  " or "FAIL") .. " map markers: " .. world .. " numbered on the world map, " .. mini
+		.. " on the minimap; off: " .. #env.worldPins .. " and " .. #env.miniPins)
+end
+
 local errors = 0
 for _, line in ipairs(printed) do if line:find("Something went wrong") then errors = errors + 1; realprint("PRINTED:", strip(line)) end end
 for _, line in ipairs(WhyDoIHaveThisItemDB.log) do if line:find("ERROR") then realprint("LOGGED:", line) end end
