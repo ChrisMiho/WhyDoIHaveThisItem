@@ -25,6 +25,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - The Pinned quests panel's title bar no longer shifts when the list collapses or grows: the list opens downward from the bar.
+- The map button on a quest that is only known to be in a dungeon (Bijou's Belongings in Blackrock Spire) no longer stops with an error. It now puts the pin on the dungeon's entrance.
 
 ## [2.1.0] - 2026-12-22
 
@@ -33,7 +34,6 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - **Text only** for the Pinned quests panel: no background at all, just white text, like Questie's tracker. Tick it in the settings under Pinned quests, or type `/why pinned text`.
 
 ### Fixed
-- The map button on a quest that is only known to be in a dungeon (Bijou's Belongings in Blackrock Spire) no longer stops with an error. It now puts the pin on the dungeon's entrance.
 - The Pinned quests panel's text stays readable when you turn its background down: under half, the text turns white.
 - Turning the Pinned quests panel's background down now fades all of it: a faint dark shade stayed behind the list on the Night, Horde and Alliance themes.
 
