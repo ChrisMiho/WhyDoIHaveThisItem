@@ -123,10 +123,15 @@ local function MapSpots()
 	for _, n in ipairs(numbers) do
 		local slot = ns.db.slots[n]
 		local objectives = GameObjectives(slot.id)
-		local ready = QuestIsReady(slot.id) or (objectives ~= nil and #objectives == 0)
+		local ready = QuestIsReady(slot.id)
+		-- "lists no objectives" also is what a quest whose data has not loaded looks like, so it only
+		-- counts once the quest log can be trusted; until then such a quest gets no pin at all
+		local empty = objectives ~= nil and #objectives == 0
+		local waiting = empty and not ready and not ns.settled
+		ready = ready or (empty and ns.settled)
 		local header = "#" .. n .. " " .. (Readable(slot.title) or ("Quest " .. slot.id))
 
-		for _, own in ipairs(QuestPins(slot.id, ready, objectives)) do
+		for _, own in ipairs(waiting and {} or QuestPins(slot.id, ready, objectives)) do
 			local pin
 			for _, other in ipairs(pins) do
 				if Near(other, own, SAME_SPOT) then

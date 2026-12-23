@@ -241,13 +241,13 @@ end
 
 local LISTS = { monster = 1, object = 2, item = 3 } -- where the database keeps each kind
 
--- The first database objective with spawns that the game does not call finished, else the first
--- of the extra objectives: { spots, text } or nil
-local function FallbackSpots(QuestieDB, objectives, extra, done)
+-- The first database objective with spawns that is not in skip, else the first of the extra
+-- objectives: { spots, text } or nil. With skip true, the extra objectives only.
+local function FallbackSpots(QuestieDB, objectives, extra, skip)
 	for _, kind in ipairs({ "monster", "object", "item" }) do
-		local list = objectives[LISTS[kind]]
+		local list = skip ~= true and objectives[LISTS[kind]]
 		for n in ipairs(type(list) == "table" and list or {}) do
-			if not done[kind .. n] then
+			if not skip[kind .. n] then
 				local spots = {}
 				AddObjective(QuestieDB, spots, objectives, kind, n)
 				if #spots > 0 then return { spots = spots } end
@@ -270,8 +270,9 @@ end
 
 -- One { spots, text, index } for each unfinished objective the database can place, in the game's
 -- order; index is its place in the game's list. When the game's objectives tell nothing, a single
--- entry from the database alone, without an index: not one the game calls finished, unless
--- anyFallback (the one next step of ShowOnMap takes the database's first).
+-- entry from the database alone, without an index. For the pins that entry is never a guess: with an
+-- unfinished objective listed only an extra objective will do, else one the game does not call
+-- finished. anyFallback (the one next step of ShowOnMap) takes the database's first.
 local function ObjectiveSpots(questID, anyFallback)
 	local found = {}
 	local QuestieDB = GetQuestieDB()
@@ -283,7 +284,7 @@ local function ObjectiveSpots(questID, anyFallback)
 	extra = type(extra) == "table" and extra or {}
 
 	-- the game's objectives, matched to the database's by kind and place among that kind
-	local seen, done = {}, {}
+	local seen, done, unfinished = {}, {}, false
 	for index, objective in ipairs(GameObjectives(questID) or {}) do
 		if type(objective) == "table" then
 			local kind = not Secret(objective.type) and GAME_KIND[objective.type] or nil
@@ -292,9 +293,12 @@ local function ObjectiveSpots(questID, anyFallback)
 			end
 			if not Secret(objective.finished) and objective.finished == true then
 				if kind then done[kind .. seen[kind]] = true end
-			elseif kind then
+			else
+				unfinished = true
 				local spots = {}
-				AddObjective(QuestieDB, spots, objectives, kind, seen[kind])
+				if kind then
+					AddObjective(QuestieDB, spots, objectives, kind, seen[kind])
+				end
 				if #spots > 0 then
 					found[#found + 1] = { spots = spots, text = Text(objective.text), index = index }
 				end
@@ -303,7 +307,13 @@ local function ObjectiveSpots(questID, anyFallback)
 	end
 
 	if #found == 0 then
-		found[1] = FallbackSpots(QuestieDB, objectives, extra, anyFallback and {} or done)
+		local skip = done
+		if anyFallback then
+			skip = {}
+		elseif unfinished then
+			skip = true
+		end
+		found[1] = FallbackSpots(QuestieDB, objectives, extra, skip)
 	end
 	return found
 end

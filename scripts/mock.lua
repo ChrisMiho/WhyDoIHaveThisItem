@@ -205,10 +205,13 @@ function M.Load(repo)
 		[104] = { name = "Deep One", objectives = { { { 7200 } } }, finishedBy = { { 7100 } } },
 		[105] = { name = "Wolf Cull", objectives = { { { 7300 } } } },
 		[106] = { name = "Keeper Talk", objectives = { { { 7100 } } }, startedBy = { { 7100 } } },
+		-- the database has a second objective the game does not list, and no spawns for the first
+		[107] = { name = "Sleepy Cull", objectives = { { { 7003 }, { 7001 } } } },
+		[108] = { name = "Listen Closely", extraObjectives = { { { [616] = { { 80, 80 } } }, 1, "Listen here" } } },
 	}
 	-- more quests in the log, for the map pins; 103 is ready to turn in
 	function env.AddMapQuests()
-		for _, q in ipairs({ 102, 103, 104, 105, 106 }) do
+		for _, q in ipairs({ 102, 103, 104, 105, 106, 107, 108 }) do
 			LOG[#LOG + 1] = { title = QUESTS[q].name, questID = q }
 		end
 		env.complete[103] = true
@@ -217,6 +220,8 @@ function M.Load(repo)
 		env.objectives[104] = { { type = "monster", text = "Deep Keeper slain: 0/1" } }
 		env.objectives[105] = { { type = "monster", text = "Many Wolves slain: 0/60" } }
 		env.objectives[106] = { { type = "monster", text = "Bear Keeper found: 0/1" } }
+		env.objectives[107] = { { type = "monster", text = "Sleepy Bear slain: 0/1" } }
+		env.objectives[108] = { { type = "event", text = "Listen to the wind" } }
 	end
 	-- two different items are both called "Twin Leftover"
 	local DBITEMS = { [506] = { questRewards = { 300 } }, [530] = { questRewards = { 300 } }, [531] = { questRewards = { 300 } }, [511] = { name = "Twin Leftover" }, [9511] = { name = "Twin Leftover" },

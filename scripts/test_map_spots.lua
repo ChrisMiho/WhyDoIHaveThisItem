@@ -7,8 +7,8 @@ fire("ADDON_LOADED", "WhyDoIHaveThisItem"); fire("PLAYER_LOGIN"); fire("PLAYER_E
 env.runTimers()
 
 local N = {}
-for q = 100, 106 do N[q] = ns.slotOf[q] end
-env.ok("every mock quest has a number", N[100] and N[101] and N[102] and N[103] and N[104] and N[105] and N[106])
+for q = 100, 108 do N[q] = ns.slotOf[q] end
+env.ok("every mock quest has a number", N[100] and N[101] and N[102] and N[103] and N[104] and N[105] and N[106] and N[107] and N[108])
 
 local pins
 local function Read() pins = ns.MapSpots() end
@@ -58,6 +58,12 @@ env.ok("an objective and a turn-in on one spot make one turn-in pin", keeper and
 	and keeper.ready == true and #keeper.numbers == 2 and keeper.numbers[1] < keeper.numbers[2])
 env.ok("never more than MAX_PINS", #pins <= 400)
 
+env.ok("an objective the game does not list gets no pin", Find(nil, N[107]) == nil)
+env.ok("an event objective still gets the database's extra spot",
+	At(80, 80) ~= nil and tContains(At(80, 80).numbers, N[108]))
+local unlisted = ns.NextStep(107)
+env.ok("the next step still falls back on it", unlisted ~= nil and unlisted.name == "Angry Bear")
+
 local altar = At(70, 70)
 env.ok("tooltip lines: number and title, objective, target",
 	#altar.lines == 1 and altar.lines[1] == "#" .. N[102] .. " Two Things\nAltar used: 0/1\nOdd Altar")
@@ -93,8 +99,14 @@ env.ok("pins on one spot become one pin, listing every quest",
 	keeper and tContains(keeper.numbers, N[100]) and tContains(keeper.numbers, N[103]) and #keeper.lines >= 2)
 env.ok("ShowOnMap still pins the next step", ns.ShowOnMap(100) == true)
 
--- the game lists no objectives: the turn-in, ready or not
+-- the game lists no objectives: the turn-in, ready or not, once the quest log can be trusted
 env.objectives[104] = {}
+env.objectives[107] = {} -- the database could still place this one: no pin from that either
+ns.settled = false
+Read()
+env.ok("no pin from an empty list before the log is settled", Find(nil, N[104]) == nil and Find(nil, N[107]) == nil)
+env.ok("a ready quest has its turn-in pin even so", Find("turnin", N[103]) ~= nil)
+ns.settled = true
 Read()
 env.ok("no objectives means a turn-in pin", Find("turnin", N[104]) ~= nil)
 
