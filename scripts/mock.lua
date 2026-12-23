@@ -159,13 +159,18 @@ function M.Load(repo)
 	function GetCursorInfo() if cursor then return "item", cursor[3] end end
 	function ClearCursor() if cursor then containers[cursor[1]][cursor[2]] = cursor[3]; cursor = nil end end
 	local LOG = { { title = "Mount Hyjal", isHeader = true }, { title = "Bear Necessities", questID = 100 }, { title = "Other", questID = 101 } }
+	local function InLog(q)
+		for _, entry in ipairs(LOG) do if entry.questID == q then return true end end
+		return false
+	end
 	local completed = { [300] = true, [301] = true, [600] = true }
 	C_QuestLog = {
 		GetNumQuestLogEntries = function() return #LOG end,
 		GetInfo = function(i) return LOG[i] end,
-		IsOnQuest = function(q) return q == 100 or q == 101 end,
+		IsOnQuest = function(q) return InLog(q) end,
 		GetTitleForQuestID = function(q) return "Quest " .. q end,
 		GetQuestObjectives = function(q)
+			if env.objectives[q] then return env.objectives[q] end
 			if q == 100 then return { { type = "item", text = "Bear Paw: 0/5" } } end
 			if q == 101 then return { { type = "item", text = "Wolf Fang: 1/3" } } end
 			return {}
@@ -175,6 +180,7 @@ function M.Load(repo)
 		IsComplete = function(q) return env.complete[q] == true end,
 	}
 	env.complete = {} -- questID -> true: ready to turn in
+	env.objectives = {} -- questID -> the game's objective list, in place of the mock's own
 	-- the quest log's text: (story, objective) for quest 100 only; 101 falls back to the database
 	function GetQuestLogQuestText(i) if i == 2 then return "The bears are angry.", "Collect 5 Bear Paws." end end
 	local QUESTS = {
@@ -193,7 +199,25 @@ function M.Load(repo)
 		[302] = { name = "Dungeon Turn-in", finishedBy = { { 7200 } } },
 		[600] = { name = "Chain Start", objectives = { nil, nil, { { 542 } } } },
 		[601] = { name = "Chain Second", preQuestSingle = { 600 } },
+		-- for the map pins: in the log only after env.AddMapQuests()
+		[102] = { name = "Two Things", objectives = { { { 7001 } }, { { 8001 } } } },
+		[103] = { name = "Ready One", finishedBy = { { 7100 } } },
+		[104] = { name = "Deep One", objectives = { { { 7200 } } }, finishedBy = { { 7100 } } },
+		[105] = { name = "Wolf Cull", objectives = { { { 7300 } } } },
+		[106] = { name = "Keeper Talk", objectives = { { { 7100 } } }, startedBy = { { 7100 } } },
 	}
+	-- more quests in the log, for the map pins; 103 is ready to turn in
+	function env.AddMapQuests()
+		for _, q in ipairs({ 102, 103, 104, 105, 106 }) do
+			LOG[#LOG + 1] = { title = QUESTS[q].name, questID = q }
+		end
+		env.complete[103] = true
+		env.objectives[102] = { { type = "monster", text = "Angry Bear slain: 0/8" },
+			{ type = "object", text = "Altar used: 0/1" } }
+		env.objectives[104] = { { type = "monster", text = "Deep Keeper slain: 0/1" } }
+		env.objectives[105] = { { type = "monster", text = "Many Wolves slain: 0/60" } }
+		env.objectives[106] = { { type = "monster", text = "Bear Keeper found: 0/1" } }
+	end
 	-- two different items are both called "Twin Leftover"
 	local DBITEMS = { [506] = { questRewards = { 300 } }, [530] = { questRewards = { 300 } }, [531] = { questRewards = { 300 } }, [511] = { name = "Twin Leftover" }, [9511] = { name = "Twin Leftover" },
 		[501] = { npcDrops = { 7001, 7002, 7003 } }, [513] = { npcDrops = { 7001, 7002, 7003 } }, -- two kinds of bear
@@ -202,13 +226,18 @@ function M.Load(repo)
 		[7100] = { name = "Bear Keeper", zoneID = 616, spawns = { [616] = { { 10, 20 } } } },
 		[7200] = { name = "Deep Keeper", zoneID = 1583, spawns = { [1583] = { { 50, 50 } } } }, [7002] = { name = "Angry Bear", zoneID = 616 },
 		[7003] = { name = "Sleepy Bear", zoneID = 616 } }
+	-- 60 spawns in six rows of ten, far enough apart that none merge
+	local wolves = {}
+	for i = 0, 59 do wolves[#wolves + 1] = { 5 + (i % 10) * 9, 7 + math.floor(i / 10) * 15 } end
+	DBNPCS[7300] = { name = "Many Wolves", zoneID = 616, spawns = { [616] = wolves } }
+	local DBOBJECTS = { [8001] = { name = "Odd Altar", spawns = { [616] = { { 70, 70 } } } } }
 	function GetLibQuestieDB() return {
 		Quest = { Get = function(id, key) return QUESTS[id] and QUESTS[id][key] end,
 			GetAllIds = function() local t = {} for id in pairs(QUESTS) do t[id] = true end return t end },
 		Item = { Get = function(id, key) return DBITEMS[id] and DBITEMS[id][key] end,
 			GetAllIds = function() local t = {} for id in pairs(DBITEMS) do t[id] = true end return t end },
 		Npc = { Get = function(id, key) return DBNPCS[id] and DBNPCS[id][key] end },
-		Object = { Get = function() end },
+		Object = { Get = function(id, key) return DBOBJECTS[id] and DBOBJECTS[id][key] end },
 		-- Questie's zone tables as QuestieDB ships them: Mount Hyjal (area 616) is map 198
 		Support = { Get = function(name)
 			if name == "ZoneDB" then return { private = { areaIdToUiMapId = "return { [616] = 198 }",

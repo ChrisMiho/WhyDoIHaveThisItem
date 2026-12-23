@@ -29,6 +29,7 @@ src\Bags.lua
 src\QuestLog.lua
 src\Tooltip.lua
 src\Checklist.lua
+src\MapSpots.lua
 src\ChecklistView.lua
 src\Window.lua
 src\Pinned.lua

@@ -109,6 +109,22 @@ local function Zones()
 	return zones
 end
 
+-- The spot with the map its area is on, or nil when the area has none
+local function OnMap(z, spot)
+	local mapID = spot and z.map[spot.areaID]
+	if mapID then
+		return { name = spot.name, areaID = spot.areaID, x = spot.x, y = spot.y, inside = spot.inside, mapID = mapID }
+	end
+end
+
+-- Where a spot is drawn: { mapID, x, y, name }, x and y from 0 to 100. Nil inside a dungeon or
+-- for an area with no map.
+local function PlaceSpot(spot)
+	local z = Zones()
+	if not spot or z.dungeonOf[spot.areaID] then return end
+	return OnMap(z, spot)
+end
+
 local function ZoneName(areaID, mapID)
 	if mapID and C_Map and C_Map.GetMapInfo then
 		local info = C_Map.GetMapInfo(mapID)
@@ -188,16 +204,17 @@ end
 
 local GAME_KIND = { monster = "monster", object = "object", item = "item" }
 
--- The quest's turn-in NPCs, then objects
-local function TurnInSpots(QuestieDB, questID)
+-- The NPCs, else the objects, that the database names under key: "finishedBy" or "startedBy"
+local function GiverSpots(questID, key)
 	local spots = {}
-	local finishers = QuestieQuery(QuestieDB, questID, "finishedBy")
-	if type(finishers) == "table" then
-		for _, id in ipairs(type(finishers[1]) == "table" and finishers[1] or {}) do
+	local QuestieDB = GetQuestieDB()
+	local givers = QuestieDB and QuestieQuery(QuestieDB, questID, key)
+	if type(givers) == "table" then
+		for _, id in ipairs(type(givers[1]) == "table" and givers[1] or {}) do
 			AddTarget(QuestieDB, spots, "npc", id)
 		end
 		if #spots == 0 then
-			for _, id in ipairs(type(finishers[2]) == "table" and finishers[2] or {}) do
+			for _, id in ipairs(type(givers[2]) == "table" and givers[2] or {}) do
 				AddTarget(QuestieDB, spots, "object", id)
 			end
 		end
@@ -205,61 +222,90 @@ local function TurnInSpots(QuestieDB, questID)
 	return spots
 end
 
--- Spots for the first unfinished objective, and the game's text for it
-local function ObjectiveSpots(QuestieDB, questID)
+local function TurnInSpots(questID)
+	return GiverSpots(questID, "finishedBy")
+end
+
+local function StartSpots(questID)
+	return GiverSpots(questID, "startedBy")
+end
+
+-- The game's objectives for the quest, in its order: empty when it lists none, nil when it
+-- cannot be asked
+local function GameObjectives(questID)
+	if C_QuestLog and C_QuestLog.GetQuestObjectives then
+		local ok, list = pcall(C_QuestLog.GetQuestObjectives, questID)
+		if ok and type(list) == "table" and not Secret(list) then return list end
+	end
+end
+
+local LISTS = { monster = 1, object = 2, item = 3 } -- where the database keeps each kind
+
+-- The first database objective with spawns that the game does not call finished, else the first
+-- of the extra objectives: { spots, text } or nil
+local function FallbackSpots(QuestieDB, objectives, extra, done)
+	for _, kind in ipairs({ "monster", "object", "item" }) do
+		local list = objectives[LISTS[kind]]
+		for n in ipairs(type(list) == "table" and list or {}) do
+			if not done[kind .. n] then
+				local spots = {}
+				AddObjective(QuestieDB, spots, objectives, kind, n)
+				if #spots > 0 then return { spots = spots } end
+			end
+		end
+	end
+	for _, entry in ipairs(extra) do -- { spawns, icon, text, index, { { "monster" | "object", id } } }
+		if type(entry) == "table" then
+			local spots = {}
+			AddSpawns(spots, nil, entry[1])
+			for _, target in ipairs(type(entry[5]) == "table" and entry[5] or {}) do
+				if type(target) == "table" then
+					AddTarget(QuestieDB, spots, target[1] == "object" and "object" or "npc", target[2])
+				end
+			end
+			if #spots > 0 then return { spots = spots, text = Text(entry[3]) } end
+		end
+	end
+end
+
+-- One { spots, text, index } for each unfinished objective the database can place, in the game's
+-- order; index is its place in the game's list. When the game's objectives tell nothing, a single
+-- entry from the database alone, without an index: not one the game calls finished, unless
+-- anyFallback (the one next step of ShowOnMap takes the database's first).
+local function ObjectiveSpots(questID, anyFallback)
+	local found = {}
+	local QuestieDB = GetQuestieDB()
+	if not QuestieDB then return found end
+
 	local objectives = QuestieQuery(QuestieDB, questID, "objectives")
 	objectives = type(objectives) == "table" and objectives or {}
 	local extra = QuestieQuery(QuestieDB, questID, "extraObjectives")
 	extra = type(extra) == "table" and extra or {}
 
-	local game = {}
-	if C_QuestLog and C_QuestLog.GetQuestObjectives then
-		local ok, list = pcall(C_QuestLog.GetQuestObjectives, questID)
-		game = ok and type(list) == "table" and list or {}
-	end
-
 	-- the game's objectives, matched to the database's by kind and place among that kind
-	local seen = {}
-	for _, objective in ipairs(game) do
-		local kind = type(objective) == "table" and GAME_KIND[objective.type] or nil
-		if kind then
-			seen[kind] = (seen[kind] or 0) + 1
-		end
-		if type(objective) == "table" and objective.finished ~= true then
-			local spots = {}
+	local seen, done = {}, {}
+	for index, objective in ipairs(GameObjectives(questID) or {}) do
+		if type(objective) == "table" then
+			local kind = not Secret(objective.type) and GAME_KIND[objective.type] or nil
 			if kind then
-				AddObjective(QuestieDB, spots, objectives, kind, seen[kind])
+				seen[kind] = (seen[kind] or 0) + 1
 			end
-			if #spots > 0 then
-				return spots, Text(objective.text)
+			if not Secret(objective.finished) and objective.finished == true then
+				if kind then done[kind .. seen[kind]] = true end
+			elseif kind then
+				local spots = {}
+				AddObjective(QuestieDB, spots, objectives, kind, seen[kind])
+				if #spots > 0 then
+					found[#found + 1] = { spots = spots, text = Text(objective.text), index = index }
+				end
 			end
 		end
 	end
 
-	-- the game's objectives told nothing: the first database objective with spawns
-	do
-		for _, kind in ipairs({ "monster", "object", "item" }) do
-			local list = objectives[kind == "monster" and 1 or kind == "object" and 2 or 3]
-			for n in ipairs(type(list) == "table" and list or {}) do
-				local spots = {}
-				AddObjective(QuestieDB, spots, objectives, kind, n)
-				if #spots > 0 then return spots, nil end
-			end
-		end
-		for _, entry in ipairs(extra) do -- { spawns, icon, text, index, { { "monster" | "object", id } } }
-			if type(entry) == "table" then
-				local spots = {}
-				AddSpawns(spots, nil, entry[1])
-				for _, target in ipairs(type(entry[5]) == "table" and entry[5] or {}) do
-					if type(target) == "table" then
-						AddTarget(QuestieDB, spots, target[1] == "object" and "object" or "npc", target[2])
-					end
-				end
-				if #spots > 0 then return spots, Text(entry[3]) end
-			end
-		end
+	if #found == 0 then
+		found[1] = FallbackSpots(QuestieDB, objectives, extra, anyFallback and {} or done)
 	end
-	return {}, nil
+	return found
 end
 
 -- Turns the spots into one place: in the player's own map first, else the map with the most spots.
@@ -269,16 +315,16 @@ local function Choose(spots)
 	local byMap, order = {}, {}
 	for _, spot in ipairs(spots) do
 		local dungeon = z.dungeonOf[spot.areaID]
-		local place = spot
+		local at = spot
 		if dungeon then
 			local doors = type(dungeon[4]) == "table" and dungeon[4] or {}
 			local door = type(doors[1]) == "table" and doors[1] or nil
-			place = door and { name = spot.name, areaID = door[1], x = door[2], y = door[3], inside = Text(dungeon[1]) }
+			at = door and { name = spot.name, areaID = door[1], x = door[2], y = door[3], inside = Text(dungeon[1]) }
 				or nil
 		end
-		local mapID = place and z.map[place.areaID]
-		if mapID then
-			place.mapID = mapID
+		local place = OnMap(z, at)
+		if place then
+			local mapID = place.mapID
 			if not byMap[mapID] then
 				byMap[mapID] = {}
 				order[#order + 1] = mapID
@@ -315,15 +361,15 @@ local function NextStep(questID)
 
 	local place
 	if IsReady(questID) then
-		place = Choose(TurnInSpots(QuestieDB, questID))
+		place = Choose(TurnInSpots(questID))
 		if place then place.turnIn = true end
 	else
-		local spots, why = ObjectiveSpots(QuestieDB, questID)
-		if #spots > 0 then
-			place = Choose(spots)
-			if place then place.why = why end
+		local first = ObjectiveSpots(questID, true)[1]
+		if first then
+			place = Choose(first.spots)
+			if place then place.why = first.text end
 		else -- no objectives the database can place: the next step is the turn-in
-			place = Choose(TurnInSpots(QuestieDB, questID))
+			place = Choose(TurnInSpots(questID))
 			if place then place.turnIn = true end
 		end
 	end
@@ -385,3 +431,8 @@ end
 ns.QuestText = QuestText
 ns.NextStep = NextStep
 ns.ShowOnMap = ShowOnMap
+ns.ObjectiveSpots = ObjectiveSpots
+ns.TurnInSpots = TurnInSpots
+ns.StartSpots = StartSpots
+ns.PlaceSpot = PlaceSpot
+ns.ZonesReady = function() Zones(); return zones ~= nil end
