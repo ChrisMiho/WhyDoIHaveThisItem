@@ -162,6 +162,9 @@ ns.KnownEntry(552).quests = nil
 Read()
 env.ok("an item of a quest in the log adds no item pin", NoPinFor("Bear Paw") and NoPinFor("Wolf Fang"))
 
+env.ok("an item whose hand-in or start is inside a dungeon gets no pin", ns.Classify(554).kind == "again"
+	and ns.Classify(555).kind == "future" and NoPinFor("Deep Token") and NoPinFor("Deep Note") and At(30, 40) == nil)
+
 local shared = At(10, 20)
 env.ok("a numbered pin wins a shared spot and still lists the item", shared and shared.kind == "turnin"
 	and Lines(shared):find("Keeper Charm", 1, true) ~= nil)
@@ -187,6 +190,24 @@ env.ok("an unfinished earlier quest fades and names it", Letter().faded == true
 env.quests[201].preQuestSingle = { 302, 301 } -- any one of them will do
 Read()
 env.ok("one finished earlier quest is enough", Letter().faded == false)
+
+-- a group of earlier quests: all of them are needed
+env.quests[201].preQuestSingle = nil
+local function After(group)
+	env.quests[201].preQuestGroup = group
+	Read()
+	return Letter().faded, env.strip(Lines(Letter())):match("After: [^\n(]*[^\n( ]")
+end
+local faded, after = After({ 301, 302, 103 })
+env.ok("one unfinished quest of a group fades and the first is named", faded == true and after == "After: Dungeon Turn-in")
+faded, after = After({ 301, 600 })
+env.ok("a finished group does not fade", faded == false and after == nil)
+faded, after = After({ -301, -302 })
+env.ok("a negative entry is that quest", faded == true and after == "After: Dungeon Turn-in")
+env.quests[302].exclusiveTo = { 300 }
+env.ok("a finished other branch counts for a group entry", After({ 301, 302 }) == false)
+env.ok("but not for a negative one", After({ -302 }) == true)
+env.quests[302].exclusiveTo, env.quests[201].preQuestGroup = nil, nil
 
 -- a database still being indexed gives no pin, and the pin comes once it is ready
 local index = ns.needIndex

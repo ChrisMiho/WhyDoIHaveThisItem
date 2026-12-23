@@ -260,6 +260,12 @@ function M.Load(repo)
 		DBITEMS[551] = { startQuest = 202 }
 		-- yellow by the chain: 600 is done and 601 follows it (items 510 and 542)
 		QUESTS[601].startedBy = { { 7700 } }
+		-- a blue and a yellow item whose NPC stands only inside a dungeon: no pin
+		QUESTS[204] = { name = "Deep Hand-in", objectives = { nil, nil, { { 554 } } }, specialFlags = 1,
+			finishedBy = { { 7200 } } }
+		QUESTS[205] = { name = "Deep Errand", objectives = { nil, nil, { { 555 } } }, startedBy = { { 7200 } } }
+		ITEMS[554], ITEMS[555] = { "Deep Token", 12 }, { "Deep Note", 12 }
+		bag[#bag + 1], bag[#bag + 2] = 554, 555
 		ITEMS[550], ITEMS[551] = { "Sealed Letter", 12 }, { "Torn Map", 12 }
 		ITEMS[552], ITEMS[553] = { "Hand-in Token", 12 }, { "Keeper Charm", 12 }
 		for _, id in ipairs({ 551, 552, 553 }) do bag[#bag + 1] = id end
@@ -272,9 +278,10 @@ function M.Load(repo)
 			GetAllIds = function() local t = {} for id in pairs(DBITEMS) do t[id] = true end return t end },
 		Npc = { Get = function(id, key) return DBNPCS[id] and DBNPCS[id][key] end },
 		Object = { Get = function(id, key) return DBOBJECTS[id] and DBOBJECTS[id][key] end },
-		-- Questie's zone tables as QuestieDB ships them: Mount Hyjal (area 616) is map 198
+		-- Questie's zone tables as QuestieDB ships them: Mount Hyjal (area 616) is map 198, and the
+		-- dungeon (1583) has a map of its own, so only the dungeon rule keeps a pin off it
 		Support = { Get = function(name)
-			if name == "ZoneDB" then return { private = { areaIdToUiMapId = "return { [616] = 198 }",
+			if name == "ZoneDB" then return { private = { areaIdToUiMapId = "return { [616] = 198, [1583] = 250 }",
 				dungeons = { [1583] = { "Blackrock Spire", nil, 616, { { 616, 30, 40 } } } } } } end
 		end },
 	} end

@@ -142,6 +142,18 @@ local function PinAt(pins, place, kind)
 	end
 end
 
+-- Whether an entry of preQuestGroup is met: that quest finished, or the other branch it closes
+-- with. A negative entry is the quest itself, with no other branch.
+local function GroupEntryDone(QuestieDB, entry)
+	if entry < 0 then return IsCompleted(-entry) end
+	if IsCompleted(entry) then return true end
+	local exclusive = QuestieQuery(QuestieDB, entry, "exclusiveTo")
+	for _, otherID in ipairs(type(exclusive) == "table" and exclusive or {}) do
+		if IsCompleted(otherID) then return true end
+	end
+	return false
+end
+
 -- What a quest still asks for before it can be started, one line each, or nil when the
 -- database names nothing the character lacks
 local function Needs(questID)
@@ -163,6 +175,15 @@ local function Needs(questID)
 			done = done or IsCompleted(earlierID)
 		end
 		if not done then needs[#needs + 1] = "After: " .. QuestLabel(earlier[1]) end
+	end
+
+	-- every one of this group is needed
+	local group = QuestieQuery(QuestieDB, questID, "preQuestGroup")
+	for _, entry in ipairs(type(group) == "table" and group or {}) do
+		if type(entry) == "number" and not GroupEntryDone(QuestieDB, entry) then
+			needs[#needs + 1] = "After: " .. QuestLabel(math.abs(entry))
+			break
+		end
 	end
 
 	if #needs > 0 then return table.concat(needs, "\n") end
