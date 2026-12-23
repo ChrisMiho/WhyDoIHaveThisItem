@@ -282,8 +282,8 @@ end
 ns.db.opts.mapWorld = true
 Draw()
 local lines, total = Lines(), #env.worldPins
-env.ok("a draw logs once: pins, refused, waiting, time", #lines == 1
-	and lines[1]:find(total .. " on the world map, 0 on the minimap, 0 refused, 0 quests waiting, 2.0 ms", 1, true))
+env.ok("a draw logs once: pins, refused, waiting, paths, time", #lines == 1
+	and lines[1]:find(total .. " on the world map, 0 on the minimap, 0 refused, 0 quests waiting, 0 paths, 2.0 ms", 1, true))
 Draw()
 env.ok("an unchanged redraw does not log again", #Lines() == 1)
 ns.db.opts.mapMinimap = true

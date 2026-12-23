@@ -205,6 +205,27 @@ GameTooltip.Hide = function() hidden = true end
 owner = nil
 if paw then paw._scripts.OnLeave(paw) end
 env.ok("leave hides only its own tooltip", not hidden)
+
+-- "In dungeon" before the status of a quest whose next step is inside one; hovering names it
+env.ok("no dungeon chip without a dungeon", not Shows("In dungeon"))
+ns.ChecklistData = function()
+	return { zones = { { key = "Z", name = "Z", quests = 2, needing = 0, inBank = 0, empty = 0, rows = {
+		{ n = 3, questID = 900, title = "Deep", ready = true, dungeon = "Blackrock Spire", items = {} },
+		{ n = 4, questID = 901, title = "Shallow", items = {} } } } }, loose = {} }
+end
+ok = Render()
+local chips, tip = 0, nil
+GameTooltip.SetText = function(_, text) tip = text end
+for _, f in ipairs(env.frames) do
+	local chip = rawget(f, "dungeon")
+	if f._shown and chip and rawget(f, "map") and chip._shown then
+		chips = chips + 1
+		chip._scripts.OnEnter(chip)
+		chip._scripts.OnLeave(chip)
+	end
+end
+env.ok("dungeon chip", ok and chips == 1 and Shows("In dungeon") and Shows("Ready to turn in")
+	and tip == "Next step is inside Blackrock Spire." and Errors() == 0)
 ns.ChecklistData = data
 
 -- the quest row's buttons: quest text opens under the title, the map pin, and pin to screen

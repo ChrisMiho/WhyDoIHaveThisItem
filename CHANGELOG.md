@@ -6,15 +6,24 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **In dungeon**: a quest whose next step is inside an instance says so beside its status, in the checklist and on the Pinned quests panel. Hover to see which dungeon.
 - **Map markers**: numbered markers on your zone map and minimap show where each quest in your log needs you next, and where to take the quest items you hold. Off until you tick them in the settings under Map markers, or type `/why map`.
 - A map marker for a quest with an item in your bank carries the banker icon, and hovering it says which item and how many. The `!` markers for items held show the same icon when every copy is in the bank.
 - **Marker style** for the map markers: Match theme, Light or Dark, in the settings under Map markers, or `/why map style` followed by `theme`, `light` or `dark`.
 - The addon remembers where you pick up and turn in each quest, for all your characters of the same faction. When the quest database has no turn-in spot for a quest that is ready, as with many of Forever's own weekly quests, the map marker goes where you turned it in last time. If you have only picked it up, the marker goes there and warns you to look the quest up. Show on map uses the same memory.
 - A small window after updating tells you about the map markers, with buttons to turn them on or open the settings.
 - The guide (`/why guide`) has a key to the map markers, the same one that small window shows.
+- An NPC that walks (Rexxar in Desolace) has its path drawn as a line on the world map, with a marker in every zone the path crosses.
 - **Hide the game's tracker**: keeps the game's own quest tracker off the screen, for when the Pinned quests panel is your tracker. Tick it in the settings under Pinned quests, or type `/why pinned hidetracker`. Off by default.
 - The Pinned quests panel collapses to its title bar: click the dash beside the ×, and the plus to open it again.
 - The Pinned quests panel groups its quests by zone, with the zone's name above each group and the zone you are in first.
+
+### Changed
+- A click anywhere on the Pinned quests panel's title bar collapses it and opens it again. Dragging the bar still moves it.
+- The Pinned quests panel's title bar can no longer be dragged off the screen: it stops at the edges. Low on the screen the list scrolls instead of running off the bottom.
+
+### Fixed
+- The Pinned quests panel's title bar no longer shifts when the list collapses or grows: the list opens downward from the bar.
 
 ## [2.1.0] - 2026-12-22
 
@@ -23,6 +32,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - **Text only** for the Pinned quests panel: no background at all, just white text, like Questie's tracker. Tick it in the settings under Pinned quests, or type `/why pinned text`.
 
 ### Fixed
+- The map button on a quest that is only known to be in a dungeon (Bijou's Belongings in Blackrock Spire) no longer stops with an error. It now puts the pin on the dungeon's entrance.
 - The Pinned quests panel's text stays readable when you turn its background down: under half, the text turns white.
 - Turning the Pinned quests panel's background down now fades all of it: a faint dark shade stayed behind the list on the Night, Horde and Alliance themes.
 

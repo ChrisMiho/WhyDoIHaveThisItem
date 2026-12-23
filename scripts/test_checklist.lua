@@ -13,6 +13,25 @@ env.ok("data", type(data) == "table")
 data = data or { zones = {}, loose = {} }
 
 local zone = data.zones[1] or {}
+
+-- a quest whose next step is inside a dungeon says which; the others say nothing
+do
+	local step = ns.NextStep
+	ns.NextStep = function(questID) if questID == 100 then return { inside = "Blackrock Spire" } end end
+	local named, others = nil, 0
+	for _, z in ipairs(ns.ChecklistData().zones) do
+		for _, row in ipairs(z.rows) do
+			if row.questID == 100 then named = row.dungeon elseif row.dungeon then others = others + 1 end
+		end
+	end
+	ns.NextStep = step
+	env.ok("next step in a dungeon", named == "Blackrock Spire" and others == 0)
+	local none = 0
+	for _, z in ipairs(data.zones) do
+		for _, row in ipairs(z.rows) do if row.dungeon then none = none + 1 end end
+	end
+	env.ok("no dungeon for outdoor steps", none == 0)
+end
 env.ok("zone first", zone.name == "Mount Hyjal")
 env.ok("zone counts", zone.quests == 2 and zone.needing == 1 and zone.inBank == 1)
 

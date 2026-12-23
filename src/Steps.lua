@@ -113,7 +113,8 @@ end
 local function OnMap(z, spot)
 	local mapID = spot and z.map[spot.areaID]
 	if mapID then
-		return { name = spot.name, areaID = spot.areaID, x = spot.x, y = spot.y, inside = spot.inside, mapID = mapID }
+		return { name = spot.name, areaID = spot.areaID, x = spot.x, y = spot.y, inside = spot.inside, mapID = mapID,
+			walk = spot.walk }
 	end
 end
 
@@ -145,17 +146,53 @@ end
 
 --[[ What the next step needs, and where that stands ]]--
 
--- spots: { name, areaID, x, y } added for every spawn of an NPC or object
-local function AddSpawns(spots, name, spawns)
-	if type(spawns) ~= "table" then return end
-	for areaID, list in pairs(spawns) do
+-- The path an NPC walks, from the database's waypoints (area -> paths -> { x, y } points):
+-- { id, { areaID, points }, ... } with one entry for each stretch, areas in order. Nil for an
+-- NPC that stands still.
+local function Walk(id, waypoints)
+	if type(waypoints) ~= "table" then return end
+	local areas = {}
+	for areaID, paths in pairs(waypoints) do
+		if type(areaID) == "number" and type(paths) == "table" then areas[#areas + 1] = areaID end
+	end
+	table.sort(areas)
+
+	local walk = { id = id }
+	for _, areaID in ipairs(areas) do
+		for _, path in ipairs(waypoints[areaID]) do
+			local points = {}
+			for _, point in ipairs(type(path) == "table" and path or {}) do
+				local x, y = type(point) == "table" and point[1], type(point) == "table" and point[2]
+				if type(x) == "number" and type(y) == "number" and x >= 0 and y >= 0 then
+					points[#points + 1] = { x = x, y = y }
+				end
+			end
+			if #points > 1 then walk[#walk + 1] = { areaID = areaID, points = points } end
+		end
+	end
+	if #walk > 0 then return walk end
+end
+
+-- spots: { name, areaID, x, y, walk } added for every spawn of an NPC or object
+local function AddSpawns(spots, name, spawns, walk)
+	local seen = {} -- the areas with a spawn
+	for areaID, list in pairs(type(spawns) == "table" and spawns or {}) do
 		if type(areaID) == "number" and type(list) == "table" then
 			for _, point in ipairs(list) do
 				local x, y = type(point) == "table" and point[1], type(point) == "table" and point[2]
 				if type(x) == "number" and type(y) == "number" and x >= 0 and y >= 0 then
-					spots[#spots + 1] = { name = name, areaID = areaID, x = x, y = y }
+					spots[#spots + 1] = { name = name, areaID = areaID, x = x, y = y, walk = walk }
+					seen[areaID] = true
 				end
 			end
+		end
+	end
+	-- an area the NPC only walks through: the spot is where its path there starts
+	for _, stretch in ipairs(walk or {}) do
+		if not seen[stretch.areaID] then
+			seen[stretch.areaID] = true
+			local first = stretch.points[1]
+			spots[#spots + 1] = { name = name, areaID = stretch.areaID, x = first.x, y = first.y, walk = walk }
 		end
 	end
 end
@@ -165,8 +202,10 @@ local function AddTarget(QuestieDB, spots, kind, id)
 	if type(id) ~= "number" or not query then return end
 	local okName, name = pcall(query, id, "name")
 	local okSpawns, spawns = pcall(query, id, "spawns")
+	local okWalk, waypoints = false, nil
+	if kind ~= "object" then okWalk, waypoints = pcall(query, id, "waypoints") end
 	if okSpawns then
-		AddSpawns(spots, okName and Text(name) or nil, spawns)
+		AddSpawns(spots, okName and Text(name) or nil, spawns, okWalk and Walk(id, waypoints) or nil)
 	end
 end
 
@@ -386,16 +425,26 @@ local function NextStep(questID)
 	if place then return place end
 
 	local zone = QuestieQuery(QuestieDB, questID, "zoneOrSort")
-	return nil, type(zone) == "number" and zone > 0 and Zones().map[zone] or nil
+	if type(zone) ~= "number" or zone <= 0 then return end
+	-- A dungeon's own map has no art in this client: the step is the dungeon's door
+	if Zones().dungeonOf[zone] then return Choose({ { areaID = zone } }) end
+	return nil, Zones().map[zone]
 end
 
+-- False when the client cannot draw the map: the game's own map code raises a Lua error on one
+-- with no art (the dungeon maps the database knows by number).
 local function OpenMap(mapID)
+	if C_Map and C_Map.GetMapArtLayers then
+		local ok, layers = pcall(C_Map.GetMapArtLayers, mapID)
+		if not ok or type(layers) ~= "table" or #layers == 0 then return false end
+	end
 	if OpenWorldMap then
 		OpenWorldMap(mapID)
 	elseif WorldMapFrame then
 		if not WorldMapFrame:IsShown() and ToggleWorldMap then ToggleWorldMap() end
 		if WorldMapFrame.SetMapID then WorldMapFrame:SetMapID(mapID) end
 	end
+	return true
 end
 
 -- "Rexxar, Desolace · turn in"
@@ -416,8 +465,7 @@ end
 local function ShowOnMap(questID)
 	local place, zoneMap = NextStep(questID)
 	if not place then
-		if zoneMap then
-			OpenMap(zoneMap)
+		if zoneMap and OpenMap(zoneMap) then
 			print(PREFIX .. ZONE_ONLY)
 		else
 			print(PREFIX .. NO_SPOT)
@@ -435,10 +483,10 @@ local function ShowOnMap(questID)
 		end
 		pinned = true
 	end
-	OpenMap(place.mapID)
+	local opened = OpenMap(place.mapID)
 	print(PREFIX .. "Map pin: " .. Describe(place))
 	Log("map pin for quest", questID, place.mapID, place.x, place.y, pinned and "pinned" or "map only",
-		place.from and ("remembered " .. place.from) or "")
+		place.from and ("remembered " .. place.from) or "", opened and "" or "map has no art")
 	return pinned
 end
 

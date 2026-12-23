@@ -204,6 +204,16 @@ local function PinAt(pins, place, kind)
 	end
 end
 
+-- The path the NPC on this spot walks, kept once on the pin: pin.walks, for the drawing
+local function AddWalk(pin, walk)
+	if not walk then return end
+	pin.walks = pin.walks or {}
+	for _, known in ipairs(pin.walks) do
+		if known.id == walk.id then return end
+	end
+	pin.walks[#pin.walks + 1] = walk
+end
+
 -- Whether an entry of preQuestGroup is met: that quest finished, or the other branch it closes
 -- with. A negative entry is the quest itself, with no other branch.
 local function GroupEntryDone(QuestieDB, entry)
@@ -329,6 +339,7 @@ local function AddItemPins(pins, itemID, inBags, inBank)
 		for _, place in ipairs(places) do
 			local pin, new = PinAt(pins, place, kind)
 			if pin then
+				AddWalk(pin, place.walk)
 				local faded = needs ~= nil
 				if new then
 					pin.faded, pin.bank = faded, inBags == 0
@@ -395,6 +406,7 @@ local function MapSpots(withItems)
 		for _, own in ipairs(waiting and {} or QuestPins(slot.id, ready, objectives)) do
 			local pin = PinAt(pins, own, own.kind)
 			if pin then
+				AddWalk(pin, own.walk)
 				if own.kind == "turnin" then
 					pin.kind, pin.ready = "turnin", true
 				end

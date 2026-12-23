@@ -46,6 +46,22 @@ env.complete[100] = nil
 printed = #env.printed
 env.ok("no spot", ns.ShowOnMap(99999) == false and env.strip(env.printed[printed + 1]) == "Why? No map spot known for this quest.")
 
+-- only a zone is known and it is a dungeon: the pin goes to the dungeon's door, as for anyone
+-- inside one (the dungeon's own map has no art in this client, and opening it is a Lua error)
+place = ns.NextStep(303)
+env.ok("dungeon zone means its door", place and place.inside == "Blackrock Spire" and place.mapID == 198 and place.x == 30)
+printed = #env.printed
+env.ok("dungeon zone pinned", ns.ShowOnMap(303) == true and env.openedMaps[#env.openedMaps] == 198)
+line = env.strip(env.printed[printed + 1] or "")
+env.ok("dungeon zone chat line", line == "Why? Map pin: inside Blackrock Spire")
+if line ~= "Why? Map pin: inside Blackrock Spire" then env.realprint("  got " .. line) end
+
+-- a zone whose map the client cannot draw is never opened
+local opened = #env.openedMaps
+printed = #env.printed
+env.ok("undrawn zone map stays shut", ns.ShowOnMap(304) == false and #env.openedMaps == opened
+	and env.strip(env.printed[printed + 1]) == "Why? No map spot known for this quest.")
+
 local errors = 0
 for _, l in ipairs(env.printed) do if l:find("wrong") then errors = errors + 1; env.realprint("  " .. l) end end
 env.ok("no errors", errors == 0)
