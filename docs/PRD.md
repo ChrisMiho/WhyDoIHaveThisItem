@@ -419,6 +419,9 @@ its text turns light (white, with a shadow) whatever the theme. **Text only**
 (a setting, or `/why pinned text`) draws no background or edge at all, with the
 light text, as on Questie's tracker; the slider has nothing to set then.
 
+- **It collapses.** A button beside the close button rolls it up to its title
+  bar, which then says how many quests it holds ("Tracked quests (7)"), and
+  opens it again at the size the player chose. Kept between sessions.
 - **A line per zone** above that zone's quests, named as in the quest log and
   the checklist, the zone you are standing in first. Within a zone the quests
   are in number order. It says which quest is for where; it does not collapse.

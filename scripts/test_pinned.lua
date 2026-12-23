@@ -86,6 +86,16 @@ if grip then
 	env.ok("chosen height kept", db.pinWindow.height == 500 and panel:GetHeight() == 500)
 end
 
+-- collapsed: only the title bar, with the count; the chosen height is back when it opens again
+ns.TogglePinnedCollapsed()
+env.ok("collapses to its title bar", db.pinWindow.collapsed == true and panel:IsShown() and panel:GetHeight() < 40
+	and panel.title._text == "Pinned quests (1)" and panel.collapseSign._text == "+")
+ns.RefreshPinned()
+env.ok("a redraw leaves it collapsed", panel:GetHeight() < 40 and db.pinWindow.height == 500)
+ns.TogglePinnedCollapsed()
+env.ok("opens again at the chosen height", db.pinWindow.collapsed == nil and panel:GetHeight() == 500
+	and panel.title._text == "Pinned quests")
+
 -- a right-click on a line unpins it
 if line then line._scripts.OnClick(line, "RightButton") end
 env.ok("right-click unpins", not ns.IsPinned(100))

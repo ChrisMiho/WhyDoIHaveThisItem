@@ -22,6 +22,9 @@ local RELAYOUT_TIME = 0.15                -- while the corner is dragged, the li
 local HIDDEN = "Pinned quests hidden. Type /why pinned to show them again."
 local OPACITY_LINE = "Pinned quests background: %d%%."
 local LIGHT_BELOW = 50 -- with less of the background drawn than this, in percent, the text turns light
+local COLLAPSE, EXPAND = "\226\128\147", "+" -- the button beside the close button: a dash, a plus
+local COLLAPSE_TIP, EXPAND_TIP = "Collapse", "Expand"
+local COUNTED = "%s (%d)" -- the title while collapsed: how many quests it is hiding
 
 local panel, scroll, child
 local sizing = false -- the player is dragging the corner: a redraw must not change the size under them
@@ -261,6 +264,31 @@ local function SetPinOpacity(percent, quiet)
 	return true
 end
 
+-- Collapsed (db.pinWindow.collapsed): only the title bar shows, with how many quests it hides.
+-- The size the player chose is kept for when it opens again.
+local function Collapsed()
+	return ns.db and ns.db.pinWindow.collapsed == true or false
+end
+
+-- the quests in the log that are pinned
+local function PinnedCount()
+	local count = 0
+	for _, slot in pairs(ns.db.slots) do
+		if IsPinned(slot.id) then count = count + 1 end
+	end
+	return count
+end
+
+-- how short the panel may get: the game holds SetHeight to the resize bounds too
+local function SetMinHeight(f, minHeight)
+	if f.SetResizeBounds then
+		f:SetResizeBounds(MIN_WIDTH, minHeight, MAX_WIDTH, MAX_TALL)
+	elseif f.SetMinResize then -- the classic name
+		f:SetMinResize(MIN_WIDTH, minHeight)
+		f:SetMaxResize(MAX_WIDTH, MAX_TALL)
+	end
+end
+
 local Draw
 local follows = false -- the lines last drawn follow a change of width with no redraw
 local drawnWidth -- the width they were last drawn at
@@ -278,12 +306,7 @@ local function Build()
 	f:SetFrameStrata("MEDIUM")
 	f:SetToplevel(false)
 	if f.SetResizable then f:SetResizable(true) end
-	if f.SetResizeBounds then
-		f:SetResizeBounds(MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_TALL)
-	elseif f.SetMinResize then -- the classic name
-		f:SetMinResize(MIN_WIDTH, MIN_HEIGHT)
-		f:SetMaxResize(MAX_WIDTH, MAX_TALL)
-	end
+	SetMinHeight(f, MIN_HEIGHT)
 
 	local saved = ns.db.pinWindow
 	f:SetWidth(Clamp(saved.width, MIN_WIDTH, MAX_WIDTH, WIDTH))
@@ -299,6 +322,33 @@ local function Build()
 		ns.SetOption("pinned", false)
 		print(PREFIX .. HIDDEN)
 	end))
+
+	-- beside the close button: rolls the panel up to its title bar, and back
+	local toggle = CreateFrame("Button", nil, f.titleBar)
+	toggle:SetSize(Skin.TITLE_HEIGHT - 4, Skin.TITLE_HEIGHT - 4)
+	toggle:SetPoint("RIGHT", f.closeButton, "LEFT", 0, 0)
+	local sign = toggle:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	sign:SetPoint("CENTER", 0, 1)
+	f.title:SetPoint("RIGHT", toggle, "LEFT", -6, 0)
+	local toggleHover = false
+	local function PaintToggle()
+		Themes.Ink(sign, toggleHover and "ACCENT" or "TITLE", toggleHover and 1 or 0.8)
+	end
+	toggle:SetScript("OnClick", Safe("pinned panel", function() ns.TogglePinnedCollapsed() end))
+	toggle:SetScript("OnEnter", Safe("pinned panel", function(self)
+		toggleHover = true
+		PaintToggle()
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText(Collapsed() and EXPAND_TIP or COLLAPSE_TIP, 1, 1, 1, 1, true)
+		GameTooltip:Show()
+	end))
+	toggle:SetScript("OnLeave", Safe("pinned panel", function()
+		toggleHover = false
+		PaintToggle()
+		GameTooltip:Hide()
+	end))
+	Themes.Register(PaintToggle)
+	f.collapseSign = sign -- our own frame
 
 	scroll, child = ScrollArea(f.body, ListWidth())
 	scroll:SetPoint("TOPLEFT", MARGIN, -4)
@@ -322,6 +372,7 @@ local function Build()
 	grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
 	grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
 	grip:SetPoint("BOTTOMRIGHT", -2, 2)
+	f.grip = grip -- our own frame
 	grip:SetScript("OnMouseDown", Safe("pinned panel", function(_, mouseButton)
 		if mouseButton == "LeftButton" and f.StartSizing then
 			sizing = true
@@ -371,7 +422,27 @@ function Draw(reuse)
 	end
 	Build()
 	ApplyLook() -- Text only may have just been switched
-	panel.title:SetText(tracking and TRACKED_TITLE or TITLE)
+	local title = tracking and TRACKED_TITLE or TITLE
+	local collapsed = Collapsed()
+	panel.collapseSign:SetText(collapsed and EXPAND or COLLAPSE)
+	scroll:SetShown(not collapsed)
+	panel.grip:SetShown(not collapsed)
+	if collapsed then
+		local count = PinnedCount()
+		if count == 0 then
+			panel:Hide()
+			return
+		end
+		local inset = (Themes.Current().textures or {}).inset or 1
+		local height = Skin.TITLE_HEIGHT + 2 * inset
+		panel.title:SetText(COUNTED:format(title, count))
+		SetMinHeight(panel, height)
+		panel:SetHeight(height)
+		panel:Show()
+		return
+	end
+	SetMinHeight(panel, MIN_HEIGHT)
+	panel.title:SetText(title)
 	local width = ListWidth()
 	child:SetWidth(width)
 	local height, fits = ns.RenderPinned(child, width, ns.db.pinWindow.open, reuse)
@@ -399,6 +470,12 @@ local function RefreshPinned()
 	Draw(false)
 end
 
+local function TogglePinnedCollapsed()
+	ns.db.pinWindow.collapsed = not Collapsed() or nil
+	Log("pinned panel", Collapsed() and "collapsed" or "opened")
+	Draw(false)
+end
+
 -- Every redraw of the checklist redraws the panel too, also while the checklist is closed;
 -- the two read the bags once between them
 local RefreshChecklist = ns.RefreshList
@@ -417,6 +494,7 @@ ns.TogglePin = TogglePin
 ns.OnQuestGone = OnQuestGone
 ns.FollowChains = FollowChains
 ns.RefreshPinned = RefreshPinned
+ns.TogglePinnedCollapsed = TogglePinnedCollapsed
 ns.SetPinOpacity = SetPinOpacity
 ns.PinOpacity = Opacity
 ns.PinTextOnly = TextOnly

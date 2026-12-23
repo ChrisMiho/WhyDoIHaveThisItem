@@ -97,7 +97,7 @@ reminder. Each line says whether that quest's items are with you: "All on
 you", "2 in bank", "3 to get", or "Ready to turn in". The quests are grouped
 by zone, the zone you are in first. Click a line to see its
 items (with Take buttons while the bank is open), its quest text and its map
-pin. Right-click a line to unpin it. Drag its title bar to move it and its corner to resize it. Escape doesn't
+pin. Right-click a line to unpin it. The dash beside the × rolls the panel up to its title bar. Drag its title bar to move it and its corner to resize it. Escape doesn't
 close it; the × or `/why pinned` hides it and keeps your pins. The Background slider in the settings (or
 `/why pinned 60`) lets the game show through it; under half, the text turns white
 so it stays readable. **Text only** in the settings (or `/why pinned text`) drops the
