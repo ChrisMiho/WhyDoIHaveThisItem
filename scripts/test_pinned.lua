@@ -34,6 +34,28 @@ env.ok("status ready", env.strip(ns.PinnedStatus({ ready = true, items = {} })) 
 env.ok("status all on you", env.strip(ns.PinnedStatus({ items = { { inBags = 2, inBank = 0 } } })) == "All on you")
 env.ok("status no items", env.strip(ns.PinnedStatus({ items = {} })) == "No items")
 
+-- "In dungeon" on the line of a quest whose next step is inside one, named in the line's tooltip
+do
+	local step = ns.NextStep
+	local function Line100()
+		for _, f in ipairs(env.frames) do
+			if f._shown and rawget(f, "status") and rawget(f, "questID") == 100 then return f end
+		end
+	end
+	local plain = Line100()
+	env.ok("pinned line has no dungeon chip", plain and plain.dungeon._shown == false)
+	ns.NextStep = function(questID) if questID == 100 then return { inside = "Blackrock Spire" } end end
+	ns.RefreshPinned()
+	local deep = Line100()
+	GameTooltip._lines = nil
+	if deep then deep._scripts.OnEnter(deep); deep._scripts.OnLeave(deep) end
+	local lines = GameTooltip._lines or {}
+	env.ok("pinned line dungeon chip", deep and deep.dungeon._shown == true
+		and lines[#lines] == "Next step is inside Blackrock Spire.")
+	ns.NextStep = step
+	ns.RefreshPinned()
+end
+
 -- a line opens on a click, and shows its items
 local child = env.frames
 local line
@@ -95,6 +117,54 @@ env.ok("a redraw leaves it collapsed", panel:GetHeight() < 40 and db.pinWindow.h
 ns.TogglePinnedCollapsed()
 env.ok("opens again at the chosen height", db.pinWindow.collapsed == nil and panel:GetHeight() == 500
 	and panel.title._text == "Pinned quests")
+
+-- the title bar: a click anywhere on it rolls the panel up and opens it, a drag does not
+local bar = panel.titleBar
+local function Press(button, toX, toY)
+	local realCursor = GetCursorPosition
+	bar._scripts.OnMouseDown(bar, button)
+	if toX then GetCursorPosition = function() return toX, toY end end
+	bar._scripts.OnMouseUp(bar, button)
+	GetCursorPosition = realCursor
+end
+Press("LeftButton")
+env.ok("a click on the title bar collapses", db.pinWindow.collapsed == true and panel:GetHeight() < 40)
+Press("LeftButton")
+env.ok("and another opens it", db.pinWindow.collapsed == nil and panel:GetHeight() == 500)
+Press("RightButton")
+env.ok("a right click does nothing", db.pinWindow.collapsed == nil)
+Press("LeftButton", 60, 10)
+env.ok("a drag is not a click", db.pinWindow.collapsed == nil)
+
+-- the bar is the anchor: the top left corner is pinned before the height changes, wherever the
+-- game anchored the panel after a drag
+rawset(panel, "GetLeft", function() return 700 end)
+rawset(panel, "GetTop", function() return 900 end)
+panel:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 100)
+ns.TogglePinnedCollapsed()
+local point = panel._point
+env.ok("collapsing keeps the bar where it is", point[1] == "TOPLEFT" and point[2] == UIParent
+	and point[3] == "BOTTOMLEFT" and point[4] == 700 and point[5] == 900)
+env.ok("only the title bar is held on screen, all of its width", panel._clamp[1] == 0 and panel._clamp[2] == 0
+	and panel._clamp[3] == 0 and panel._clamp[4] == panel:GetHeight() - 24)
+ns.TogglePinnedCollapsed()
+env.ok("open: the list may hang under the bar", panel._clamp[4] == 500 - 24)
+
+-- held down for a drag, a redraw leaves the anchor alone: a new one would end the drag
+bar._scripts.OnMouseDown(bar, "LeftButton")
+panel:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+ns.RefreshPinned()
+env.ok("no new anchor mid-drag", panel._point[1] == "CENTER")
+-- dropped near the bottom of the screen: the list is held to the room under the bar, and scrolls
+rawset(panel, "GetTop", function() return 300 end)
+bar._scripts.OnDragStop(bar)
+env.ok("dropped low: no taller than the room to the screen's bottom", panel:GetHeight() == 300
+	and db.pinWindow.height == 500 and panel._point[1] == "TOPLEFT" and panel._point[5] == 300)
+rawset(panel, "GetTop", function() return 900 end)
+ns.RefreshPinned()
+env.ok("with room again it is back at the chosen height", panel:GetHeight() == 500)
+bar._scripts.OnMouseUp(bar, "RightButton")
+rawset(panel, "GetLeft", nil); rawset(panel, "GetTop", nil)
 
 -- a right-click on a line unpins it
 if line then line._scripts.OnClick(line, "RightButton") end

@@ -401,7 +401,9 @@ marks mean the same in every theme.
   quest database. Spawns in your own zone come first. A target inside a
   dungeon opens the map outside it and says which dungeon. One line in chat
   says what the pin is for. With nothing known, the map opens on the quest's
-  zone and chat says no spot is known. This came from a player sent to Upper
+  zone and chat says no spot is known; when that zone is itself a dungeon, the
+  pin goes to the dungeon's door instead, and a map the client cannot draw is
+  never opened (the game's own map code raises an error on one). This came from a player sent to Upper
   Blackrock Spire while the quest in the log ("Ascension...") was to find
   Rexxar in Desolace first.
 - **Pin to screen.** A third button on each quest row pins it to the Pinned
@@ -422,9 +424,16 @@ its text turns light (white, with a shadow) whatever the theme. **Text only**
 (a setting, or `/why pinned text`) draws no background or edge at all, with the
 light text, as on Questie's tracker; the slider has nothing to set then.
 
-- **It collapses.** A button beside the close button rolls it up to its title
-  bar, which then says how many quests it holds ("Tracked quests (7)"), and
-  opens it again at the size the player chose. Kept between sessions.
+- **It collapses.** A click anywhere on its title bar, or on the button beside
+  the close button, rolls it up to the bar, which then says how many quests it
+  holds ("Tracked quests (7)"), and opens it again at the size the player
+  chose. Kept between sessions. A drag of the bar moves the panel and is not a
+  click.
+- **The title bar is its anchor.** The list grows and shrinks downward from
+  the bar, and the bar never moves on a change of height. All of the bar stays
+  on screen and stops at the screen's edges on a drag. Low on the screen the
+  list is no taller than the room under the bar, and scrolls; the size the
+  player chose is kept for when there is room again.
 - **A line per zone** above that zone's quests, named as in the quest log and
   the checklist, the zone you are standing in first. Within a zone the quests
   are in number order. It says which quest is for where; it does not collapse.
@@ -434,6 +443,12 @@ light text, as on Questie's tracker; the slider has nothing to set then.
 - **A click opens the line:** the quest's items as in the checklist (with the
   Take button while the bank is open, and where to get what is missing), and
   the quest text and Show on map buttons.
+- **"In dungeon"** on a small chip before the status, in the checklist's quest
+  row and on the Pinned quests line, when the quest's next step (the one Show
+  on map would pin) is inside an instance. Hovering names the dungeon: "Next
+  step is inside Blackrock Spire." It tells the player, before they travel,
+  that the map pin is only the door. A label, not a mark. No chip means the
+  database does not say so, not that the step is outdoors.
 - **A pin follows its chain.** When a pinned quest is turned in, the next
   quest of its chain is pinned as soon as it is in the log, so one pin covers
   an attunement. A quest that is abandoned loses its pin.
@@ -488,6 +503,12 @@ for markers never sees one.
 - **An item with several quests** gets a marker for each quest that has a spot. A
   yellow item kept because a later quest of its chain is still to do gets its
   marker where that later quest starts.
+- **An NPC that walks** has its path drawn as a line on the world map, in the
+  marker's two colors, for every marker that points at it. The marker stays on
+  the spawn the database names. A zone the path crosses with no spawn in it
+  gets a marker where the path starts there, so the line is never without a
+  number. The minimap shows the marker only. Hovering the marker says the NPC
+  walks. Paths come from the database's `waypoints`; an object has none.
 - **A quest in the log with an item in the bank** has the banker icon on its
   numbered markers, the one the quest log puts under its number, and hovering
   says what and how many, a line per item ("Gromsblood: 6 in bank"). One item

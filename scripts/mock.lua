@@ -26,13 +26,15 @@ function M.Load(repo)
 	local env = { realprint = realprint, failed = 0 }
 	local printed, frames = {}, {}
 	env.printed, env.frames, env.timers = printed, frames, {}
+	env.lines = {}
 	local strings = {} -- the font strings made, for a heading that no frame holds
 	env.strings = strings
 	function print(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end printed[#printed + 1] = table.concat(t, " ") end
 	
 	local FIELDS = { _color = true, _lines = true, _link = true, _text = true, TitleText = true, Text = true, text = true, info = true, isBag = true, questID = true,
 		_shadow = true, _disabledChecked = true, _w = true, _h = true, _alpha = true,
-		_texture = true, _font = true, _lineColors = true, _textColor = true, _point = true }
+		_texture = true, _font = true, _lineColors = true, _textColor = true, _point = true, inside = true,
+		_from = true, _to = true, _thickness = true, _level = true, _clamp = true }
 	local function widget(kind)
 		local o = { _kind = kind, _scripts = {}, _shown = true }
 		return setmetatable(o, { __index = function(t, k)
@@ -65,6 +67,13 @@ function M.Load(repo)
 			if k == "GetChecked" then return function() return true end end
 			if k == "CreateFontString" then return function() local fs = widget(k); strings[#strings + 1] = fs; return fs end end
 			if k == "CreateTexture" or k == "CreateAnimationGroup" then return function() return widget(k) end end
+			-- a line, as the walking paths on the world map draw them
+			if k == "CreateLine" then return function() local line = widget(k); env.lines[#env.lines + 1] = line; return line end end
+			if k == "SetStartPoint" then return function(self, ...) self._from = { ... } end end
+			if k == "SetEndPoint" then return function(self, ...) self._to = { ... } end end
+			if k == "SetThickness" then return function(self, t) self._thickness = t end end
+			if k == "SetFrameLevel" then return function(self, level) self._level = level end end
+			if k == "SetClampRectInsets" then return function(self, ...) self._clamp = { ... } end end
 			if k == "SetColorTexture" or k == "SetTextColor" or k == "SetVertexColor" then return function(self, ...) self._color = { ... } end end
 			if k == "SetPoint" then return function(self, ...) self._point = { ... } end end
 			if k == "SetTexture" then return function(self, t) self._texture = t end end
@@ -210,6 +219,10 @@ function M.Load(repo)
 		[301] = { name = "Done Turn-in", finishedBy = { { 7100 } } }, -- finished, and no quest follows it
 		-- handed in to someone inside a dungeon: the map pin goes to the dungeon's door
 		[302] = { name = "Dungeon Turn-in", finishedBy = { { 7200 } } },
+		-- nothing the database can place: only a zone, which is a dungeon (303) or has a map the
+		-- client cannot draw (304)
+		[303] = { name = "Somewhere In The Spire", zoneOrSort = 1583 },
+		[304] = { name = "Somewhere Undrawn", zoneOrSort = 617 },
 		[600] = { name = "Chain Start", objectives = { nil, nil, { { 542 } } } },
 		[601] = { name = "Chain Second", preQuestSingle = { 600 } },
 		-- for the map pins: in the log only after env.AddMapQuests()
@@ -249,6 +262,12 @@ function M.Load(repo)
 	for i = 0, 59 do wolves[#wolves + 1] = { 5 + (i % 10) * 9, 7 + math.floor(i / 10) * 15 } end
 	DBNPCS[7300] = { name = "Many Wolves", zoneID = 616, spawns = { [616] = wolves } }
 	local DBOBJECTS = { [8001] = { name = "Odd Altar", spawns = { [616] = { { 70, 70 } } } } }
+	-- the Bear Keeper walks: a path where it spawns, with points close together, one through an area
+	-- it has no spawn in, and one inside a dungeon
+	function env.AddWalker()
+		DBNPCS[7100].waypoints = { [616] = { { { 10, 20 }, { 10.1, 20.1 }, { 20, 20 }, { 20.1, 20 }, { 20, 30 } }, { { 1, 1 } } },
+			[617] = { { { 5, 6 }, { 7, 8 } } }, [1583] = { { { 1, 1 }, { 9, 9 } } } }
+	end
 	-- quest items held, for the map pins: call before ADDON_LOADED, so the item index sees their quests
 	function env.AddMapItems()
 		local function npc(id, name, x, y)
@@ -293,7 +312,7 @@ function M.Load(repo)
 		-- Questie's zone tables as QuestieDB ships them: Mount Hyjal (area 616) is map 198, and the
 		-- dungeon (1583) has a map of its own, so only the dungeon rule keeps a pin off it
 		Support = { Get = function(name)
-			if name == "ZoneDB" then return { private = { areaIdToUiMapId = "return { [616] = 198, [1583] = 250 }",
+			if name == "ZoneDB" then return { private = { areaIdToUiMapId = "return { [616] = 198, [617] = 250, [1583] = 250 }",
 				dungeons = { [1583] = { "Blackrock Spire", nil, 616, { { 616, 30, 40 } } } } } } end
 		end },
 	} end
@@ -312,12 +331,23 @@ function M.Load(repo)
 	env.waypoints, env.openedMaps = {}, {}
 	C_Map = { GetAreaInfo = function() return "Mount Hyjal" end,
 		GetMapInfo = function(id) return { name = id == 198 and "Mount Hyjal" or "Somewhere" } end,
+		GetMapArtLayers = function(id) if id ~= 250 then return { {} } end end, -- 250 has no art
 		GetBestMapForUnit = function() return 198 end,
 		CanSetUserWaypointOnMap = function() return true end,
 		SetUserWaypoint = function(point) env.waypoints[#env.waypoints + 1] = point end }
 	UiMapPoint = { CreateFromCoordinates = function(map, x, y) return { map = map, x = x, y = y } end }
 	C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) env.superTracked = on end }
-	function OpenWorldMap(map) env.openedMaps[#env.openedMaps + 1] = map end
+	-- the world map: its canvas is 1000 by 600, and half that size on screen
+	env.canvas, env.shownMap, env.canvasScale = widget("canvas"), 198, 0.5
+	env.canvas:SetSize(1000, 600)
+	WorldMapFrame = widget("worldmap")
+	rawset(WorldMapFrame, "GetCanvas", function() return env.canvas end)
+	rawset(WorldMapFrame, "GetMapID", function() return env.shownMap end)
+	rawset(WorldMapFrame, "GetCanvasScale", function() return env.canvasScale end)
+	function OpenWorldMap(map)
+		if not C_Map.GetMapArtLayers(map) then error("attempt to index local 'layers' (a nil value)") end
+		env.openedMaps[#env.openedMaps + 1] = map
+	end
 	Bagnon = { Item = { Update = function() end } }
 	
 	-- the quest list beside the world map: one title row and one objective row for quest 100

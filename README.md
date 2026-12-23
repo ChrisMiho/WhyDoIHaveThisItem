@@ -94,7 +94,9 @@ move the window; it stays where you put it, per character.
 
 A small panel for the quests you pinned with the star, kept on screen as a
 reminder. Each line says whether that quest's items are with you: "All on
-you", "2 in bank", "3 to get", or "Ready to turn in". The quests are grouped
+you", "2 in bank", "3 to get", or "Ready to turn in". "In dungeon" before
+it means the quest's next step is inside an instance (the checklist shows
+the same; hover to see which). The quests are grouped
 by zone, the zone you are in first. Click a line to see its
 items (with Take buttons while the bank is open), its quest text and its map
 pin. Right-click a line to unpin it. The dash beside the × rolls the panel up to its title bar. Drag its title bar to move it and its corner to resize it. Escape doesn't
@@ -155,6 +157,7 @@ and offers to turn them on. The same key is on the guide page (`/why guide`).
 | banker icon on a `!` | All of that item is in your bank. |
 
 Hover over a marker to see the quest, how far along you are and who to look for.
+Someone who walks, like Rexxar, has the path drawn as a line on the world map.
 Where the quest database doesn't know a spot there is no marker, and that includes
 anything inside a dungeon.
 

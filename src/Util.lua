@@ -102,7 +102,7 @@ local AREA = {
 	["debug report"] = "debug report", ["minimap button"] = "minimap button", ["minimap drag"] = "minimap button",
 	["addon list button"] = "minimap button", ["slash command"] = "chat command",
 	["text button"] = "settings", ["options entry"] = "settings",
-	["map pins"] = "map markers", ["map pin tooltip"] = "map markers",
+	["map pins"] = "map markers", ["map pin tooltip"] = "map markers", ["map paths"] = "map markers",
 	["game tracker"] = "game's tracker", ["news popup"] = "what's-new popup", ["settings scroll"] = "settings",
 }
 

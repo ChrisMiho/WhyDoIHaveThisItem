@@ -2,6 +2,7 @@
 	Map pins: draws the pins of MapSpots.lua on the world map and the minimap,
 	through the HereBeDragons pin library in libs. The art is a few white shapes
 	in media (scripts/make_pins.py), tinted here; the number or mark is text.
+	The path of an NPC that walks is drawn as a line, on the world map only.
 --]]
 
 local _, ns = ...
@@ -9,6 +10,7 @@ if ns.disabled then return end -- unsupported client, see Util.lua
 
 local Log, Safe, Throttle, Themes = ns.Log, ns.Safe, ns.Throttle, ns.Themes
 local GetQuestieDB, MapSpots, PinLabel = ns.GetQuestieDB, ns.MapSpots, ns.PinLabel
+local Secret, PlaceSpot = ns.Secret, ns.PlaceSpot
 local BANK_TEXTURE = ns.BANK_TEXTURE
 
 local REF = "WhyDoIHaveThisItem" -- the library files this addon's pins under this name
@@ -36,6 +38,20 @@ local loggedReason = {}    -- reason -> true: that the pins are not available is
 local worldFrames, miniFrames = {}, {} -- the pin frames made so far, used again on the next drawing
 local worldUsed, miniUsed = 0, 0       -- how many of them are on a map now
 local samples = {}                     -- pins shown outside the maps, repainted with the rest
+
+-- Walking paths
+local PATH_WIDTH, PATH_EDGE = 2, 4 -- the line and the darker line under it, as wide on screen at any zoom
+local PATH_STEP = 0.4              -- a point closer than this to the last one drawn, in map percent, is skipped
+local PATH_ALPHA = 0.85
+local MAX_SEGMENTS = 600           -- on one map
+local PATH_LEVEL = 2010            -- over the map's art and under the pins, whose levels go up from 2000
+local WALKS = "Walks the path on the world map"
+local pathsByMap = {}              -- mapID -> { points, ... }: the paths of the pins on the maps
+local pathCount = 0                -- how many stretches of path that is
+local pathCanvas, pathHolder       -- the world map's canvas, and our frame over it that carries the lines
+local pathLines = {}               -- { edge, core } for each segment made so far, used again
+local pathsDirty = false
+local pathMap, pathWidth, pathHeight, pathScale -- what the lines were last drawn for
 
 
 -- The two pin libraries, or nil when either is missing
@@ -193,6 +209,7 @@ local ShowTip = Safe("map pin tooltip", function(frame)
 		end
 		if entry ~= "" then GameTooltip:AddLine(entry, 1, 1, 1) end
 	end
+	if pin.walks then GameTooltip:AddLine(WALKS, 0.6, 0.6, 0.6) end
 	GameTooltip:Show()
 end)
 
@@ -224,6 +241,120 @@ local function PooledFrame(frames, n, size)
 end
 
 
+--[[ Walking paths ]]--
+
+local function Number(value)
+	if type(value) == "number" and not Secret(value) then return value end
+end
+
+-- How much the map's canvas is enlarged: it grows with the map's size and its zoom
+local function CanvasScale()
+	local scale
+	if WorldMapFrame.GetCanvasScale then scale = Number(WorldMapFrame:GetCanvasScale()) end
+	return scale and scale > 0 and scale or 1
+end
+
+local function PathLine(sublevel)
+	local line = pathHolder:CreateLine(nil, "ARTWORK", nil, sublevel)
+	line:Hide()
+	return line
+end
+
+local function SetLine(line, hex, thickness, x1, y1, x2, y2)
+	local r, g, b = Themes.ToRGB(hex)
+	line:SetColorTexture(r, g, b, PATH_ALPHA)
+	line:SetThickness(thickness)
+	line:SetStartPoint("TOPLEFT", pathHolder, x1, -y1)
+	line:SetEndPoint("TOPLEFT", pathHolder, x2, -y2)
+	line:Show()
+end
+
+-- The lines of the map that is open. This runs on every frame the world map shows, and draws only
+-- after the paths, the map, its size or its zoom changed.
+local UpdatePaths = Safe("map paths", function()
+	local mapID = WorldMapFrame.GetMapID and Number(WorldMapFrame:GetMapID())
+	local width, height = Number(pathCanvas:GetWidth()), Number(pathCanvas:GetHeight())
+	local scale = CanvasScale()
+	if not pathsDirty and mapID == pathMap and width == pathWidth and height == pathHeight and scale == pathScale then
+		return
+	end
+	pathsDirty, pathMap, pathWidth, pathHeight, pathScale = false, mapID, width, height, scale
+
+	-- a light line on a dark one, the pin's two colors
+	local dark = PinStyle() == "dark"
+	local core = Themes.Hex(dark and "PIN_DARK_EDGE" or "PIN_LIGHT_FACE")
+	local edge = Themes.Hex(dark and "PIN_DARK_BODY" or "PIN_LIGHT_EDGE")
+	local used = 0
+	for _, points in ipairs(mapID and width and height and pathsByMap[mapID] or {}) do
+		local from = points[1]
+		for i = 2, #points do
+			local to = points[i]
+			local dx, dy = to.x - from.x, to.y - from.y
+			-- the path's own last point is always reached
+			if (i == #points or dx * dx + dy * dy >= PATH_STEP * PATH_STEP) and used < MAX_SEGMENTS then
+				used = used + 1
+				local lines = pathLines[used]
+				if not lines then
+					lines = { edge = PathLine(0), core = PathLine(1) }
+					pathLines[used] = lines
+				end
+				local x1, y1, x2, y2 = from.x * width / 100, from.y * height / 100, to.x * width / 100, to.y * height / 100
+				SetLine(lines.edge, edge, PATH_EDGE / scale, x1, y1, x2, y2)
+				SetLine(lines.core, core, PATH_WIDTH / scale, x1, y1, x2, y2)
+				from = to
+			end
+		end
+	end
+	for i = used + 1, #pathLines do
+		pathLines[i].edge:Hide()
+		pathLines[i].core:Hide()
+	end
+end)
+
+-- Our own frame over the map's canvas: nothing is written onto the game's frames
+local function PathHolder()
+	if pathHolder then return pathHolder end
+	local canvas = WorldMapFrame and WorldMapFrame.GetCanvas and WorldMapFrame:GetCanvas()
+	if not canvas then return end
+	pathCanvas = canvas
+	pathHolder = CreateFrame("Frame", nil, canvas)
+	pathHolder:SetAllPoints(canvas)
+	pathHolder:SetFrameLevel(PATH_LEVEL)
+	pathHolder:SetScript("OnUpdate", UpdatePaths)
+	return pathHolder
+end
+
+-- Takes the paths off the map
+local function ClearPaths()
+	if next(pathsByMap) then
+		wipe(pathsByMap)
+		pathsDirty = true
+	end
+	pathCount = 0
+end
+
+-- The paths of the pins about to be drawn, each NPC's once, by the map they are on
+local function GatherPaths(pins)
+	local seen = {}
+	for _, pin in ipairs(pins) do
+		for _, walk in ipairs(pin.walks or {}) do
+			if not seen[walk.id] then
+				seen[walk.id] = true
+				for _, stretch in ipairs(walk) do
+					local place = PlaceSpot({ areaID = stretch.areaID, x = 0, y = 0 }) -- nil inside a dungeon
+					if place then
+						pathsByMap[place.mapID] = pathsByMap[place.mapID] or {}
+						table.insert(pathsByMap[place.mapID], stretch.points)
+						pathCount = pathCount + 1
+					end
+				end
+			end
+		end
+	end
+	if pathCount > 0 and PathHolder() then pathsDirty = true end
+end
+
+
 --[[ Drawing ]]--
 
 -- A pin frame painted like the ones on the maps, on no map
@@ -248,9 +379,11 @@ local MAP_KEY = {
 local function Signature(pins, opts)
 	local parts = { tostring(opts.mapWorld), tostring(opts.mapMinimap) }
 	for _, pin in ipairs(pins) do
+		local walks = {}
+		for i, walk in ipairs(pin.walks or {}) do walks[i] = walk.id end
 		parts[#parts + 1] = table.concat({ pin.mapID, pin.x, pin.y, pin.kind, tostring(pin.ready),
 			tostring(pin.bank), tostring(pin.faded), table.concat(pin.numbers, ","),
-			table.concat(pin.lines, "\2") }, "\1")
+			table.concat(walks, ","), table.concat(pin.lines, "\2") }, "\1")
 	end
 	return table.concat(parts, "\3")
 end
@@ -260,6 +393,7 @@ local function Clear(library)
 	library:RemoveAllMinimapIcons(REF)
 	worldUsed, miniUsed, refused = 0, 0, 0
 	drawnFrom = nil
+	ClearPaths()
 end
 
 local function Place(library, pins, opts)
@@ -315,12 +449,13 @@ local function Draw()
 	if signature ~= drawnFrom then
 		Clear(library)
 		Place(library, pins, opts)
+		if opts.mapWorld then GatherPaths(pins) end
 		drawnFrom = signature
 	end
 
 	-- one line in /why dump when the numbers change, not on every drawing
-	local counts = ("%d on the world map, %d on the minimap, %d refused, %d quests waiting")
-		:format(worldUsed, miniUsed, refused, waiting)
+	local counts = ("%d on the world map, %d on the minimap, %d refused, %d quests waiting, %d paths")
+		:format(worldUsed, miniUsed, refused, waiting, pathCount)
 	if counts ~= loggedCounts then
 		loggedCounts = counts
 		Log("map pins: " .. counts .. (started and (", %.1f ms"):format(debugprofilestop() - started) or ""))
@@ -334,6 +469,7 @@ local function RepaintPins()
 	for i = 1, worldUsed do Paint(worldFrames[i]) end
 	for i = 1, miniUsed do Paint(miniFrames[i]) end
 	for _, frame in ipairs(samples) do Paint(frame) end
+	pathsDirty = true
 end
 
 Themes.Register(RepaintPins)

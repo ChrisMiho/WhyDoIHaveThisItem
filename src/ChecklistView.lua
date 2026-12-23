@@ -20,6 +20,8 @@ local LOOSE_LABEL = "Quest items with no active quest"
 local NO_ITEMS = "No items to collect"
 local EMPTY = "No quests yet. Pick some up and their items show up here."
 local READY = "|cff7dff5aReady to turn in|r"
+local DUNGEON = "|cff999999In dungeon|r" -- before a quest's status: its next step is inside an instance
+local DUNGEON_TIP = "Next step is inside %s."
 local BANK = "|cffff5050%d in bank|r"
 local TAKE = "|cffffd200Take %d|r" -- the bank chip while the bank is open: a click moves the item to the bags
 local IN_BAGS = "|cff7dff5a%d in bags|r" -- in its place once the item is out of the bank, while the bank is open
@@ -211,6 +213,14 @@ local function SetChip(chip, text, minWidth)
 	chip:Show()
 end
 
+-- The "In dungeon" chip of a quest row or a pinned line
+local function DungeonChip(row)
+	local chip = Skin.Chip(row)
+	chip:SetChip(DUNGEON)
+	chip:Hide()
+	return chip
+end
+
 -- A zone or mark header. A mark header carries the mark on a chip before its title; a title
 -- too long for the header is cut short and shown whole in a tooltip.
 local function NewHeader(parent, width)
@@ -284,6 +294,17 @@ local function NewQuest(parent)
 	end)
 	row.text:SetPoint("RIGHT", row.map, "LEFT", -2, 0)
 	row.ready:SetPoint("RIGHT", row.text, "LEFT", -6, 0)
+	row.dungeon = DungeonChip(row)
+	row.dungeon:EnableMouse(true) -- for its tooltip: the row itself takes no clicks
+	row.dungeon:SetScript("OnEnter", Safe("checklist", function(self)
+		if not row.inside then return end
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+		GameTooltip:SetText(DUNGEON_TIP:format(row.inside))
+		GameTooltip:Show()
+	end))
+	row.dungeon:SetScript("OnLeave", Safe("checklist", function(self)
+		if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+	end))
 	row.rule = row:CreateTexture(nil, "ARTWORK")
 	row.rule:SetHeight(1)
 	row.rule:SetPoint("TOPLEFT", INDENT, QUEST_GAP + 1)
@@ -430,6 +451,9 @@ local function NewPinLine(parent)
 	row.title:SetWordWrap(false)
 	row.title:SetPoint("LEFT", CHIP_MIN + 10, 0)
 	row.title:SetPoint("RIGHT", row.status, "LEFT", -6, 0)
+	-- no mouse of its own: a click on it opens the line, and the line's tooltip names the dungeon
+	row.dungeon = DungeonChip(row)
+	row.dungeon:SetPoint("RIGHT", row.status, "LEFT", -4, 0)
 	Themes.Register(function()
 		Ink(parent, row.title, "TEXT")
 		Hover(parent, hover)
@@ -447,6 +471,7 @@ local function NewPinLine(parent)
 		hover:Show()
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:SetText(Tracking() and OPEN_TRACKED_TIP or OPEN_TIP)
+		if self.inside then GameTooltip:AddLine(DUNGEON_TIP:format(self.inside), 1, 1, 1) end
 		GameTooltip:Show()
 	end))
 	row:SetScript("OnLeave", Safe("pinned panel", function(self)
@@ -747,13 +772,23 @@ local function PlaceQuest(row, quest)
 	else
 		row.pin:SetTip(pinned and UNPIN_TIP or PIN_TIP)
 	end
+	local last = row.text -- what the title stops at: the leftmost thing shown on the right
 	if quest.ready then
 		row.ready:Show()
-		row.title:SetPoint("RIGHT", row.ready, "LEFT", -8, 0)
+		last = row.ready
 	else
 		row.ready:Hide()
-		row.title:SetPoint("RIGHT", row.text, "LEFT", -8, 0)
 	end
+	row.inside = quest.dungeon and Plain(quest.dungeon) or nil -- our own frame
+	if row.inside then
+		row.dungeon:ClearAllPoints()
+		row.dungeon:SetPoint("RIGHT", last, "LEFT", last == row.ready and -4 or -6, 0)
+		row.dungeon:Show()
+		last = row.dungeon
+	else
+		row.dungeon:Hide()
+	end
+	row.title:SetPoint("RIGHT", last, "LEFT", -8, 0)
 end
 
 -- The quest's own text under its title, when its text button is on: the objective, then the story
@@ -956,6 +991,9 @@ local function RenderPinned(parent, width, open, reuse)
 			SetChip(row.number, Tag(quest.n), CHIP_MIN)
 			row.title:SetText(Plain(quest.title))
 			SetChip(row.status, PinnedStatus(quest))
+			row.inside = quest.dungeon and Plain(quest.dungeon) or nil
+			row.dungeon:SetShown(row.inside ~= nil)
+			row.title:SetPoint("RIGHT", row.inside and row.dungeon or row.status, "LEFT", -6, 0)
 			y = y - QUEST_H
 
 			if open[quest.questID] then

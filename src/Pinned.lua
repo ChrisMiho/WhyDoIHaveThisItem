@@ -24,6 +24,7 @@ local OPACITY_LINE = "Pinned quests background: %d%%."
 local LIGHT_BELOW = 50 -- with less of the background drawn than this, in percent, the text turns light
 local COLLAPSE, EXPAND = "\226\128\147", "+" -- the button beside the close button: a dash, a plus
 local COLLAPSE_TIP, EXPAND_TIP = "Collapse", "Expand"
+local CLICK_SLACK = 4 -- the cursor may move this little, in pixels, and a press on the title bar is still a click
 local COUNTED = "%s (%d)" -- the title while collapsed: how many quests it is hiding
 
 local panel, scroll, child
@@ -348,6 +349,30 @@ local function SetMinHeight(f, minHeight)
 	end
 end
 
+-- The title bar is the panel's anchor: the list grows down from it, and the bar never moves on a
+-- change of height. The game re-anchors a frame it has moved or sized by a point of its own
+-- choosing, so the top left corner is pinned again before every change. Not during a drag, which
+-- a new anchor would end.
+local moving = false -- the title bar is held down
+local function SetPanelHeight(height)
+	if not (moving or sizing) then
+		local left, top = panel:GetLeft(), panel:GetTop()
+		if left and top then
+			panel:ClearAllPoints()
+			panel:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+		end
+	end
+	panel:SetHeight(height)
+	panel.fitClamp()
+end
+
+-- How tall the panel may be where it is: from its top to the bottom of the screen, so the list
+-- scrolls instead of running off it. Nil before the panel has a place.
+local function Room()
+	local top = panel:GetTop()
+	if top then return math.max(MIN_HEIGHT, top - (UIParent:GetBottom() or 0)) end
+end
+
 local Draw
 local follows = false -- the lines last drawn follow a change of width with no redraw
 local drawnWidth -- the width they were last drawn at
@@ -376,7 +401,35 @@ local function Build()
 		f:ClearAllPoints()
 		f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -260, -220)
 	end
-	f.onMoved = SavePosition
+	-- The whole title bar stays on screen, and stops at its edges on a drag; the list under it is
+	-- held to the room there is (Room). Skin.Window refits this before every drag.
+	function f.fitClamp()
+		if not f.SetClampRectInsets then return end
+		f:SetClampRectInsets(0, 0, 0, math.max(0, (f:GetHeight() or 0) - Skin.TITLE_HEIGHT))
+	end
+	f.fitClamp()
+	f.onMoved = function(self)
+		moving = false
+		SavePosition(self)
+		Draw(true) -- the list fits the room at the new place
+	end
+
+	-- A click anywhere on the title bar rolls the panel up, and opens it again; a drag moves it.
+	-- The two are told apart by how far the cursor went while the button was down.
+	local downX, downY
+	f.titleBar:SetScript("OnMouseDown", Safe("pinned panel", function(_, mouseButton)
+		if mouseButton ~= "LeftButton" then return end
+		moving = true
+		downX, downY = GetCursorPosition()
+	end))
+	f.titleBar:SetScript("OnMouseUp", Safe("pinned panel", function(_, mouseButton)
+		if mouseButton ~= "LeftButton" or not downX then return end
+		moving = false
+		local x, y = GetCursorPosition()
+		local still = x and y and math.abs(x - downX) < CLICK_SLACK and math.abs(y - downY) < CLICK_SLACK
+		downX, downY = nil, nil
+		if still then ns.TogglePinnedCollapsed() end
+	end))
 	f.closeButton:SetScript("OnClick", Safe("pinned panel", function()
 		ns.SetOption("pinned", false)
 		print(PREFIX .. HIDDEN)
@@ -496,7 +549,7 @@ function Draw(reuse)
 		local height = Skin.TITLE_HEIGHT + 2 * inset
 		panel.title:SetText(COUNTED:format(title, count))
 		SetMinHeight(panel, height)
-		panel:SetHeight(height)
+		SetPanelHeight(height)
 		panel:Show()
 		return
 	end
@@ -514,12 +567,14 @@ function Draw(reuse)
 	child:SetHeight(height)
 	if not sizing then
 		local chosen = tonumber(ns.db.pinWindow.height)
+		local tall
 		if chosen then
-			panel:SetHeight(Clamp(chosen, MIN_HEIGHT, MAX_TALL, MAX_HEIGHT))
+			tall = Clamp(chosen, MIN_HEIGHT, MAX_TALL, MAX_HEIGHT)
 		else
 			local chrome = Skin.TITLE_HEIGHT + 4 + MARGIN + 2
-			panel:SetHeight(math.min(height + chrome, MAX_HEIGHT))
+			tall = math.min(height + chrome, MAX_HEIGHT)
 		end
+		SetPanelHeight(math.min(tall, Room() or tall))
 	end
 	panel:Show()
 	scroll.update()

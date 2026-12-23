@@ -140,8 +140,11 @@ local function BuildChecklistData()
 		-- every quest gets a row, in number order: one with no items says so under its title
 		table.sort(items, ByName)
 		local ready = QuestIsReady(slot.id)
+		-- the dungeon the quest's next step is inside, when the database says so
+		local step = ns.NextStep and ns.NextStep(slot.id) or nil
 		zone.rows[#zone.rows + 1] = {
 			n = n, questID = slot.id, title = slot.title or ("Quest " .. slot.id), ready = ready, items = items,
+			dungeon = step and step.inside or nil,
 		}
 		if questNeeds and not ready then
 			zone.needing = zone.needing + 1
