@@ -72,7 +72,8 @@ local BAR_W, BAR_H = 54, 4
 local BANK_W = 64      -- the bank chip column, reserved when any row in the section has one
 local HEADER_H, QUEST_H, ITEM_H = 20, 20, 20
 local QUEST_GAP = 4    -- under a quest's last line; a hairline and the same gap again part it from the next quest
-local RULE_ALPHA = 0.55 -- the hairline between quests: the theme's divider color, fainter
+local PIN_ZONE_GAP = 6 -- on the Pinned quests panel, above a zone's line when another zone comes before it
+local RULE_ALPHA = 0.55 --the hairline between quests: the theme's divider color, fainter
 local FADE_TIME = 0.12 -- a section's rows fading in when its header is clicked open
 
 local openText = {} -- questID -> true: its text shows under its title, for this session
@@ -909,19 +910,26 @@ local function PinnedStatus(quest)
 	return PIN_ALL
 end
 
--- Draws the pinned quests that are in the log into parent, in number order; open (questID -> true)
+-- Draws the pinned quests that are in the log into parent, under a line per zone, in number order
+-- within a zone; open (questID -> true)
 -- says which show their items. Returns the height it takes, 0 for none, and whether it follows a
 -- change of width with no redraw, as RenderChecklist does. reuse: draw from the last draw's data.
 local function RenderPinned(parent, width, open, reuse)
 	local data = reuse and lastData[parent] or ns.ChecklistData()
 	lastData[parent] = data
-	local quests = {}
+	-- the checklist's zones, in its order (the player's own first), each with its pinned quests
+	local groups, count = {}, 0
 	for _, zone in ipairs(data.zones) do
+		local quests = {}
 		for _, quest in ipairs(zone.rows) do
 			if ns.IsPinned(quest.questID) then quests[#quests + 1] = quest end
 		end
+		if #quests > 0 then
+			table.sort(quests, function(a, b) return a.n < b.n end)
+			groups[#groups + 1] = { name = zone.name, quests = quests }
+			count = count + #quests
+		end
 	end
-	table.sort(quests, function(a, b) return a.n < b.n end)
 
 	local mine = Pools(parent)
 	local y = 0
@@ -939,39 +947,43 @@ local function RenderPinned(parent, width, open, reuse)
 		return line
 	end
 
-	for _, quest in ipairs(quests) do
-		local row = Put("pinline")
-		row.questID, row.open = quest.questID, open -- our own frame
-		SetChip(row.number, Tag(quest.n), CHIP_MIN)
-		row.title:SetText(Plain(quest.title))
-		SetChip(row.status, PinnedStatus(quest))
-		y = y - QUEST_H
+	for g, group in ipairs(groups) do
+		if g > 1 then y = y - PIN_ZONE_GAP end
+		Line(Plain(group.name), "MUTED", PAD, { rule = true }, 3)
+		for _, quest in ipairs(group.quests) do
+			local row = Put("pinline")
+			row.questID, row.open = quest.questID, open -- our own frame
+			SetChip(row.number, Tag(quest.n), CHIP_MIN)
+			row.title:SetText(Plain(quest.title))
+			SetChip(row.status, PinnedStatus(quest))
+			y = y - QUEST_H
 
-		if open[quest.questID] then
-			local bar = Put("actions")
-			bar.questID = quest.questID
-			bar.SetTracking(Tracking())
-			y = y - 20
-			-- the item rows' own grid is the checklist's: the quest text starts where their icons do
-			QuestTextLines(Line, quest.questID)
-			local column = NeedsColumn(quest.items, true)
-			for _, item in ipairs(quest.items) do
-				PlaceItem(Put("item"), item, nil, column, true)
-				if item.used then follows = false end
-				y = y - ITEM_H
-				if item.missing and item.source then
-					Line(Plain(item.source), "SOURCE", TEXT_X, nil, 2)
+			if open[quest.questID] then
+				local bar = Put("actions")
+				bar.questID = quest.questID
+				bar.SetTracking(Tracking())
+				y = y - 20
+				-- the item rows' own grid is the checklist's: the quest text starts where their icons do
+				QuestTextLines(Line, quest.questID)
+				local column = NeedsColumn(quest.items, true)
+				for _, item in ipairs(quest.items) do
+					PlaceItem(Put("item"), item, nil, column, true)
+					if item.used then follows = false end
+					y = y - ITEM_H
+					if item.missing and item.source then
+						Line(Plain(item.source), "SOURCE", TEXT_X, nil, 2)
+					end
 				end
+				if #quest.items == 0 then
+					Line(NO_ITEMS, "MUTED", INDENT, nil, 2)
+				end
+				y = y - QUEST_GAP
 			end
-			if #quest.items == 0 then
-				Line(NO_ITEMS, "MUTED", INDENT, nil, 2)
-			end
-			y = y - QUEST_GAP
 		end
 	end
 
 	ReleaseRest(mine)
-	return #quests > 0 and (-y + 2) or 0, follows
+	return count > 0 and (-y + 2) or 0, follows
 end
 
 ns.RenderChecklist = RenderChecklist

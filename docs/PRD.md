@@ -419,6 +419,9 @@ its text turns light (white, with a shadow) whatever the theme. **Text only**
 (a setting, or `/why pinned text`) draws no background or edge at all, with the
 light text, as on Questie's tracker; the slider has nothing to set then.
 
+- **A line per zone** above that zone's quests, named as in the quest log and
+  the checklist, the zone you are standing in first. Within a zone the quests
+  are in number order. It says which quest is for where; it does not collapse.
 - **One line per quest:** its number, its title, and one status, the first
   that applies: "Ready to turn in", "3 in bank" (red), "2 to get", "All on
   you" (green), "No items".

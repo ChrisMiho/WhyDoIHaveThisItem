@@ -44,6 +44,26 @@ env.ok("pinned line", line ~= nil)
 if line then line._scripts.OnClick(line) end
 env.ok("line opens", db.pinWindow.open[100] == true)
 
+-- a line with the zone's name, and a rule after it, sits above the zone's quests
+local function ZoneLines()
+	local names = {}
+	for _, f in ipairs(env.frames) do
+		local text, rule = rawget(f, "text"), rawget(f, "rule")
+		-- the checklist names its zones on headers; only the panel does on a line with a rule
+		if f._shown and rawget(f, "owner") and type(text) == "table" and rule and rule._shown
+			and text._text == "Mount Hyjal" then
+			names[#names + 1] = text._text
+		end
+	end
+	return names
+end
+local zoneLines = ZoneLines()
+env.ok("one zone line above its quests", #zoneLines == 1 and zoneLines[1] == "Mount Hyjal")
+ns.TogglePin(101) -- a second quest of the same zone: still one zone line
+zoneLines = ZoneLines()
+env.ok("a zone is named once", #zoneLines == 1 and zoneLines[1] == "Mount Hyjal")
+ns.TogglePin(101)
+
 -- the option off hides it, and keeps the pin
 ns.SetOption("pinned", false)
 env.ok("option hides", not panel:IsShown() and ns.IsPinned(100))

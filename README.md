@@ -94,7 +94,8 @@ move the window; it stays where you put it, per character.
 
 A small panel for the quests you pinned with the star, kept on screen as a
 reminder. Each line says whether that quest's items are with you: "All on
-you", "2 in bank", "3 to get", or "Ready to turn in". Click a line to see its
+you", "2 in bank", "3 to get", or "Ready to turn in". The quests are grouped
+by zone, the zone you are in first. Click a line to see its
 items (with Take buttons while the bank is open), its quest text and its map
 pin. Right-click a line to unpin it. Drag its title bar to move it and its corner to resize it. Escape doesn't
 close it; the × or `/why pinned` hides it and keeps your pins. The Background slider in the settings (or
