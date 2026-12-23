@@ -84,6 +84,7 @@ function M.Load(repo)
 	function GetRealZoneText() return "Mount Hyjal" end
 	function GetBuildInfo() return "1.60.1", "71346", "", 16001 end
 	function GetCursorPosition() return 10, 10 end
+	function UnitLevel() return env.level or 60 end
 	function UnitRace() return "Orc", "Orc", 2 end
 	function UnitClass() return "Warlock", "WARLOCK", 9 end
 	function debugstack() return debug.traceback("", 2) end
@@ -236,6 +237,34 @@ function M.Load(repo)
 	for i = 0, 59 do wolves[#wolves + 1] = { 5 + (i % 10) * 9, 7 + math.floor(i / 10) * 15 } end
 	DBNPCS[7300] = { name = "Many Wolves", zoneID = 616, spawns = { [616] = wolves } }
 	local DBOBJECTS = { [8001] = { name = "Odd Altar", spawns = { [616] = { { 70, 70 } } } } }
+	-- quest items held, for the map pins: call before ADDON_LOADED, so the item index sees their quests
+	function env.AddMapItems()
+		local function npc(id, name, x, y)
+			DBNPCS[id] = { name = name, zoneID = 616, spawns = { [616] = { { x, y } } } }
+		end
+		npc(7400, "Token Taker", 30, 30)
+		npc(7500, "Letter Writer", 25, 35)
+		npc(7600, "Map Reader", 45, 25)
+		npc(7700, "Chain Master", 55, 15)
+		npc(7800, "Map Giver", 65, 45)
+		-- blue: quest 200 is repeatable and uses the Rep Token (502), already in the bags
+		QUESTS[200].finishedBy = { { 7400 } }
+		-- blue, handed in where quest 103 is: the two pins share the spot
+		QUESTS[203] = { name = "Keeper Hand-in", objectives = { nil, nil, { { 553 } } }, specialFlags = 1,
+			finishedBy = { { 7100 } } }
+		-- yellow: not picked up, above the player's level; its item is only ever in the bank
+		QUESTS[201] = { name = "Distant Letter", objectives = { nil, nil, { { 550 } } }, startedBy = { { 7500 } },
+			requiredLevel = 70 }
+		-- yellow: the item itself starts the quest, so the pin goes to the turn-in
+		QUESTS[202] = { name = "Torn Map", startedBy = { { 7800 } }, finishedBy = { { 7600 } } }
+		DBITEMS[551] = { startQuest = 202 }
+		-- yellow by the chain: 600 is done and 601 follows it (items 510 and 542)
+		QUESTS[601].startedBy = { { 7700 } }
+		ITEMS[550], ITEMS[551] = { "Sealed Letter", 12 }, { "Torn Map", 12 }
+		ITEMS[552], ITEMS[553] = { "Hand-in Token", 12 }, { "Keeper Charm", 12 }
+		for _, id in ipairs({ 551, 552, 553 }) do bag[#bag + 1] = id end
+		env.quests = QUESTS
+	end
 	function GetLibQuestieDB() return {
 		Quest = { Get = function(id, key) return QUESTS[id] and QUESTS[id][key] end,
 			GetAllIds = function() local t = {} for id in pairs(QUESTS) do t[id] = true end return t end },
@@ -326,6 +355,8 @@ function M.Load(repo)
 				-- doubted lines: one whose only quest is done, one whose quest is still open
 				table.insert(ns.KnownItems, { name = "Doubted Thing", mark = "unsure", note = "Nobody has checked." })
 				table.insert(ns.KnownItems, { name = "Doubted But Wanted", mark = "unsure", note = "Nobody has checked." })
+				-- kept by the list alone: no quest ID, so no map pin
+				table.insert(ns.KnownItems, { name = "Hand-in Token", mark = "again" })
 				-- lines that name more quests: one still in the log, one finished
 				table.insert(ns.KnownItems, { id = 540, name = "Disguise Amulet", mark = "unsure", quests = { 101 }, note = "Worn to hand in." })
 				table.insert(ns.KnownItems, { id = 541, name = "Spent Disguise", mark = "unsure", quests = { 301 }, note = "Worn to hand in." })

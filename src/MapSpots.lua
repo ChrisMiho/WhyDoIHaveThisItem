@@ -1,15 +1,19 @@
 --[[
 	Where the map pins go, as plain data: a pin for every unfinished objective of
-	a quest in the log, or for its turn-in once it is ready, with nearby spawns
-	thinned and pins on one spot merged. No drawing here.
+	a quest in the log, or for its turn-in once it is ready, and a pin for a quest
+	item held that is for a repeatable hand-in or a quest not picked up yet, with
+	nearby spawns thinned and pins on one spot merged. No drawing here.
 --]]
 
 local _, ns = ...
 if ns.disabled then return end -- unsupported client, see Util.lua
 
 local GetQuestieDB, Secret = ns.GetQuestieDB, ns.Secret
-local ObjectiveSpots, TurnInSpots, PlaceSpot = ns.ObjectiveSpots, ns.TurnInSpots, ns.PlaceSpot
-local QuestIsReady = ns.QuestIsReady
+local ObjectiveSpots, PlaceSpot = ns.ObjectiveSpots, ns.PlaceSpot
+local TurnInSpots, StartSpots = ns.TurnInSpots, ns.StartSpots
+local QuestIsReady, QuestieQuery, QuestLabel = ns.QuestIsReady, ns.QuestieQuery, ns.QuestLabel
+local Classify, IsMarkable, KnownEntry, Lookup = ns.Classify, ns.IsMarkable, ns.KnownEntry, ns.Lookup
+local CountBags, IsCompleted, ItemName = ns.CountBags, ns.IsCompleted, ns.ItemName
 
 local MERGE = 3          -- spots of one target closer than this, in map percent, make one pin
 local SAME_SPOT = 1      -- pins closer than this merge into one
@@ -17,6 +21,7 @@ local PER_OBJECTIVE = 12 -- the most pins one objective adds
 local MAX_PINS = 400
 
 local cache = {} -- questID -> { signature, pins }: a quest's own pins, before merging
+local giverCache = { turnin = {}, start = {} } -- questID -> places, for the item pins
 
 local function Near(a, b, distance)
 	local dx, dy = a.x - b.x, a.y - b.y
@@ -90,6 +95,19 @@ local function QuestPins(questID, turnIn, objectives)
 	return pins
 end
 
+-- Where a quest is handed in ("turnin") or picked up ("start"), thinned
+local function GiverPlaces(questID, which)
+	local places = giverCache[which][questID]
+	if places then return places end
+
+	places = {}
+	Thin(places, (which == "turnin" and TurnInSpots or StartSpots)(questID), which)
+	if GetQuestieDB() and ns.ZonesReady() then
+		giverCache[which][questID] = places
+	end
+	return places
+end
+
 local function Readable(value)
 	if type(value) == "string" and not Secret(value) and value ~= "" then return value end
 end
@@ -112,7 +130,131 @@ local function Words(pin, objectives)
 	return table.concat(words, "\n")
 end
 
-local function MapSpots()
+-- The pin already on this spot, or a new one while there is room for it
+local function PinAt(pins, place, kind)
+	for _, pin in ipairs(pins) do
+		if Near(pin, place, SAME_SPOT) then return pin end
+	end
+	if #pins < MAX_PINS then
+		local pin = { mapID = place.mapID, x = place.x, y = place.y, kind = kind, ready = false, numbers = {}, lines = {} }
+		pins[#pins + 1] = pin
+		return pin, true
+	end
+end
+
+-- What a quest still asks for before it can be started, one line each, or nil when the
+-- database names nothing the character lacks
+local function Needs(questID)
+	local QuestieDB = GetQuestieDB()
+	if not QuestieDB then return end
+	local needs = {}
+
+	local level = QuestieQuery(QuestieDB, questID, "requiredLevel")
+	local mine = UnitLevel and UnitLevel("player")
+	if type(level) == "number" and not Secret(mine) and type(mine) == "number" and level > mine then
+		needs[#needs + 1] = "Needs level " .. level
+	end
+
+	-- any one of these earlier quests will do
+	local earlier = QuestieQuery(QuestieDB, questID, "preQuestSingle")
+	if type(earlier) == "table" and earlier[1] then
+		local done = false
+		for _, earlierID in ipairs(earlier) do
+			done = done or IsCompleted(earlierID)
+		end
+		if not done then needs[#needs + 1] = "After: " .. QuestLabel(earlier[1]) end
+	end
+
+	if #needs > 0 then return table.concat(needs, "\n") end
+end
+
+-- The quests a held item's pins are for, and the pins' kind: "again" for a repeatable hand-in,
+-- "future" for a quest not picked up. Nil for any other item, or with no quest ID to go by.
+local function ItemQuests(itemID)
+	local class = Classify(itemID) -- "wait" while the database is indexing: no pin this time
+	if class.kind ~= "again" and class.kind ~= "future" then return end
+
+	local quests = class.quests
+	if not quests and class.kind == "again" then -- a line of the hand-picked list may name them
+		local known = KnownEntry(itemID)
+		quests = known and known.quests
+	end
+	return quests, class.kind, class.starts
+end
+
+-- "2 in bags, 3 in bank", leaving out the place with none
+local function Counts(inBags, inBank)
+	local parts = {}
+	if inBags > 0 then parts[#parts + 1] = inBags .. " in bags" end
+	if inBank > 0 then parts[#parts + 1] = inBank .. " in bank" end
+	return table.concat(parts, ", ")
+end
+
+-- Adds one held item's pins to the log's. A numbered pin keeps its look and gains the item's
+-- lines. An item pin is faded, or has the bank flag, only when that goes for all it lists, and
+-- shows a quest that can be started before one that cannot, then yellow before blue.
+local function AddItemPins(pins, itemID, inBags, inBank)
+	local quests, kind, starts = ItemQuests(itemID)
+	local heading
+	local lineOf = {} -- pin -> where this item's entry is in its lines
+
+	for _, questID in ipairs(quests or {}) do
+		-- an item that starts its quest is taken to where that quest is handed in
+		local which = (kind == "again" or questID == starts) and "turnin" or "start"
+		local places = GiverPlaces(questID, which)
+		local needs, words
+		if #places > 0 then
+			needs = kind == "future" and Needs(questID) or nil
+			words = QuestLabel(questID) .. (needs and ("\n" .. needs) or "")
+			heading = heading or (Readable(ItemName(itemID)) or ("Item " .. itemID)) .. "\n" .. Counts(inBags, inBank)
+		end
+
+		for _, place in ipairs(places) do
+			local pin, new = PinAt(pins, place, kind)
+			if pin then
+				local faded = needs ~= nil
+				if new then
+					pin.faded, pin.bank = faded, inBags == 0
+				elseif #pin.numbers == 0 then
+					if (pin.faded and not faded) or (pin.faded == faded and kind == "future") then
+						pin.kind, pin.faded = kind, faded
+					end
+					pin.bank = pin.bank and inBags == 0
+				end
+
+				local at = lineOf[pin]
+				if not at then
+					at = #pin.lines + 1
+					lineOf[pin], pin.lines[at] = at, heading .. "\n" .. words
+				elseif not pin.lines[at]:find(words, 1, true) then
+					pin.lines[at] = pin.lines[at] .. "\n" .. words
+				end
+			end
+		end
+	end
+end
+
+-- Every markable item held, in bags or bank, that no quest in the log claims, in ID order
+local function AddHeldItems(pins)
+	local bags, bank = CountBags(), ns.db.bank
+	local items = {}
+	for itemID in pairs(bags) do
+		items[#items + 1] = itemID
+	end
+	for itemID in pairs(bank) do
+		if not bags[itemID] then items[#items + 1] = itemID end
+	end
+	table.sort(items)
+
+	for _, itemID in ipairs(items) do
+		if IsMarkable(itemID) and not Lookup(itemID) then
+			AddItemPins(pins, itemID, bags[itemID] or 0, bank[itemID] or 0)
+		end
+	end
+end
+
+-- All the pins. withItems is the "For items you hold" setting: false leaves the log's pins alone.
+local function MapSpots(withItems)
 	local numbers = {}
 	for n in pairs(ns.db.slots) do
 		numbers[#numbers + 1] = n
@@ -132,17 +274,7 @@ local function MapSpots()
 		local header = "#" .. n .. " " .. (Readable(slot.title) or ("Quest " .. slot.id))
 
 		for _, own in ipairs(waiting and {} or QuestPins(slot.id, ready, objectives)) do
-			local pin
-			for _, other in ipairs(pins) do
-				if Near(other, own, SAME_SPOT) then
-					pin = other
-					break
-				end
-			end
-			if not pin and #pins < MAX_PINS then
-				pin = { mapID = own.mapID, x = own.x, y = own.y, kind = own.kind, ready = false, numbers = {}, lines = {} }
-				pins[#pins + 1] = pin
-			end
+			local pin = PinAt(pins, own, own.kind)
 			if pin then
 				if own.kind == "turnin" then
 					pin.kind, pin.ready = "turnin", true
@@ -159,6 +291,8 @@ local function MapSpots()
 			end
 		end
 	end
+	-- after the log's pins, so a numbered pin wins a shared spot
+	if withItems ~= false then AddHeldItems(pins) end
 	return pins
 end
 

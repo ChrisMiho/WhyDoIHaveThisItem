@@ -77,6 +77,7 @@ read_globals = {
 	"UIParent",
 	"UISpecialFrames",
 	"UnitClass",
+	"UnitLevel",
 	"UnitRace",
 	"WOW_PROJECT_ID",
 	"date",

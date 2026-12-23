@@ -1,7 +1,8 @@
--- MapSpots.lua: the pins for the quests in the log, thinned and merged
+-- MapSpots.lua: the pins for the quests in the log and the quest items held, thinned and merged
 local M = dofile((arg[1] or ".") .. "/scripts/mock.lua")
 local ns, env = M.Load(arg[1] or ".")
 env.AddMapQuests()
+env.AddMapItems()
 local fire = env.fire
 fire("ADDON_LOADED", "WhyDoIHaveThisItem"); fire("PLAYER_LOGIN"); fire("PLAYER_ENTERING_WORLD"); fire("QUEST_LOG_UPDATE")
 env.runTimers()
@@ -109,5 +110,93 @@ env.ok("a ready quest has its turn-in pin even so", Find("turnin", N[103]) ~= ni
 ns.settled = true
 Read()
 env.ok("no objectives means a turn-in pin", Find("turnin", N[104]) ~= nil)
+
+-- the quest items held: blue at the turn-in, yellow where the quest starts
+ns.db.bank = { [550] = 3 }
+Read()
+
+-- the pin of one kind on the spot of a mock NPC
+local NPCS = { ["Token Taker"] = { 30, 30 }, ["Letter Writer"] = { 25, 35 }, ["Map Reader"] = { 45, 25 },
+	["Chain Master"] = { 55, 15 }, ["Map Giver"] = { 65, 45 } }
+local function Named(kind, name)
+	local p = At(NPCS[name][1], NPCS[name][2])
+	return p and p.kind == kind and p or nil
+end
+local function ItemPins()
+	local found = {}
+	for _, p in ipairs(pins) do
+		if p.kind == "again" or p.kind == "future" then found[#found + 1] = p end
+	end
+	return found
+end
+local function NoPinFor(item)
+	for _, p in ipairs(pins) do
+		-- an item's name has its own line, unlike in an objective's "Bear Paw: 0/5"
+		if Lines(p):find(item .. "\n", 1, true) then return false end
+	end
+	return true
+end
+local function Letter() return Named("future", "Letter Writer") end
+
+local token = Named("again", "Token Taker")
+env.ok("a blue item is pinned where its quest is handed in", token ~= nil and token.bank == false
+	and token.faded == false and #token.numbers == 0 and ns.PinLabel(token) == "!")
+env.ok("item tooltip lines: item, count, quest", token ~= nil and #token.lines == 1
+	and env.strip(token.lines[1]) == "Rep Token\n2 in bags\nRep Turn-in")
+env.ok("a yellow item is pinned where its quest starts", Letter() ~= nil)
+env.ok("in the bank only: the bank flag", Letter() and Letter().bank == true)
+env.ok("a quest above the player's level is faded and says so",
+	Letter() and Letter().faded == true and Lines(Letter()):find("\nNeeds level 70", 1, true) ~= nil)
+env.ok("an item that starts its quest is pinned at the turn-in",
+	Named("future", "Map Reader") ~= nil and Named("future", "Map Reader").faded == false)
+env.ok("and not where that quest starts", At(65, 45) == nil)
+local chain = Named("future", "Chain Master")
+env.ok("a chain leftover is pinned where the later quest starts; two items share the pin",
+	chain ~= nil and #chain.lines == 2 and Lines(chain):find("Chain Badge", 1, true) ~= nil
+	and Lines(chain):find("Chain Leftover", 1, true) ~= nil)
+env.ok("no quest ID, no pin", ns.Classify(552).kind == "again" and NoPinFor("Hand-in Token"))
+ns.KnownEntry(552).quests = { 203 } -- the same line, now naming its quest
+Read()
+env.ok("a hand-picked line's quests give its pin", Lines(At(10, 20)):find("Hand-in Token\n", 1, true) ~= nil)
+ns.KnownEntry(552).quests = nil
+Read()
+env.ok("an item of a quest in the log adds no item pin", NoPinFor("Bear Paw") and NoPinFor("Wolf Fang"))
+
+local shared = At(10, 20)
+env.ok("a numbered pin wins a shared spot and still lists the item", shared and shared.kind == "turnin"
+	and Lines(shared):find("Keeper Charm", 1, true) ~= nil)
+
+pins = ns.MapSpots(false)
+env.ok("the setting off: only the log's pins", #ItemPins() == 0 and #pins > 0 and NoPinFor("Keeper Charm"))
+pins = ns.MapSpots(true)
+env.ok("the setting on: item pins", #ItemPins() > 0)
+
+ns.db.bank = { [550] = 3, [502] = 3 }
+Read()
+env.ok("copies in both places: both counted, no bank flag", Named("again", "Token Taker").bank == false
+	and Lines(Named("again", "Token Taker")):find("2 in bags, 3 in bank", 1, true) ~= nil)
+
+-- what a yellow pin is faded for follows the character
+env.level = 70
+Read()
+env.ok("the level reached: no longer faded", Letter().faded == false and not Lines(Letter()):find("Needs", 1, true))
+env.quests[201].preQuestSingle = { 302 }
+Read()
+env.ok("an unfinished earlier quest fades and names it", Letter().faded == true
+	and env.strip(Lines(Letter())):find("After: Dungeon Turn-in", 1, true) ~= nil)
+env.quests[201].preQuestSingle = { 302, 301 } -- any one of them will do
+Read()
+env.ok("one finished earlier quest is enough", Letter().faded == false)
+
+-- a database still being indexed gives no pin, and the pin comes once it is ready
+local index = ns.needIndex
+ns.needIndex, ns.indexBuilding = nil, true
+wipe(ns.classCache); wipe(ns.lookupCache)
+Read()
+env.ok("no item pins while the item index builds", #ItemPins() == 0)
+ns.needIndex, ns.indexBuilding = index, false
+wipe(ns.lookupCache)
+Read()
+env.ok("the item pins come once it is built", Letter() ~= nil and Named("again", "Token Taker") ~= nil)
 
 env.Finish()
