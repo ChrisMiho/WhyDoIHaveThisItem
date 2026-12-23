@@ -398,7 +398,8 @@ marks mean the same in every theme.
   quest's *next* step and opens the map there: the turn-in NPC once the quest
   is ready (or when it has no objectives), else what the first unfinished
   objective needs (the creature, the object, or what drops the item), from the
-  quest database. Spawns in your own zone come first. A target inside a
+  quest database. Where the database knows no spot, a remembered one is used
+  (see "Remembered spots"). Spawns in your own zone come first. A target inside a
   dungeon opens the map outside it and says which dungeon. One line in chat
   says what the pin is for. With nothing known, the map opens on the quest's
   zone and chat says no spot is known. This came from a player sent to Upper
@@ -470,7 +471,7 @@ for markers never sees one.
 | Marker | When | Where | Shows |
 |---|---|---|---|
 | Objective | A quest in the log has an unfinished objective the database can place | The creature, the object, or what drops or holds the item | The quest's number |
-| Turn-in | The game says the quest is ready, or lists no objectives for it | The quest's turn-in NPC or object | The quest's number, with a gold `?` badge |
+| Turn-in | The game says the quest is ready, or lists no objectives for it | The quest's turn-in NPC or object; where the database knows none, a spot the addon remembers (see "Remembered spots") | The quest's number, with a gold `?` badge |
 | Repeatable hand-in | An item in bags or bank is blue `!` and a quest is known for it | That quest's turn-in NPC or object | A blue `!` |
 | Quest for an item held | An item in bags or bank is yellow `!` and a quest is known for it | Where that quest starts; when the item itself starts the quest, where the quest is turned in | A yellow `!` |
 
@@ -512,9 +513,9 @@ for markers never sees one.
   marker wins over an item marker on the same spot, and the tooltip still lists the
   item. An item marker is faded, or has the banker icon, only when that goes for
   everything it lists; a numbered marker has the icon by its quests alone.
-- **Where the database knows no spot there is no marker.** That includes every
-  target inside a dungeon (no marker on the entrance either), and a map the map
-  library has no position for.
+- **Where neither the database nor the addon's memory knows a spot there is no
+  marker.** That includes every target inside a dungeon (no marker on the
+  entrance either), and a map the map library has no position for.
 - **Markers follow the log and the bags.** An objective is finished and its markers
   go; a quest becomes ready and its turn-in marker appears; an item is handed in
   and its marker goes.
@@ -525,6 +526,61 @@ for markers never sees one.
   is near. Not the continent or world maps, and no markers stuck to the minimap's
   edge.
 - **A click on a marker does nothing.** The owner asked for markers, not buttons.
+
+#### Remembered spots
+
+The database is thin for Forever's own quests (IDs above 90000), and at level
+60 those are most of what a player does: a weekly quest it does not know had
+no marker at all. So the addon remembers where the player has been.
+
+- **What is remembered:** when a quest is accepted and when it is turned in,
+  the player's map and position at that moment, and the name of the NPC or
+  object being talked to. It is the player's position, a few steps from the
+  NPC, not the NPC's exact place.
+- **Only with someone to talk to.** With no NPC or object named by the game (a
+  quest shared by another player, a quest started from an item), nothing is
+  remembered: the player's position would mean nothing. Nothing is remembered
+  either where the game gives no position (inside a dungeon) or keeps it
+  secret.
+- **Shared by the account's characters.** The spots are facts about the world,
+  so they are kept in one account-wide save, not per character. Each spot is
+  kept with the faction of the character that saw it and is used only by
+  characters of that faction. The 500 quests seen most recently are kept.
+- **The database always wins.** Memory is used only for a turn-in marker, only
+  for a quest the game says is ready (or that lists no objectives), and only
+  when the database gives that quest no turn-in spot. A quest that is not
+  ready gets no marker from memory.
+- **A remembered turn-in** gets the turn-in marker where the player handed the
+  quest in before: for a weekly or repeatable quest that is exactly where to
+  go. The tooltip says "Where you turned this in last time".
+- **An NPC may walk**, so the last three spots are kept for each step of a
+  quest, not one. A new spot within three map percent of a known one replaces
+  it. Each remembered turn-in spot gets a marker; the earlier ones say "Where
+  you turned this in before". A remembered spot is only where the player met
+  the NPC, and the words say so.
+- **Keeping the memory honest.** Once the database knows a step of a quest in
+  the log, it is the one source for that step, and the memory cleans itself
+  up:
+  - The database has one spot and a remembered spot is on the same map within
+    five map percent of it: they agree, the remembered spot is dropped.
+  - The database has several spots (a patrol path or several spawns): the
+    remembered spots are dropped however far they are, measured to the nearest
+    of the database's spots. One point where the player met a walker is the
+    weaker data. `/why dump` has a line with the distance.
+  - The database has one spot and a remembered spot is on another map or
+    farther away: they disagree. The database's spot is drawn, the remembered
+    one is kept (the database is sometimes wrong for Forever's own quests),
+    and `/why dump` has a line, once a session, so it can be reported.
+  A quest that is not in the log is not checked; the 500-quest limit covers
+  those.
+- **With only the pick-up spot remembered** (the first time through a quest),
+  the marker is put there, and the tooltip says "Picked up here", then a
+  warning: "Turn-in spot unknown. Look this quest up." The data is incomplete
+  and the player must be told so; many quests go back to their giver, not all.
+- **Same look as any turn-in marker.** The tooltip alone says where the spot
+  comes from (owner's choice: no new mark to learn).
+- **Show on map** uses the same memory when the database has no next step, and
+  its line in chat says the same words.
 
 #### The look
 
@@ -631,7 +687,7 @@ between the two is a possible later addition.
 | HereBeDragons | bundled in `libs` | Puts a map marker at its place on the world map and the minimap |
 | Questie | optional | Seasonal events, its do-not-show list of quests, and a tracker to put the numbers on |
 | Bagnon | optional | Numbers on Bagnon's buttons, and the bank contents it remembers between sessions |
-| The addon's own memory | always | Bank contents from your last visit, items a quest handed you, leftovers of quests that left the log |
+| The addon's own memory | always | Bank contents from your last visit, items a quest handed you, leftovers of quests that left the log; and, shared by the account's characters, where each quest was picked up and turned in |
 
 QuestieDB is required and never bundled. It is listed as a required dependency
 on CurseForge, which installs and updates it alongside this addon, so players
@@ -659,8 +715,13 @@ other quest item shows the gray `?`. Questie itself is not needed.
 - **Without Bagnon**, the bank is unknown until it has been opened once.
 - **Item names** in objective text are only matched in the client's own
   language, and the hand-picked list's names are English.
-- **Map markers are missing inside dungeons**, and for many of Forever's own
-  quests, which the database often cannot place.
+- **Map markers are missing inside dungeons**, and for the objectives of many
+  of Forever's own quests, which the database often cannot place. Their
+  turn-in gets a marker only once the player has picked the quest up or turned
+  it in with this version or a later one.
+- **A remembered spot is only as good as the visit.** A quest turned in to a
+  different NPC next time, or picked up from an item whose giver the game
+  still names, is marked at the old spot.
 - **Dungeon entrances get no marker** for a target inside.
 - **No markers for quests the player could pick up** and holds no item for;
   that is out of scope.

@@ -9,6 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - **Map markers**: numbered markers on your zone map and minimap show where each quest in your log needs you next, and where to take the quest items you hold. Off until you tick them in the settings under Map markers, or type `/why map`.
 - A map marker for a quest with an item in your bank carries the banker icon, and hovering it says which item and how many. The `!` markers for items held show the same icon when every copy is in the bank.
 - **Marker style** for the map markers: Match theme, Light or Dark, in the settings under Map markers, or `/why map style` followed by `theme`, `light` or `dark`.
+- The addon remembers where you pick up and turn in each quest, for all your characters of the same faction. When the quest database has no turn-in spot for a quest that is ready, as with many of Forever's own weekly quests, the map marker goes where you turned it in last time. If you have only picked it up, the marker goes there and warns you to look the quest up. Show on map uses the same memory.
 - A small window after updating tells you about the map markers, with buttons to turn them on or open the settings.
 - The guide (`/why guide`) has a key to the map markers, the same one that small window shows.
 - **Hide the game's tracker**: keeps the game's own quest tracker off the screen, for when the Pinned quests panel is your tracker. Tick it in the settings under Pinned quests, or type `/why pinned hidetracker`. Off by default.

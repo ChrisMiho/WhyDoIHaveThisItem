@@ -15,11 +15,16 @@ local QuestIsReady, QuestieQuery, QuestLabel = ns.QuestIsReady, ns.QuestieQuery,
 local Classify, IsMarkable, KnownEntry, Lookup = ns.Classify, ns.IsMarkable, ns.KnownEntry, ns.Lookup
 local CountBags, IsCompleted, ItemName = ns.CountBags, ns.IsCompleted, ns.ItemName
 local BankSpots = ns.BankSpots
+local PLACE_WORDS, RememberedTurnIn = ns.PLACE_WORDS, ns.RememberedTurnIn
+local ForgetPlace, Log, PlaceSpots = ns.ForgetPlace, ns.Log, ns.PlaceSpots
+
+local WARNING = "|cffff9933" -- orange: the data is incomplete
 
 local MERGE = 3          -- spots of one target closer than this, in map percent, make one pin
 local SAME_SPOT = 1      -- pins closer than this merge into one
 local PER_OBJECTIVE = 12 -- the most pins one objective adds
 local MAX_PINS = 400
+local AGREE = 5          -- a remembered spot this close to the database's one spot is the same place
 
 local cache = {} -- questID -> { signature, pins }: a quest's own pins, before merging
 local giverCache = { turnin = {}, start = {} } -- questID -> places, for the item pins
@@ -64,9 +69,10 @@ local function GameObjectives(questID)
 	end
 end
 
--- What a quest's pins rest on: whether it is turned in next, and which objectives are finished
+-- What a quest's pins rest on: whether it is turned in next (and the spots remembered then, which
+-- may stand in for the database's), and which objectives are finished
 local function Signature(turnIn, objectives)
-	if turnIn then return "turnin" end
+	if turnIn then return "turnin" .. ns.placesVersion end
 	local parts = {}
 	for i, objective in ipairs(objectives or {}) do
 		local kind, finished
@@ -74,26 +80,6 @@ local function Signature(turnIn, objectives)
 		parts[i] = (Secret(kind) and "?" or tostring(kind)) .. (not Secret(finished) and finished == true and "+" or "-")
 	end
 	return table.concat(parts, ",")
-end
-
-local function QuestPins(questID, turnIn, objectives)
-	local signature = Signature(turnIn, objectives)
-	local known = cache[questID]
-	if known and known.signature == signature then return known.pins end
-
-	local pins = {}
-	if turnIn then
-		Thin(pins, TurnInSpots(questID), "turnin")
-	else
-		for _, entry in ipairs(ObjectiveSpots(questID)) do
-			Thin(pins, entry.spots, "objective", entry.index, entry.text)
-		end
-	end
-	-- an empty answer is only worth keeping once the database and its zone tables are there
-	if GetQuestieDB() and ns.ZonesReady() then
-		cache[questID] = { signature = signature, pins = pins }
-	end
-	return pins
 end
 
 -- Where a quest is handed in ("turnin") or picked up ("start"), thinned
@@ -109,15 +95,90 @@ local function GiverPlaces(questID, which)
 	return places
 end
 
+local disagreed = {} -- "questID which" -> true: said in the log once a session
+
+-- Keeps the memory honest once the database knows a step of a quest ("start" or "turnin"; places
+-- is where the database puts it, thinned). The database is the one source then: a remembered spot
+-- is dropped when it agrees with the database's one spot, and whenever the database has several
+-- (a path or several spawns: one point where the player met a walker is the weaker data). Against
+-- a single spot of the database that is far off or on another map, the remembered one is kept,
+-- since the database is sometimes wrong for Forever's own quests, and the log says so.
+local function TidyPlaces(questID, which, places)
+	if #places == 0 then return end
+	for _, spot in ipairs(PlaceSpots(questID, which)) do
+		local nearest
+		for _, place in ipairs(places) do
+			if place.mapID == spot.mapID then
+				local dx, dy = place.x - spot.x, place.y - spot.y
+				local distance = math.sqrt(dx * dx + dy * dy)
+				if not nearest or distance < nearest then nearest = distance end
+			end
+		end
+		local far = nearest and ("%.1f map percent from the nearest"):format(nearest) or "on another map"
+		if #places > 1 then
+			ForgetPlace(questID, which, spot)
+			Log("place dropped: quest", questID, which, "- the database has", #places, "spots, ours was", far)
+		elseif nearest and nearest < AGREE then
+			ForgetPlace(questID, which, spot)
+			Log("place dropped: quest", questID, which, "- the database knows the same spot now")
+		elseif not disagreed[questID .. which] then
+			disagreed[questID .. which] = true
+			Log("place disagrees with the database: quest", questID, which, "- ours is", far,
+				"- map", spot.mapID, spot.x, spot.y, "- kept, the database's is drawn")
+		end
+	end
+end
+
+local function QuestPins(questID, turnIn, objectives)
+	local signature = Signature(turnIn, objectives)
+	local known = cache[questID]
+	if known and known.signature == signature then return known.pins end
+
+	local pins = {}
+	if turnIn then
+		Thin(pins, TurnInSpots(questID), "turnin")
+		-- the database knows no spot (only once it is there to ask): where the player turned the
+		-- quest in before, else where they picked it up
+		if #pins == 0 and GetQuestieDB() and ns.ZonesReady() then
+			for _, place in ipairs(RememberedTurnIn(questID)) do
+				place.kind = "turnin"
+				pins[#pins + 1] = place
+			end
+		end
+	else
+		for _, entry in ipairs(ObjectiveSpots(questID)) do
+			Thin(pins, entry.spots, "objective", entry.index, entry.text)
+		end
+	end
+	-- an empty answer is only worth keeping once the database and its zone tables are there
+	if GetQuestieDB() and ns.ZonesReady() then
+		cache[questID] = { signature = signature, pins = pins }
+		TidyPlaces(questID, "turnin", GiverPlaces(questID, "turnin"))
+		TidyPlaces(questID, "start", GiverPlaces(questID, "start"))
+	end
+	return pins
+end
+
 local function Readable(value)
 	if type(value) == "string" and not Secret(value) and value ~= "" then return value end
 end
 
 -- The tooltip's words for one of a quest's pins: the objective as the game has it now (it
--- carries the progress) or "Turn in", then the target's name
+-- carries the progress) or "Turn in", then the target's name. A remembered spot says where it
+-- comes from, and a pick-up spot warns that the turn-in itself is not known.
 local function Words(pin, objectives)
 	local words = {}
-	if pin.kind == "turnin" then
+	if pin.from == "start" then
+		words[1] = PLACE_WORDS.start
+		words[#words + 1] = pin.name
+		words[#words + 1] = WARNING .. PLACE_WORDS.warning .. "|r"
+		return table.concat(words, "\n")
+	elseif pin.from == "turnin" then
+		words[1] = "Turn in"
+		words[#words + 1] = pin.name
+		words[#words + 1] = pin.older and PLACE_WORDS.before or PLACE_WORDS.turnin
+		return table.concat(words, "\n")
+	elseif pin.kind == "turnin" then
 		words[1] = "Turn in"
 	else
 		local objective = pin.index and objectives and objectives[pin.index]

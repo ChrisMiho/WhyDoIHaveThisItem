@@ -9,7 +9,7 @@ local _, ns = ...
 if ns.disabled then return end -- unsupported client, see Util.lua
 
 local GetQuestieDB, QuestieQuery, Secret, Log, PREFIX = ns.GetQuestieDB, ns.QuestieQuery, ns.Secret, ns.Log, ns.PREFIX
-local DOT = ns.DOT
+local DOT, PLACE_WORDS, RememberedTurnIn = ns.DOT, ns.PLACE_WORDS, ns.RememberedTurnIn
 
 local NO_SPOT = "No map spot known for this quest."
 local ZONE_ONLY = "No map spot known for this quest. The map shows its zone."
@@ -130,7 +130,7 @@ local function ZoneName(areaID, mapID)
 		local info = C_Map.GetMapInfo(mapID)
 		if type(info) == "table" and Text(info.name) then return Text(info.name) end
 	end
-	if C_Map and C_Map.GetAreaInfo then
+	if areaID and C_Map and C_Map.GetAreaInfo then
 		return Text(C_Map.GetAreaInfo(areaID))
 	end
 end
@@ -363,25 +363,25 @@ local function IsReady(questID)
 	return ns.QuestIsReady and ns.QuestIsReady(questID) or false
 end
 
--- The quest's next step: { name, mapID, x, y, zone, inside, why, turnIn } or nil. With no step,
--- the second value is the map of the quest's zone, when the database names one.
+-- The quest's next step: { name, mapID, x, y, zone, inside, why, turnIn, from } or nil. With no
+-- step, the second value is the map of the quest's zone, when the database names one. from is set
+-- on a turn-in the database does not know and the player's own visits do (see Places.lua).
 local function NextStep(questID)
 	local QuestieDB = GetQuestieDB()
 	if not QuestieDB or type(questID) ~= "number" then return end
 
 	local place
-	if IsReady(questID) then
+	local first = not IsReady(questID) and ObjectiveSpots(questID, true)[1] or nil
+	if first then
+		place = Choose(first.spots)
+		if place then place.why = first.text end
+	else -- ready, or no objectives the database can place: the next step is the turn-in
 		place = Choose(TurnInSpots(questID))
-		if place then place.turnIn = true end
-	else
-		local first = ObjectiveSpots(questID, true)[1]
-		if first then
-			place = Choose(first.spots)
-			if place then place.why = first.text end
-		else -- no objectives the database can place: the next step is the turn-in
-			place = Choose(TurnInSpots(questID))
-			if place then place.turnIn = true end
+		if not place then
+			place = RememberedTurnIn(questID)[1] -- the newest
+			if place then place.zone = ZoneName(nil, place.mapID) end
 		end
+		if place then place.turnIn = true end
 	end
 	if place then return place end
 
@@ -403,6 +403,11 @@ local function Describe(place)
 	local where = place.inside and ("inside " .. place.inside) or place.zone
 	local what = place.name and where and (place.name .. ", " .. where) or place.name or where or "the spot"
 	local why = place.turnIn and "turn in" or place.why
+	if place.from == "turnin" then
+		why = "where you turned this in last time"
+	elseif place.from == "start" then
+		why = "picked up here. " .. PLACE_WORDS.warning
+	end
 	return why and (what .. DOT .. why) or what
 end
 
@@ -432,7 +437,8 @@ local function ShowOnMap(questID)
 	end
 	OpenMap(place.mapID)
 	print(PREFIX .. "Map pin: " .. Describe(place))
-	Log("map pin for quest", questID, place.mapID, place.x, place.y, pinned and "pinned" or "map only")
+	Log("map pin for quest", questID, place.mapID, place.x, place.y, pinned and "pinned" or "map only",
+		place.from and ("remembered " .. place.from) or "")
 	return pinned
 end
 

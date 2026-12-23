@@ -237,6 +237,19 @@ do
 		.. " on the minimap; off: " .. #env.worldPins .. " and " .. #env.miniPins)
 end
 
+-- remembered spots: accepting a quest from an NPC saves where that was, for the whole account
+do
+	env.talker, env.position = { name = "Bear Keeper", guid = "Creature-0-1-2-3-4-5" }, { 0.1, 0.2 }
+	fire("QUEST_DETAIL")
+	fire("QUEST_ACCEPTED", 100)
+	runTimers()
+	local spot = WhyDoIHaveThisItemPlaces and WhyDoIHaveThisItemPlaces.quests[100]
+	spot = spot and spot.start and spot.start[1]
+	local placeOk = spot ~= nil and spot.mapID == 198 and spot.x == 10 and spot.y == 20 and spot.name == "Bear Keeper"
+	if not placeOk then failed = failed + 1 end
+	realprint((placeOk and "ok  " or "FAIL") .. " remembered spot: where a quest was picked up")
+end
+
 local errors = 0
 for _, line in ipairs(printed) do if line:find("Something went wrong") then errors = errors + 1; realprint("PRINTED:", strip(line)) end end
 for _, line in ipairs(WhyDoIHaveThisItemDB.log) do if line:find("ERROR") then realprint("LOGGED:", line) end end

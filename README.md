@@ -158,6 +158,13 @@ Hover over a marker to see the quest, how far along you are and who to look for.
 Where the quest database doesn't know a spot there is no marker, and that includes
 anything inside a dungeon.
 
+The addon also remembers where you picked up and turned in each quest, for all
+your characters of the same faction. When a quest is ready and the database has
+no turn-in spot for it, as with many of Forever's own weekly quests, the marker
+goes where you turned it in last time. If you have only picked the quest up, the
+marker goes there and its tooltip warns: "Turn-in spot unknown. Look this quest
+up." A remembered spot is where you stood, a few steps from the NPC.
+
 The settings are under **Map markers**:
 
 - **On the world map** and **On the minimap** turn the markers on. Both are off by

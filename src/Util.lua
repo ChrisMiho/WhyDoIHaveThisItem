@@ -32,6 +32,8 @@ ns.followers = nil            -- questID -> { quests that list it as a prerequis
 ns.itemTwins = nil            -- item name -> true when several different items share that name; nil until built
 ns.indexBuilding = false
 ns.indexFailed = false
+ns.places = nil               -- account-wide saved variables: where quests were picked up and turned in
+ns.placesVersion = 0          -- goes up with every spot remembered, so answers resting on them are redone
 
 local LOG_LIMIT = 300
 

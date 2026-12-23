@@ -11,6 +11,7 @@
 ## AddonCompartmentFuncOnEnter: WhyDoIHaveThisItem_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: WhyDoIHaveThisItem_OnAddonCompartmentLeave
 ## SavedVariablesPerCharacter: WhyDoIHaveThisItemDB
+## SavedVariables: WhyDoIHaveThisItemPlaces
 
 libs\LibStub\LibStub.lua
 libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
@@ -22,6 +23,7 @@ src\Words.lua
 src\Themes.lua
 src\Skin.lua
 src\Database.lua
+src\Places.lua
 src\Steps.lua
 src\Marks.lua
 src\Quests.lua

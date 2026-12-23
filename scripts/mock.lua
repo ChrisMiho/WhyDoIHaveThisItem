@@ -97,6 +97,18 @@ function M.Load(repo)
 	function GetCursorPosition() return 10, 10 end
 	function InCombatLockdown() return env.combat == true end
 	function UnitLevel() return env.level or 60 end
+	-- who the quest window belongs to and where the player stands: env.talker = { name, guid, player },
+	-- env.position = { x, y } from 0 to 1 (nil inside a dungeon), env.secrets = values the game hides
+	time = os.time
+	function issecretvalue(value) return value ~= nil and env.secrets ~= nil and env.secrets[value] == true end
+	function UnitName(unit)
+		if unit == "questnpc" and env.talker then return env.talker.name end
+	end
+	function UnitGUID(unit)
+		if unit == "questnpc" and env.talker then return env.talker.guid end
+	end
+	function UnitIsPlayer(unit) return unit == "questnpc" and env.talker ~= nil and env.talker.player == true end
+	function UnitFactionGroup() return env.faction or "Horde" end
 	function UnitRace() return "Orc", "Orc", 2 end
 	function UnitClass() return "Warlock", "WARLOCK", 9 end
 	function debugstack() return debug.traceback("", 2) end
@@ -193,6 +205,7 @@ function M.Load(repo)
 		IsComplete = function(q) return env.complete[q] == true end,
 	}
 	env.complete = {} -- questID -> true: ready to turn in
+	env.log = LOG -- a test may add its own quests
 	env.objectives = {} -- questID -> the game's objective list, in place of the mock's own
 	-- the quest log's text: (story, objective) for quest 100 only; 101 falls back to the database
 	function GetQuestLogQuestText(i) if i == 2 then return "The bears are angry.", "Collect 5 Bear Paws." end end
@@ -220,6 +233,8 @@ function M.Load(repo)
 		[106] = { name = "Keeper Talk", objectives = { { { 7100 } } }, startedBy = { { 7100 } } },
 		-- the database has a second objective the game does not list, and no spawns for the first
 		[107] = { name = "Sleepy Cull", objectives = { { { 7003 }, { 7001 } } } },
+		-- handed in to an NPC with many spawns; in the log only when a test adds it
+		[109] = { name = "Walker Hand-in", finishedBy = { { 7300 } } },
 		[108] = { name = "Listen Closely", extraObjectives = { { { [616] = { { 80, 80 } } }, 1, "Listen here" } } },
 	}
 	-- more quests in the log, for the map pins; 103 is ready to turn in
@@ -312,7 +327,11 @@ function M.Load(repo)
 	env.waypoints, env.openedMaps = {}, {}
 	C_Map = { GetAreaInfo = function() return "Mount Hyjal" end,
 		GetMapInfo = function(id) return { name = id == 198 and "Mount Hyjal" or "Somewhere" } end,
-		GetBestMapForUnit = function() return 198 end,
+		GetBestMapForUnit = function() return env.playerMap or 198 end,
+		GetPlayerMapPosition = function()
+			local at = env.position
+			if at then return { x = at[1], y = at[2], GetXY = function(self) return self.x, self.y end } end
+		end,
 		CanSetUserWaypointOnMap = function() return true end,
 		SetUserWaypoint = function(point) env.waypoints[#env.waypoints + 1] = point end }
 	UiMapPoint = { CreateFromCoordinates = function(map, x, y) return { map = map, x = x, y = y } end }

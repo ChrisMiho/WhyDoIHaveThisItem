@@ -14,6 +14,7 @@ exclude_files = {
 -- Globals this addon creates
 globals = {
 	"WhyDoIHaveThisItemDB",
+	"WhyDoIHaveThisItemPlaces",
 	"WhyDoIHaveThisItem_OnAddonCompartmentClick",
 	"WhyDoIHaveThisItem_OnAddonCompartmentEnter",
 	"WhyDoIHaveThisItem_OnAddonCompartmentLeave",
@@ -78,7 +79,11 @@ read_globals = {
 	"UIParent",
 	"UISpecialFrames",
 	"UnitClass",
+	"UnitFactionGroup",
+	"UnitGUID",
+	"UnitIsPlayer",
 	"UnitLevel",
+	"UnitName",
 	"UnitRace",
 	"WOW_PROJECT_ID",
 	"date",
@@ -89,6 +94,7 @@ read_globals = {
 	"sort",
 	"strtrim",
 	"tContains",
+	"time",
 	"tinsert",
 	"wipe",
 	"ToggleWorldMap",

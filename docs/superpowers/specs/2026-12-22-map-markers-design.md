@@ -47,7 +47,9 @@ map answers "where", in the same words the bags answer "why".
   entry point goes through `Safe()`; nothing is written onto Blizzard frames;
   nothing is recomputed per frame.
 - A pin that sends the player somewhere wrong with confidence. Where the
-  database does not know a spot, there is no pin.
+  database does not know a spot, there is no pin. (Changed the same day: see
+  "Remembered spots". A spot the player has stood on may stand in, and says
+  so.)
 
 ## What gets a pin
 
@@ -114,6 +116,61 @@ Rules:
 The banker badge replaced a red dot and was extended to quests in the log at
 the owner's request. The pin does not move to a bank: it still shows where the
 quest needs the player, also when the bank already holds everything needed.
+
+## Remembered spots
+
+Added 2026-12-22, after the owner uninstalled Questie and turned in a Forever
+weekly, "In Demand - Plague Records" (96087), with no marker anywhere: the
+quest is in no database. For Forever's own quests that is the common case, so
+the rule "no spot in the database, no pin" left the owner without the markers
+they rely on. Decided with the owner unless marked "my call".
+
+- **Remember** the player's map, position and the name of the NPC or object
+  talked to, when a quest is accepted and when it is turned in, per quest ID.
+- **Only with someone to talk to** (my call). A shared quest or one started
+  from an item has no giver at the player's feet; nothing is remembered. Nor
+  when the position is missing (a dungeon) or secret.
+- **Account-wide** (owner's choice), in a new saved variable
+  `WhyDoIHaveThisItemPlaces`, each spot with the faction that saw it. The 500
+  quests seen most recently are kept (my call).
+- **The database always wins.** Memory only gives a turn-in pin, for a quest
+  that is ready, when the database gives no turn-in spot. Still no pin for a
+  quest that is not ready.
+- **Remembered turn-in:** the turn-in pin there; tooltip "Where you turned
+  this in last time".
+- **Pick-up spot only:** the pin there (owner: fine, "but we need to place a
+  warning so people know they should look up the quest because data is
+  incomplete"). Tooltip: "Picked up here", then the warning "Turn-in spot
+  unknown. Look this quest up."
+- **Same look** as a database pin; the tooltip tells (owner's choice).
+- **Self-cleanup** (owner asked: "if we have this list get created, and then
+  its eventually found in the questie list, can we have it self cleanup?").
+  Once the database knows a step: one database spot and ours agrees (same
+  map, within five map percent), ours is dropped; several database spots (a
+  path, as with Rexxar), ours is dropped however far, distance logged; one
+  database spot and ours is elsewhere, the database's is drawn (owner's
+  choice), ours is kept and the disagreement is logged for `/why dump`.
+- **A walker the database does not know:** the last three spots per quest
+  step are kept, each gets a marker, and the words say they are only where
+  the player turned the quest in before. (The owner approved this in the
+  session that proposed the work; the cap of three is my call.)
+- **Show on map** uses the same memory and says the same words in chat.
+
+Approaches considered:
+
+1. *Remember the player's own visits (chosen).* No data to ship, right for
+   exactly the quests the player repeats, and it fits the addon's existing
+   "own memory" that fills in where the database knows nothing.
+2. *A hand-picked list of spots for Forever's quests*, like `KnownItems.lua`.
+   Works on the first visit, but someone has to collect and keep it; the
+   owner's own play would be the only source. Can be added later on top.
+3. *Read spots from other installed addons.* None of them knows 96087.
+
+How it is built (my calls): a new `src/Places.lua` holds the memory and is
+loaded before `Steps.lua`. Who is being talked to is noted when the quest
+window opens (`QUEST_DETAIL`, `QUEST_PROGRESS`, `QUEST_COMPLETE`) and
+dropped shortly after it closes (`QUEST_FINISHED`), because the window may
+already be closing when the accept or turn-in event arrives.
 
 ## The look
 

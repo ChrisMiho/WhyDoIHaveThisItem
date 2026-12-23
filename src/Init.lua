@@ -20,6 +20,7 @@ local CreateMinimapButton, OpenWindow = ns.CreateMinimapButton, ns.OpenWindow
 local SetOption, SetSize, ShowDump = ns.SetOption, ns.SetSize, ns.ShowDump
 local SetMapStyle = ns.SetMapStyle
 local RegisterOptionsPanel, ResetNumbers = ns.RegisterOptionsPanel, ns.ResetNumbers
+local LoadPlaces, RememberPlace = ns.LoadPlaces, ns.RememberPlace
 
 -- What this release brings, for the "Updated to" line at login. Update it every release.
 local WHATS_NEW = "numbered map and minimap markers for your quests, off until you turn them on"
@@ -175,6 +176,7 @@ for _, event in ipairs({
 	"BAG_UPDATE_DELAYED", "PLAYERBANKSLOTS_CHANGED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
 	"CURSOR_CHANGED", "DELETE_ITEM_CONFIRM", "TRANSMOG_COLLECTION_UPDATED", "TRANSMOG_COLLECTION_SOURCE_ADDED",
 	"QUEST_WATCH_LIST_CHANGED", "PLAYER_REGEN_ENABLED",
+	"QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_FINISHED",
 }) do
 	-- an event this client lacks must not break the rest
 	if not pcall(frame.RegisterEvent, frame, event) then
@@ -219,6 +221,7 @@ function handlers.ADDON_LOADED(name)
 		end
 
 		ns.db = saved
+		LoadPlaces() -- the account's save: where quests were picked up and turned in
 		Log("---- session start,", VERSION, "----")
 		for _, line in ipairs(earlyLog) do
 			ns.db.log[#ns.db.log + 1] = line
@@ -310,6 +313,7 @@ function handlers.QUEST_ACCEPTED(a, b)
 	local questID = type(b) == "number" and b or a -- (logIndex, questID) or (questID)
 	if type(questID) == "number" then
 		pending[questID] = true
+		RememberPlace(questID, "start")
 		WatchForGivenItems(questID)
 	end
 	QueueSync()
@@ -318,6 +322,7 @@ end
 function handlers.QUEST_TURNED_IN(questID)
 	if type(questID) == "number" then
 		turnedIn[questID] = true
+		RememberPlace(questID, "turnin")
 	end
 	QueueSync()
 	-- the server may flag the quest completed a moment after the sync: work every item's answer
@@ -328,6 +333,12 @@ function handlers.QUEST_TURNED_IN(questID)
 		ns.RefreshList()
 	end)
 end
+
+-- a quest window opened or closed: who the player talks to is noted for the accept or turn-in
+handlers.QUEST_DETAIL = ns.NoteTalking
+handlers.QUEST_PROGRESS = ns.NoteTalking
+handlers.QUEST_COMPLETE = ns.NoteTalking
+handlers.QUEST_FINISHED = ns.NoteStoppedTalking
 
 function handlers.QUEST_LOG_UPDATE()
 	QueueSync()
