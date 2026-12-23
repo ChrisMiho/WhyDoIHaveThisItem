@@ -59,7 +59,8 @@ Decided with the owner unless marked "builder's call".
 | Turn-in | A quest in the log is ready by the game's own word, or the game lists no objectives for it | The quest's turn-in NPC or object | The quest's number, with a gold `?` badge |
 | Repeatable hand-in | An item in bags or bank classifies as `again` (blue `!`) and a quest is known for it | That quest's turn-in NPC or object | A blue `!` |
 | Quest for an item held | An item in bags or bank classifies as `future` (yellow `!`) and a quest is known for it | Where that quest starts; when the item itself starts the quest, where the quest is turned in | A yellow `!` |
-| In bank | Either of the two item pins, when every copy of the item is in the bank | Same spot | The same pin with a red dot badge |
+| In bank (quest in the log) | Any quest on an objective or turn-in pin has one of its items in the bank | Same spot | The same pin with the banker icon badge, and in the tooltip a line per item ("Gromsblood: 6 in bank") |
+| In bank (item held) | Either of the two item pins, when every copy of the item is in the bank | Same spot | The same pin with the banker icon badge |
 
 Rules:
 
@@ -110,6 +111,10 @@ Rules:
 - **A click on a pin does nothing in this version.** (My call: the owner
   asked for markers, not interactions.)
 
+The banker badge replaced a red dot and was extended to quests in the log at
+the owner's request. The pin does not move to a bank: it still shows where the
+quest needs the player, also when the bank already holds everything needed.
+
 ## The look
 
 Settled with the owner over three rounds of mockups (kept in
@@ -134,7 +139,10 @@ scratchpad).
 - **Heavy digits.** One or two digits must read at about 24 pixels on the
   world map and 18 on the minimap. A quest number can be 1 to 40.
 - **Mark colors keep their meaning in every theme**, as everywhere else in
-  the addon: yellow `!`, blue `!`, gold `?` badge, red bank dot.
+  the addon: yellow `!`, blue `!`, gold `?` badge.
+- **The bank badge** is the game's banker icon, untinted, the same one the
+  quest log puts under a quest's number. It sits top left, so that a pin can
+  have it and the `?` badge together.
 - Approximate colors from the mockups, to tune in game:
 
   | Theme | Light face | Light edge | Dark body | Dark edge |

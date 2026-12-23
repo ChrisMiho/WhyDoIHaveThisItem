@@ -32,7 +32,7 @@ function M.Load(repo)
 	
 	local FIELDS = { _color = true, _lines = true, _link = true, _text = true, TitleText = true, Text = true, text = true, info = true, isBag = true, questID = true,
 		_shadow = true, _disabledChecked = true, _w = true, _h = true, _alpha = true,
-		_texture = true, _font = true, _lineColors = true, _textColor = true }
+		_texture = true, _font = true, _lineColors = true, _textColor = true, _point = true }
 	local function widget(kind)
 		local o = { _kind = kind, _scripts = {}, _shown = true }
 		return setmetatable(o, { __index = function(t, k)
@@ -66,6 +66,7 @@ function M.Load(repo)
 			if k == "CreateFontString" then return function() local fs = widget(k); strings[#strings + 1] = fs; return fs end end
 			if k == "CreateTexture" or k == "CreateAnimationGroup" then return function() return widget(k) end end
 			if k == "SetColorTexture" or k == "SetTextColor" or k == "SetVertexColor" then return function(self, ...) self._color = { ... } end end
+			if k == "SetPoint" then return function(self, ...) self._point = { ... } end end
 			if k == "SetTexture" then return function(self, t) self._texture = t end end
 			if k == "SetFont" then return function(self, ...) self._font = { ... } end end
 			if k == "SetShadowOffset" then return function(self, x, y) self._shadow = { x, y } end end

@@ -122,7 +122,7 @@ corner has one too while it is out). The size is saved per character.
 Two buttons in the title bar open a drawer on the window's right side. The
 book shows what the marks mean. The gear shows the settings: the theme, the
 size of the numbers and marks on your items (small, normal or large), then
-the other options. Most are tick boxes with a line on what each does; the pin
+the other options. Most are tick boxes with a line on what each does; the marker
 style is a dropdown and the panel's background is a slider. "On your items" turns
 the quest numbers in your bags and bank off, for when the checklist is enough.
 Scroll the page with the mouse wheel to reach the settings further down. Press the same button
@@ -134,8 +134,8 @@ Pick Parchment (the default), Stone, Night, Horde or Alliance from the
 dropdown at the top of the settings. The window changes at once and the choice is saved per
 character. Themes color the window and the map markers: a marker's body and edge take
 the theme's colors, and on "Match theme" the theme also picks the light or dark
-pin. The marks and quest numbers on your items look the same in every theme,
-and so do the yellow and blue `!`, the gold `?` and the red dot on markers.
+marker. The marks and quest numbers on your items look the same in every theme,
+and so do the yellow and blue `!`, the gold `?` and the banker icon on markers.
 
 ## Map markers
 
@@ -150,7 +150,8 @@ you turn them on. After an update a small window offers to do that.
 | `3/7` or `3+` | Two quests, or more than two, at the same spot. |
 | yellow `!` | For a quest item you hold, for a quest you haven't picked up: where that quest starts, or where to hand it in if the item itself starts it. Faded if you can't start the quest yet. |
 | blue `!` | For a quest item you hold: a repeatable hand-in. |
-| red dot | All of that item is in your bank. |
+| banker icon on a number | One of that quest's items is in your bank. Hovering says which and how many. |
+| banker icon on a `!` | All of that item is in your bank. |
 
 Hover over a marker to see the quest, how far along you are and who to look for.
 Where the quest database doesn't know a spot there is no marker, and that includes

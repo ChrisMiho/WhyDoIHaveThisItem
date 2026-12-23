@@ -70,6 +70,33 @@ env.ok("tooltip lines: number and title, objective, target",
 	#altar.lines == 1 and altar.lines[1] == "#" .. N[102] .. " Two Things\nAltar used: 0/1\nOdd Altar")
 env.ok("turn-in line", Lines(keeper):find("#" .. N[103] .. " Ready One\nTurn in\nBear Keeper", 1, true) ~= nil)
 
+-- a quest in the log with an item in the bank. The game forgets ns.bankSpots when it reads the bank.
+local function Bank(counts)
+	ns.db.bank, ns.bankSpots = counts, nil
+	Read()
+end
+Bank({ [501] = 1 })
+local bear = Find("objective", N[100])
+env.ok("a quest in the log with an item in the bank: its pins carry the bank flag", bear and bear.bank == true)
+env.ok("and say what is in the bank, after the quest's own lines",
+	bear and bear.lines[1]:match("\nBear Paw: 1 in bank$") ~= nil and bear.lines[1]:find("^#") ~= nil)
+-- the altar: quest 102 alone
+env.ok("a quest with nothing in the bank has no flag", not At(70, 70).bank
+	and not Lines(At(70, 70)):find("in bank", 1, true))
+Bank({})
+bear = Find("objective", N[100])
+env.ok("moved out of the bank: the flag and the line go at the next call",
+	bear.bank ~= true and not Lines(bear):find("in bank", 1, true))
+-- an item of the quest whose name the client has not loaded
+ns.db.slots[N[100]].items[999999] = true
+ns.RebuildIndex()
+Bank({ [999999] = 2, [501] = 6 })
+env.ok("a line for each item, in ID order; one with no name yet goes by its number",
+	Lines(Find("objective", N[100])):find("\nBear Paw: 6 in bank\nItem 999999: 2 in bank", 1, true) ~= nil)
+ns.db.slots[N[100]].items[999999] = nil
+ns.RebuildIndex()
+Bank({})
+
 -- progress is read afresh, though the spots are remembered
 env.objectives[102][2].text = "Altar used: 0/2"
 Read()
@@ -219,5 +246,22 @@ ns.needIndex, ns.indexBuilding = index, false
 wipe(ns.lookupCache)
 Read()
 env.ok("the item pins come once it is built", Letter() ~= nil and Named("again", "Token Taker") ~= nil)
+
+-- one spot: quest 100 (ready) and quest 103 hand in to the Bear Keeper, and the Keeper Charm goes there
+local function Keeper() return At(10, 20) end
+Bank({ [501] = 1 })
+env.ok("merged pin: flagged when any of its quests has an item in the bank",
+	Keeper().bank == true and #Keeper().numbers >= 2)
+local mine
+for i, n in ipairs(Keeper().numbers) do
+	if n == N[100] then mine = i end
+end
+env.ok("and the bank line sits under its own quest",
+	mine ~= nil and Keeper().lines[mine]:find("Bear Paw: 1 in bank", 1, true) ~= nil
+	and select(2, Lines(Keeper()):gsub("Bear Paw: 1 in bank", "")) == 1)
+Bank({ [553] = 1 })
+ns.CountBags()[553] = nil
+env.ok("merged pin: an item pin wholly in the bank does not flag a numbered one",
+	Lines(Keeper()):find("Keeper Charm", 1, true) ~= nil and Keeper().bank ~= true)
 
 env.Finish()

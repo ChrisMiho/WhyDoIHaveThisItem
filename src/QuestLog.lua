@@ -9,7 +9,8 @@ if ns.disabled then return end -- unsupported client, see Util.lua
 local Log, LogEntry, Safe, Secret, Tag, slotOf = ns.Log, ns.LogEntry, ns.Safe, ns.Secret, ns.Tag, ns.slotOf
 local stamped, status, BankSpots = ns.stamped, ns.status, ns.BankSpots
 
-local BANK_ICON = "|TInterface\\Minimap\\Tracking\\Banker:14:14|t"
+local BANK_TEXTURE = "Interface\\Minimap\\Tracking\\Banker" -- also the badge on map markers
+local BANK_ICON = "|T" .. BANK_TEXTURE .. ":14:14|t"
 
 -- "#3", plus a banker icon when one of the quest's items is sitting in the bank
 local function LogPrefix(n)
@@ -290,3 +291,4 @@ ns.HookQuestLog = HookQuestLog
 ns.HookQuestieTracker = HookQuestieTracker
 ns.RefreshQuestieTracker = RefreshQuestieTracker
 ns.BANK_ICON = BANK_ICON
+ns.BANK_TEXTURE = BANK_TEXTURE

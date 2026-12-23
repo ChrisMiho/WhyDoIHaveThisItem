@@ -99,10 +99,10 @@ env.ok("a ready quest has the gold badge with a question mark", Find(function(ic
 	return icon.badge:IsShown() and Color(icon.badge) == Hex("ffd100") and icon.badgeText._text == "?"
 		and icon.badgeText:IsShown()
 end) ~= nil)
-local banked = Find(function(icon)
-	return icon.badge:IsShown() and Color(icon.badge) == Hex("e0281e") and not icon.badgeText:IsShown()
-end)
-env.ok("an item only in the bank has the red dot", banked ~= nil)
+local banked = Find(function(icon) return icon.label._text == "!" and icon.bank:IsShown() end)
+env.ok("the bank badge is the banker icon, not a tinted circle", banked
+	and banked.bank._texture == "Interface\\Minimap\\Tracking\\Banker" and banked.bank._color == nil
+	and not banked.badge:IsShown() and not banked.badgeText:IsShown())
 env.ok("a quest that cannot be started yet is faded", banked and banked:GetAlpha() == 0.5)
 env.ok("other pins are not", numbered and numbered:GetAlpha() == 1)
 env.ok("the art comes from media", numbered and numbered.body._texture:find("media\\pin%-body")
@@ -173,6 +173,31 @@ local sample = ns.SamplePin(parent, { numbers = { 3, 7 }, ready = true }, 32)
 env.ok("a sample pin carries the pin's label", sample.label._text == ns.PinLabel({ numbers = { 3, 7 } }))
 env.ok("at the asked size, with its badge", Sized(sample, 48, 32) and sample.badge:IsShown())
 env.ok("and on no map", #env.worldPins == onMap)
+
+-- ready and in the bank: both badges, on opposite top corners, on a square and on a wide pin
+for _, case in ipairs({ { { 7 }, "square" }, { { 3, 7 }, "wide" } }) do
+	local both = ns.SamplePin(parent, { numbers = case[1], ready = true, bank = true }, 24)
+	local ready, bank = both.badge._point, both.bank._point
+	env.ok("ready and in the bank, " .. case[2] .. ": both badges, on opposite corners",
+		both.badge:IsShown() and both.badgeText:IsShown() and both.bank:IsShown()
+		and ready[4] > 0 and bank[4] == -ready[4] and bank[5] == ready[5] and bank[5] > 0)
+	-- the round badge's disc is 40 of the art's 64 across, on a texture 0.75 of the pin's height
+	env.ok("the bank badge covers no more than the round one, " .. case[2],
+		both.bank:GetWidth() == both.badge:GetWidth() * 40 / 64 and both.bank:GetHeight() == both.bank:GetWidth())
+end
+
+-- an item of a quest in the log moved into the bank: drawn again, with the badge
+local function Banked()
+	return Find(function(icon) return icon.label._text ~= "!" and icon.bank:IsShown() end)
+end
+env.ok("no numbered pin has the bank badge yet", Banked() == nil)
+local before = env.worldPins[1]
+ns.db.bank, ns.bankSpots = { [550] = 3, [501] = 1 }, nil
+Draw()
+env.ok("a bank change redraws, and the quest's pins get the badge", env.worldPins[1] ~= before and Banked() ~= nil)
+ns.db.bank, ns.bankSpots = { [550] = 3 }, nil
+Draw()
+env.ok("and loses it again when the item leaves the bank", Banked() == nil)
 
 -- the pins follow the checklist's redraws
 ns.db.slots = { [12] = { id = 103, title = "Ready One" }, [34] = { id = 106, title = "Keeper Talk" } }

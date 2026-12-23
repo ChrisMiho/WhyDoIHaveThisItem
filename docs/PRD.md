@@ -488,7 +488,15 @@ for markers never sees one.
 - **An item with several quests** gets a marker for each quest that has a spot. A
   yellow item kept because a later quest of its chain is still to do gets its
   marker where that later quest starts.
-- **When every copy of an item is in the bank**, its marker has a red dot.
+- **A quest in the log with an item in the bank** has the banker icon on its
+  numbered markers, the one the quest log puts under its number, and hovering
+  says what and how many, a line per item ("Gromsblood: 6 in bank"). One item
+  is enough, also on a marker shared by several quests. The marker stays where
+  the quest needs the player, even when the bank already holds everything an
+  objective needs; banks get no markers. With the bank not yet known there is
+  no badge.
+- **When every copy of an item held is in the bank**, its `!` marker has the
+  same banker icon.
 - **A yellow marker for a quest the player cannot start yet is faded**, and its
   tooltip says what is needed: a level above the player's ("Needs level 58") or
   an earlier quest not finished ("After: ..."), including a group of earlier
@@ -502,8 +510,8 @@ for markers never sees one.
   `3/7`, and `3+` for more than two. The tooltip lists every quest and item.
   An objective and a turn-in on the same spot show the `?` badge. A numbered
   marker wins over an item marker on the same spot, and the tooltip still lists the
-  item. An item marker is faded, or has the red dot, only when that goes for
-  everything it lists.
+  item. An item marker is faded, or has the banker icon, only when that goes for
+  everything it lists; a numbered marker has the icon by its quests alone.
 - **Where the database knows no spot there is no marker.** That includes every
   target inside a dungeon (no marker on the entrance either), and a map the map
   library has no position for.
@@ -543,7 +551,8 @@ The owner settled it over three rounds of mockups.
   marker's height, a little smaller for a label longer than two characters (on a
   wider marker), and light writing is outlined.
 - **Mark colors keep their meaning in every theme:** yellow `!`, blue `!`, gold
-  `?` badge, red bank dot. The colors of a marker's body and edge are theme
+  `?` badge. The bank badge is the game's banker icon, untinted, top
+  left, in every theme. The colors of a marker's body and edge are theme
   colors, covered by the contrast test.
 
 #### Settings and the popup

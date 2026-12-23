@@ -14,6 +14,7 @@ local TurnInSpots, StartSpots = ns.TurnInSpots, ns.StartSpots
 local QuestIsReady, QuestieQuery, QuestLabel = ns.QuestIsReady, ns.QuestieQuery, ns.QuestLabel
 local Classify, IsMarkable, KnownEntry, Lookup = ns.Classify, ns.IsMarkable, ns.KnownEntry, ns.Lookup
 local CountBags, IsCompleted, ItemName = ns.CountBags, ns.IsCompleted, ns.ItemName
+local BankSpots = ns.BankSpots
 
 local MERGE = 3          -- spots of one target closer than this, in map percent, make one pin
 local SAME_SPOT = 1      -- pins closer than this merge into one
@@ -211,9 +212,43 @@ local function Counts(inBags, inBank)
 	return table.concat(parts, ", ")
 end
 
--- Adds one held item's pins to the log's. A numbered pin keeps its look and gains the item's
--- lines. An item pin is faded, or has the bank flag, only when that goes for all it lists, and
--- shows a quest that can be started before one that cannot, then yellow before blue.
+local function Name(itemID)
+	return Readable(ItemName(itemID)) or ("Item " .. itemID)
+end
+
+-- A quest in the log with an item in the bank: its pins say so, one line per item under the
+-- quest's own. Added to the finished pins, never to the remembered ones: the bank changes while
+-- the objectives do not. The bank is only walked while some quest has something there.
+local function AddBankLines(pins)
+	local spots = BankSpots()
+	if not next(spots) then return end
+
+	local items = {}
+	for itemID in pairs(ns.db.bank) do
+		items[#items + 1] = itemID
+	end
+	table.sort(items)
+	local lines = {} -- spot number -> "\nName: 6 in bank" for each of its items
+	for _, itemID in ipairs(items) do
+		for _, n in ipairs(Lookup(itemID) or {}) do
+			lines[n] = (lines[n] or "") .. "\n" .. Name(itemID) .. ": " .. ns.db.bank[itemID] .. " in bank"
+		end
+	end
+
+	for _, pin in ipairs(pins) do
+		-- so far the lines are the quests' only, in step with the numbers
+		for i, n in ipairs(pin.numbers) do
+			if spots[n] then
+				pin.bank = true -- one quest is enough: for a quest in the log the badge is a warning
+				pin.lines[i] = pin.lines[i] .. (lines[n] or "")
+			end
+		end
+	end
+end
+
+-- Adds one held item's pins to the log's. A numbered pin keeps its look and bank flag and gains
+-- the item's lines. An item pin is faded, or has the bank flag, only when that goes for all it
+-- lists, and shows a quest that can be started before one that cannot, then yellow before blue.
 local function AddItemPins(pins, itemID, inBags, inBank)
 	local quests, kind, starts = ItemQuests(itemID)
 	local heading
@@ -227,7 +262,7 @@ local function AddItemPins(pins, itemID, inBags, inBank)
 		if #places > 0 then
 			needs = kind == "future" and Needs(questID) or nil
 			words = QuestLabel(questID) .. (needs and ("\n" .. needs) or "")
-			heading = heading or (Readable(ItemName(itemID)) or ("Item " .. itemID)) .. "\n" .. Counts(inBags, inBank)
+			heading = heading or Name(itemID) .. "\n" .. Counts(inBags, inBank)
 		end
 
 		for _, place in ipairs(places) do
@@ -314,6 +349,7 @@ local function MapSpots(withItems)
 			end
 		end
 	end
+	AddBankLines(pins)
 	-- after the log's pins, so a numbered pin wins a shared spot
 	if withItems ~= false then AddHeldItems(pins) end
 	return pins, waitingQuests

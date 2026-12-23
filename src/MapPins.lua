@@ -9,6 +9,7 @@ if ns.disabled then return end -- unsupported client, see Util.lua
 
 local Log, Safe, Throttle, Themes = ns.Log, ns.Safe, ns.Throttle, ns.Themes
 local GetQuestieDB, MapSpots, PinLabel = ns.GetQuestieDB, ns.MapSpots, ns.PinLabel
+local BANK_TEXTURE = ns.BANK_TEXTURE
 
 local REF = "WhyDoIHaveThisItem" -- the library files this addon's pins under this name
 local WORLD_SIZE, MINI_SIZE = 24, 18 -- a pin's height, and its width with a label of up to two characters
@@ -19,9 +20,12 @@ local ART = "Interface\\AddOns\\WhyDoIHaveThisItem\\media\\"
 -- The art is 64 across: a square body whose middle is 8 above the art's, with a point that ends
 -- 28 below it. A pin on a map is lifted by those 28, so that the point is on the spot.
 local ART_SIZE, BODY_UP, TIP_DOWN, BADGE_OUT, BADGE_UP = 64, 8, 28, 27, 28
+-- The round badge is a disc 40 across in the art, on a texture 0.75 of the pin's height. The bank
+-- badge takes the same room, so it covers no more of the label than that one.
+local BADGE_SIZE, BANK_SIZE = 0.75, 0.75 * 40 / ART_SIZE
 
 -- The marks' colors keep their meaning in every theme, so they are not theme slots
-local YELLOW, BLUE, BLUE_ON_DARK, GOLD, RED = "ffd100", "4da6ff", "7cc4ff", "ffd100", "e0281e"
+local YELLOW, BLUE, BLUE_ON_DARK, GOLD = "ffd100", "4da6ff", "7cc4ff", "ffd100"
 local CREAM, INK = "fff4d6", "1a1208" -- the dark pin's number; the writing on a mark color
 
 local missingLogged
@@ -91,7 +95,8 @@ local function Art(frame, file, layer, sublevel, x, y)
 	return texture
 end
 
--- The frame and the art stretched over it; the badge stays round, on the top right corner
+-- The frame and the art stretched over it; the badges keep their shape, on the top corners:
+-- the gold "?" on the right, the bank on the left
 local function SetWidth(frame, width)
 	local size = frame.size
 	frame:SetSize(width, size)
@@ -100,6 +105,7 @@ local function SetWidth(frame, width)
 	local x, y = BADGE_OUT * width / ART_SIZE, frame.lift + BADGE_UP * size / ART_SIZE
 	frame.badge:SetPoint("CENTER", frame, "CENTER", x, y)
 	frame.badgeText:SetPoint("CENTER", frame, "CENTER", x, y)
+	frame.bank:SetPoint("CENTER", frame, "CENTER", -x, y)
 end
 
 -- lift raises the art above the frame's middle, which is what a map puts on the spot
@@ -110,7 +116,10 @@ local function NewFrame(parent, size, lift)
 	frame.body = Art(frame, "pin-body", "ARTWORK", 0, 0, lift)
 	frame.edge = Art(frame, "pin-edge", "ARTWORK", 1, 0, lift)
 	frame.badge = Art(frame, "pin-badge", "OVERLAY", 0, 0, 0) -- placed by SetWidth
-	frame.badge:SetSize(size * 0.75, size * 0.75)
+	frame.badge:SetSize(size * BADGE_SIZE, size * BADGE_SIZE)
+	frame.bank = frame:CreateTexture(nil, "OVERLAY", nil, 0) -- the game's own art, not tinted
+	frame.bank:SetTexture(BANK_TEXTURE)
+	frame.bank:SetSize(size * BANK_SIZE, size * BANK_SIZE)
 	frame.label = Text(frame, size / 2, 0, lift + BODY_UP * size / ART_SIZE)
 	frame.badgeText = Text(frame, size * 0.35, 0, 0)
 	frame.badgeText:SetText("?")
@@ -136,11 +145,11 @@ local function Paint(frame)
 	Tint(frame.edge, edge)
 	SetFontSize(frame.label, frame.fontSize, dark) -- every ink on a dark pin is light
 	SetColor(frame.label, ink)
-	Tint(frame.badge, pin.ready and GOLD or RED)
+	Tint(frame.badge, GOLD)
 	SetColor(frame.badgeText, INK)
 end
 
--- Everything the pin says: its label, badge and strength, then the colors
+-- Everything the pin says: its label, badges and strength, then the colors
 local function Fill(frame, pin)
 	frame.pin = pin
 	local label = PinLabel(pin)
@@ -150,8 +159,9 @@ local function Fill(frame, pin)
 	SetWidth(frame, long and size * WIDE or size)
 	frame.fontSize = long and math.floor(size * LONG_TEXT + 0.5) or size / 2
 	frame.label:SetText(label)
-	frame.badge:SetShown(pin.ready or pin.bank or false)
+	frame.badge:SetShown(pin.ready or false)
 	frame.badgeText:SetShown(pin.ready or false)
+	frame.bank:SetShown(pin.bank or false)
 	frame:SetAlpha(pin.faded and 0.5 or 1)
 	Paint(frame)
 end
