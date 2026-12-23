@@ -63,7 +63,7 @@ ns.db.opts.size = "normal"
 why("settings")
 local dropdown, small
 for _, f in ipairs(env.frames) do
-	if rawget(f, "menu") then dropdown = f end
+	if rawget(f, "menu") and not dropdown then dropdown = f end -- the first one: size on items
 	local label = rawget(f, "label")
 	if label and label._text == "Small" then small = f end
 end

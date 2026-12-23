@@ -204,6 +204,9 @@ local function SetOption(key, value)
 	StampQuestLog()
 	RefreshQuestieTracker()
 	UpdateMinimapButton()
+	if key:find("^map") then
+		ns.RefreshMapPins() -- MapPins.lua loads after this file
+	end
 	if ns.RefreshPinned then -- Pinned.lua loads after this file
 		ns.RefreshPinned()
 	end
@@ -231,9 +234,25 @@ local function SetSize(size)
 	return true
 end
 
+local MAP_STYLES = { "theme", "light", "dark" }
+local MAP_STYLE_LABELS = { "Match theme", "Light", "Dark" } -- in the same order
+
+-- How the map pins look: one of MAP_STYLES. Anything else is refused.
+local function SetMapStyle(style)
+	if not tContains(MAP_STYLES, style) then return false end
+	ns.db.opts.mapStyle = style
+	ns.RepaintPins() -- MapPins.lua loads after this file
+	if RefreshSettings then
+		RefreshSettings()
+	end
+	return true
+end
+
 -- Every option, in the order the settings page shows them: a heading, then { key, label, what it does }.
 -- The page cannot be widened, so each note must fit one line: about 32 characters.
 local TRACKER_NOTE = "On each quest you track."
+local WORLD_PINS_NOTE = "Pins for your quests."
+local NO_PINS = { database = "Needs QuestieDB.", library = "The map library did not load." }
 local OPTIONS = {
 	{ "Numbers",
 		{ "bags", "On your items", "In your bags and bank." },
@@ -249,6 +268,11 @@ local OPTIONS = {
 		{ "pinTracked", "Tracked quests", "Shows the quests you track." },
 		{ "pinTextOnly", "Text only", "No background, light text." },
 		{ "pinOpacity", "Background", slider = true } },
+	{ "Map markers",
+		{ "mapWorld", "On the world map", WORLD_PINS_NOTE },
+		{ "mapMinimap", "On the minimap", "The same pins, near you." },
+		{ "mapItems", "For items you hold", "Blue and yellow quest items." },
+		{ "mapStyle", "Pin style", dropdown = true } },
 	{ "Minimap",
 		{ "minimap", "Show the button", "Right-click it for the settings." } },
 }
@@ -274,6 +298,7 @@ local function BuildSettings(parent)
 	y = y - Skin.PICKER_HEIGHT - 12
 
 	local checks, sliders = {}, {}
+	local styles -- the pin style's dropdown, under the map ticks
 	for _, group in ipairs(OPTIONS) do
 		y = Heading(parent, group[1], y)
 		for i = 2, #group do
@@ -286,6 +311,13 @@ local function BuildSettings(parent)
 				slider:SetPoint("TOPLEFT", 0, y)
 				sliders[key] = slider
 				y = y - 34 - 12
+			elseif group[i].dropdown then
+				y = Heading(parent, label, y)
+				styles = Skin.Dropdown(parent, PAGE_WIDTH, MAP_STYLE_LABELS, function(picked)
+					SetMapStyle(MAP_STYLES[picked])
+				end)
+				styles:SetPoint("TOPLEFT", 0, y)
+				y = y - Skin.PICKER_HEIGHT - 8
 			else
 				local check = Skin.Check(parent, label, note, function(_, checked)
 					SetOption(key, checked)
@@ -340,6 +372,15 @@ local function BuildSettings(parent)
 		checks.tracker.note:SetText(hasTracker and TRACKER_NOTE or NO_TRACKER)
 		for i, size in ipairs(SIZE_ORDER) do
 			if size == StampSize() then sizes:SetValue(i) end
+		end
+		-- no pins without the database or the map library: the ticks are grayed out, the first says why
+		local hasPins, missing = ns.MapPinsAvailable()
+		for _, key in ipairs({ "mapWorld", "mapMinimap", "mapItems" }) do
+			checks[key]:SetEnabled(hasPins)
+		end
+		checks.mapWorld.note:SetText(hasPins and WORLD_PINS_NOTE or NO_PINS[missing])
+		for i, style in ipairs(MAP_STYLES) do
+			if style == ns.db.opts.mapStyle then styles:SetValue(i) end
 		end
 	end
 	return -y + 8
@@ -973,6 +1014,7 @@ ns.OpenWindow = OpenWindow
 ns.RefreshList = RefreshList
 ns.SetOption = SetOption
 ns.SetSize = SetSize
+ns.SetMapStyle = SetMapStyle
 ns.ShowDump = ShowDump
 ns.CreateMinimapButton = CreateMinimapButton
 ns.DrawerPage = function() return page end -- for the tests

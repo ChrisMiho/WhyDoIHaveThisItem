@@ -118,10 +118,9 @@ corner has one too while it is out). The size is saved per character.
 Two buttons in the title bar open a drawer on the window's right side. The
 book shows what the marks mean. The gear shows the settings: the theme, the
 size of the numbers and marks on your items (small, normal or large), then
-every option as a tick box with a line on what it does. "On your items" turns
+every option as a tick box with a line on what it does (the pin style is a dropdown). "On your items" turns
 the quest numbers in your bags and bank off, for when the checklist is enough.
-The page fits the window without scrolling unless you have made the window
-shorter. Press the same button
+Scroll the page with the mouse wheel to reach the settings further down. Press the same button
 again to close the drawer.
 
 ### Themes
@@ -151,6 +150,11 @@ settings.
 | `/why pinned tracked` | The Pinned quests panel shows the quests you track, and the star tracks and untracks. Again for the starred quests. |
 | `/why pinned text` | Text only on the Pinned quests panel: no background, white text. Again to bring the background back. |
 | `/why minimap` | Toggles the minimap button. |
+| `/why map` | Quest markers on the world map and minimap: both on, or both off if either was on. |
+| `/why map world` | Toggles the markers on the world map. |
+| `/why map minimap` | Toggles the markers on the minimap. |
+| `/why map items` | Toggles the markers for the quest items you hold. |
+| `/why map style dark` | How the markers look: `theme` (match the theme), `light` or `dark`. |
 | `/why bags` | Toggles the quest numbers on the items in your bags and bank. The marks stay. |
 | `/why size small` | Draws the numbers and marks on your items small. Also `normal` and `large`. |
 | `/why questlog` | Toggles the numbers in the quest log. |

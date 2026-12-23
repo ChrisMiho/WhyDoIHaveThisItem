@@ -219,6 +219,149 @@ Draw()
 env.ok("no libraries", ns.MapLibs() == nil)
 env.ok("no pins without them", #env.worldPins == 0 and Errors() == 0)
 
+-- settings and commands: an old save, from before the markers
+ns, env = Fresh()
+WhyDoIHaveThisItemDB.opts = { bags = true, theme = "parchment" }
+env.fire("ADDON_LOADED", "WhyDoIHaveThisItem")
+local fresh = WhyDoIHaveThisItemDB
+env.ok("an old save gets the defaults: off, off, items on, match theme", fresh.opts.mapWorld == false
+	and fresh.opts.mapMinimap == false and fresh.opts.mapItems == true and fresh.opts.mapStyle == "theme")
+
+ns, env = Load()
+db = ns.db
+local function why(msg) SlashCmdList.WHYDOIHAVETHISITEM(msg) end
+local function Said(text) return env.strip(env.printed[#env.printed] or ""):find(text, 1, true) ~= nil end
+local function RedrawsAfter(change)
+	env.runTimers()
+	local library = LibStub("HereBeDragons-Pins-2.0")
+	local remove, count = library.RemoveAllWorldMapIcons, 0
+	library.RemoveAllWorldMapIcons = function(...) count = count + 1; remove(...) end
+	change()
+	env.runTimers()
+	library.RemoveAllWorldMapIcons = remove
+	return count > 0
+end
+
+why("map")
+env.ok("/why map turns both on", db.opts.mapWorld and db.opts.mapMinimap and Said("Map markers: on."))
+env.runTimers()
+env.ok("and the pins appear", #env.worldPins > 0 and #env.miniPins > 0)
+why("map")
+env.ok("and both off again", not db.opts.mapWorld and not db.opts.mapMinimap and Said("Map markers: off."))
+env.runTimers()
+env.ok("and the pins go", #env.worldPins == 0 and #env.miniPins == 0)
+why("map minimap")
+env.ok("/why map minimap toggles one", db.opts.mapMinimap and not db.opts.mapWorld
+	and Said("Map markers on the minimap: on"))
+why("map")
+env.ok("/why map with one on turns both off", not db.opts.mapWorld and not db.opts.mapMinimap)
+why("map world")
+env.ok("/why map world toggles the other", db.opts.mapWorld and not db.opts.mapMinimap
+	and Said("Map markers on the world map: on"))
+env.runTimers()
+env.ok("item pins are on", Labelled("!") ~= nil)
+why("map items")
+env.runTimers()
+env.ok("/why map items takes the item pins away", db.opts.mapItems == false and Labelled("!") == nil
+	and #env.worldPins > 0 and Said("Map markers for items you hold: off"))
+why("map items")
+
+env.runTimers()
+local shown, sampled = env.worldPins[1].icon, ns.SamplePin(env.widget("parent"), { numbers = { 3 } }, 32)
+local darkBody = Hex(ns.Themes.LIST[1].colors.PIN_DARK_BODY)
+why("map style dark")
+env.ok("/why map style dark", db.opts.mapStyle == "dark" and Said("Map marker style: dark."))
+env.ok("and repaints the pins shown, samples too", Color(shown.body) == darkBody and Color(sampled.body) == darkBody)
+why("map style plaid")
+env.ok("an unknown style explains itself", db.opts.mapStyle == "dark" and Said("theme, light or dark"))
+why("map style theme")
+env.ok("/why map style theme", db.opts.mapStyle == "theme" and Said("Map marker style: match theme.")
+	and Color(shown.body) ~= darkBody)
+env.ok("SetMapStyle refuses anything else", ns.SetMapStyle("plaid") == false and ns.SetMapStyle(nil) == false
+	and db.opts.mapStyle == "theme" and ns.SetMapStyle("light") == true)
+
+ns.SetOption("mapWorld", false)
+env.ok("changing a setting redraws the pins", RedrawsAfter(function() ns.SetOption("mapWorld", true) end)
+	and #env.worldPins > 0)
+
+why("help")
+local help = env.strip(table.concat(env.printed, "\n"))
+env.ok("/why help lists the map commands", help:find("/why map:", 1, true) and help:find("/why map world", 1, true)
+	and help:find("/why map minimap", 1, true) and help:find("/why map items", 1, true)
+	and help:find("/why map style", 1, true))
+
+-- the settings page: three ticks and the style dropdown
+local function Check(caption)
+	for _, f in ipairs(env.frames) do
+		local text = rawget(f, "caption")
+		if text and text._text == caption and rawget(f, "note") then return f end
+	end
+end
+local function Watch(check)
+	local enabled = check.SetEnabled
+	rawset(check, "SetEnabled", function(self, on) self._on = on; enabled(self, on) end)
+	rawset(check, "SetChecked", function(self, on) rawset(self, "_ticked", on) end)
+	return check
+end
+local function Picker()
+	for _, f in ipairs(env.frames) do
+		local value = rawget(f, "value")
+		if value and (value._text == "Match theme" or value._text == "Light" or value._text == "Dark") then
+			return f
+		end
+	end
+end
+
+why("settings")
+local world, mini, items = Check("On the world map"), Check("On the minimap"), Check("For items you hold")
+env.ok("the three ticks are there, with their notes", world and mini and items
+	and world.note._text == "Pins for your quests." and mini.note._text == "The same pins, near you."
+	and items.note._text == "Blue and yellow quest items.")
+local picker = Picker()
+env.ok("the style dropdown shows the setting", picker and picker.value._text == "Light")
+if world and mini and items and picker then
+	Watch(world); Watch(mini); Watch(items)
+	why("map")
+	why("map items")
+	why("map style dark")
+	env.ok("slash commands keep the ticks in step", rawget(world, "_ticked") == false
+		and rawget(mini, "_ticked") == false and rawget(items, "_ticked") == false)
+	env.ok("and the dropdown", picker.value._text == "Dark")
+	env.ok("the ticks are enabled", world._on and mini._on and items._on)
+	local match
+	for _, f in ipairs(env.frames) do
+		local label = rawget(f, "label")
+		if label and label._text == "Match theme" then match = f end
+	end
+	if match then match:GetScript("OnClick")(match) end
+	env.ok("picking in the dropdown sets the style", db.opts.mapStyle == "theme"
+		and picker.value._text == "Match theme")
+	world:GetScript("OnClick")(world) -- the mock's box always reads as ticked
+	env.runTimers()
+	env.ok("ticking a box turns the pins on", db.opts.mapWorld == true and #env.worldPins > 0)
+end
+env.ok("no errors from the settings", Errors() == 0)
+
+-- turned on without QuestieDB, and without the library: nothing drawn, no error, and the page says why
+for _, case in ipairs({ { "database", "Needs QuestieDB." }, { "library", "The map library did not load." } }) do
+	local missing, note = case[1], case[2]
+	ns, env = Fresh()
+	if missing == "database" then GetLibQuestieDB = nil else env.noMapLibs = true end
+	env.fire("ADDON_LOADED", "WhyDoIHaveThisItem"); env.fire("PLAYER_LOGIN"); env.fire("PLAYER_ENTERING_WORLD")
+	why("map")
+	env.runTimers()
+	env.ok("without the " .. missing .. ": nothing drawn, no error", ns.db.opts.mapWorld
+		and select(2, ns.MapPinsAvailable()) == missing and #env.worldPins == 0 and #env.miniPins == 0 and Errors() == 0)
+	why("settings")
+	local ticks = { Check("On the world map"), Check("On the minimap"), Check("For items you hold") }
+	local greyed = #ticks == 3
+	for _, check in ipairs(ticks) do Watch(check) end
+	why("map world")
+	for _, check in ipairs(ticks) do greyed = greyed and check._on == false end
+	env.ok("without the " .. missing .. ": the ticks are greyed and the note says why",
+		greyed and ticks[1].note._text == note and Errors() == 0)
+end
+
 for _, earlier in ipairs(envs) do
 	if earlier ~= env then env.failed = env.failed + earlier.failed end
 end

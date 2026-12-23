@@ -18,6 +18,7 @@ local HookQuestieTracker = ns.HookQuestieTracker
 local HookDestroy, NoteCursor, NoteHeld = ns.HookDestroy, ns.NoteCursor, ns.NoteHeld
 local CreateMinimapButton, OpenWindow = ns.CreateMinimapButton, ns.OpenWindow
 local SetOption, SetSize, ShowDump = ns.SetOption, ns.SetSize, ns.ShowDump
+local SetMapStyle = ns.SetMapStyle
 local RegisterOptionsPanel, ResetNumbers = ns.RegisterOptionsPanel, ns.ResetNumbers
 
 -- What this release brings, for the "Updated to" line at login. Update it every release.
@@ -33,6 +34,14 @@ local oldSave -- a save from before seenVersion existed (1.2.0 and earlier): the
 local function Toggle(key, label)
 	SetOption(key, not ns.db.opts[key])
 	print(PREFIX .. label .. ": " .. (ns.db.opts[key] and "|cff7dff5aon|r" or "|cffff5050off|r"))
+end
+
+-- /why map: with either map's pins on, both go off; otherwise both come on
+local function ToggleMaps()
+	local on = not (ns.db.opts.mapWorld or ns.db.opts.mapMinimap)
+	SetOption("mapWorld", on)
+	SetOption("mapMinimap", on)
+	print(PREFIX .. "Map markers: " .. (on and "|cff7dff5aon|r." or "|cffff5050off|r."))
 end
 
 SLASH_WHYDOIHAVETHISITEM1 = "/why"
@@ -85,6 +94,22 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		end
 	elseif msg == "minimap" then
 		Toggle("minimap", "Minimap button")
+	elseif msg == "map" then
+		ToggleMaps()
+	elseif msg == "map world" then
+		Toggle("mapWorld", "Map markers on the world map")
+	elseif msg == "map minimap" then
+		Toggle("mapMinimap", "Map markers on the minimap")
+	elseif msg == "map items" then
+		Toggle("mapItems", "Map markers for items you hold")
+	elseif msg == "map style" or msg:find("^map style ") then
+		local style = msg:match("^map style%s+(.+)$")
+		if style == "match theme" then style = "theme" end
+		if SetMapStyle(style) then
+			print(PREFIX .. "Map marker style: " .. (style == "theme" and "match theme" or style) .. ".")
+		else
+			print(PREFIX .. "Type /why map style theme, light or dark.")
+		end
 	elseif msg == "debug" then
 		Toggle("debug", "Debug messages in chat")
 	elseif msg == "dump" then
@@ -100,6 +125,11 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		print("   /why pinned text: text only, with no background")
 		print("   /why pinned tracked: the panel shows the quests you track, and the star tracks")
 		print("   /why minimap: show or hide the minimap button")
+		print("   /why map: quest markers on the world map and minimap, both on or both off")
+		print("   /why map world: markers on the world map only, on or off")
+		print("   /why map minimap: markers on the minimap only, on or off")
+		print("   /why map items: markers for the quest items you hold, on or off")
+		print("   /why map style theme, light or dark: how the markers look")
 		print("   /why bags: show or hide the quest numbers on your items")
 		print("   /why size small, normal or large: the size of the numbers and marks on your items")
 		print("   /why questlog: show or hide numbers in the quest log (" .. BANK_ICON
@@ -152,6 +182,7 @@ function handlers.ADDON_LOADED(name)
 			unknown = true, warn = true, questlog = true, debug = false, minimap = true,
 			tracker = true, theme = "parchment", bags = true, size = "normal", welcome = true, pinned = true,
 			pinOpacity = 100, pinTextOnly = false, pinTracked = false,
+			mapWorld = false, mapMinimap = false, mapItems = true, mapStyle = "theme",
 		}) do
 			if saved.opts[key] == nil then
 				saved.opts[key] = value

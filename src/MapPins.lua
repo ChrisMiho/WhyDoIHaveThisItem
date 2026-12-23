@@ -244,12 +244,14 @@ end
 
 local RefreshMapPins = Throttle(0.3, "map pins", Draw)
 
--- a theme change colors the pins where they are
-Themes.Register(function()
+-- colors the pins where they are: after a change of theme or of pin style
+local function RepaintPins()
 	for i = 1, worldUsed do Paint(worldFrames[i]) end
 	for i = 1, miniUsed do Paint(miniFrames[i]) end
 	for _, frame in ipairs(samples) do Paint(frame) end
-end)
+end
+
+Themes.Register(RepaintPins)
 
 -- Every redraw of the checklist and the Pinned quests panel redraws the pins too
 local RefreshLists = ns.RefreshList
@@ -264,4 +266,5 @@ ns.MapLibs = MapLibs
 ns.MapPinsAvailable = MapPinsAvailable
 ns.PinStyle = PinStyle
 ns.RefreshMapPins = RefreshMapPins
+ns.RepaintPins = RepaintPins
 ns.SamplePin = SamplePin
