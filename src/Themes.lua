@@ -16,6 +16,7 @@ local SLOTS = {
 	"BG", "BORDER", "TITLE_BG", "TITLE", "TEXT", "MUTED", "HEADER_BG", "HEADER_TEXT", "ROW_HOVER",
 	"DIVIDER", "BAR_TRACK", "BAR_FILL", "BAR_DONE", "SOURCE", "DRAWER_BG", "BUTTON_BG", "BUTTON_EDGE", "ACCENT",
 	"SECTION", -- a label with a rule after it (a zone on the Pinned quests panel): MUTED, or darker where faint
+	"PIN_LIGHT_FACE", "PIN_LIGHT_EDGE", "PIN_DARK_BODY", "PIN_DARK_EDGE", -- the two looks of a map pin
 }
 
 -- textures, all optional:
@@ -35,6 +36,7 @@ local LIST = {
 			DIVIDER = "7a5e3a", BAR_TRACK = "a48c64", BAR_FILL = "8a561a", BAR_DONE = "3c7a1c",
 			SOURCE = "1c3c8a", DRAWER_BG = "cab384", BUTTON_BG = "e4d4ae", BUTTON_EDGE = "7a5a30",
 			ACCENT = "e8a83c", SECTION = "3a2612",
+			PIN_LIGHT_FACE = "ecdcb2", PIN_LIGHT_EDGE = "5a3a18", PIN_DARK_BODY = "3a2612", PIN_DARK_EDGE = "d2bc90",
 		},
 		textures = { -- the quest log's paper, in a tooltip-style edge tinted brown
 			atlas = "QuestBG-Parchment",
@@ -50,6 +52,7 @@ local LIST = {
 			DIVIDER = "5a4f3c", BAR_TRACK = "141210", BAR_FILL = "c9a24a", BAR_DONE = "5fc24a",
 			SOURCE = "7fb8ff", DRAWER_BG = "201e1c", BUTTON_BG = "1a1816", BUTTON_EDGE = "8a7440",
 			ACCENT = "ffd100", SECTION = "a39a8a",
+			PIN_LIGHT_FACE = "dcd6c8", PIN_LIGHT_EDGE = "735a23", PIN_DARK_BODY = "141210", PIN_DARK_EDGE = "c9a24a",
 		},
 		textures = { -- the game's dialog boxes: dark stone, gold trim
 			bg = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -66,6 +69,7 @@ local LIST = {
 			DIVIDER = "2e2848", BAR_TRACK = "0a0912", BAR_FILL = "9c88e8", BAR_DONE = "7fd6a8",
 			SOURCE = "9fb4ff", DRAWER_BG = "100e1a", BUTTON_BG = "1b1830", BUTTON_EDGE = "4a4270",
 			ACCENT = "b9a4ff", SECTION = "8e88a8",
+			PIN_LIGHT_FACE = "dcd6f4", PIN_LIGHT_EDGE = "4a4270", PIN_DARK_BODY = "0b0a14", PIN_DARK_EDGE = "9c88e8",
 		},
 	},
 	{
@@ -77,6 +81,7 @@ local LIST = {
 			DIVIDER = "4a2a24", BAR_TRACK = "0e0b0a", BAR_FILL = "c0281e", BAR_DONE = "6fcf4a",
 			SOURCE = "8fb4e8", DRAWER_BG = "141010", BUTTON_BG = "241a18", BUTTON_EDGE = "6e2a20",
 			ACCENT = "ff4a36", SECTION = "a39484",
+			PIN_LIGHT_FACE = "eed9c0", PIN_LIGHT_EDGE = "8a1a12", PIN_DARK_BODY = "3a0d0a", PIN_DARK_EDGE = "c82c20",
 		},
 	},
 	{
@@ -88,6 +93,7 @@ local LIST = {
 			DIVIDER = "2c4170", BAR_TRACK = "081226", BAR_FILL = "d4a83a", BAR_DONE = "6fcf6a",
 			SOURCE = "8cc4ff", DRAWER_BG = "0b1630", BUTTON_BG = "13234a", BUTTON_EDGE = "8a6d2a",
 			ACCENT = "ffd56a", SECTION = "98a6c4",
+			PIN_LIGHT_FACE = "dfe7f6", PIN_LIGHT_EDGE = "1b2d55", PIN_DARK_BODY = "0a1428", PIN_DARK_EDGE = "b8902e",
 		},
 	},
 }

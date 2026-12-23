@@ -1,94 +1,252 @@
 --[[
-	Map pins: each quest's next step on the world map and the minimap, through
-	the HereBeDragons pin library in libs. For now these are plain test pins,
-	placed by /why map test to check that pins land in the right spot.
+	Map pins: draws the pins of MapSpots.lua on the world map and the minimap,
+	through the HereBeDragons pin library in libs. The art is a few white shapes
+	in media (scripts/make_pins.py), tinted here; the number or mark is text.
 --]]
 
 local _, ns = ...
 if ns.disabled then return end -- unsupported client, see Util.lua
 
-local Log, NextStep, PREFIX = ns.Log, ns.NextStep, ns.PREFIX
+local Log, Safe, Throttle, Themes = ns.Log, ns.Safe, ns.Throttle, ns.Themes
+local GetQuestieDB, MapSpots, PinLabel = ns.GetQuestieDB, ns.MapSpots, ns.PinLabel
 
 local REF = "WhyDoIHaveThisItem" -- the library files this addon's pins under this name
-local SIZE = 26 -- test pins are loud on purpose: a magenta square with the quest's number
+local WORLD_SIZE, MINI_SIZE = 24, 18
+local ART = "Interface\\AddOns\\WhyDoIHaveThisItem\\media\\"
 
-local looked, HBD, HBDPins
-local worldFrames, miniFrames = {}, {} -- the pin frames made so far, used again on the next placing
+-- The art is 64 across: a square body whose middle is 6 above the art's, with a point that ends
+-- 28 below it. A pin on a map is lifted by those 28, so that the point is on the spot.
+local ART_SIZE, BODY_UP, TIP_DOWN, BADGE_OUT, BADGE_UP = 64, 6, 28, 20, 24
+
+-- The marks' colors keep their meaning in every theme, so they are not theme slots
+local YELLOW, BLUE, BLUE_ON_DARK, GOLD, RED = "ffd100", "4da6ff", "7cc4ff", "ffd100", "e0281e"
+local CREAM, INK = "fff4d6", "1a1208" -- the dark pin's number; the writing on a mark color
+
+local missingLogged
+local worldFrames, miniFrames = {}, {} -- the pin frames made so far, used again on the next drawing
+local worldUsed, miniUsed = 0, 0       -- how many of them are on a map now
+local samples = {}                     -- pins shown outside the maps, repainted with the rest
 
 
--- The two pin libraries, or nil when either is missing. Looked up once.
+-- The two pin libraries, or nil when either is missing
 local function MapLibs()
-	if not looked then
-		looked = true
-		if LibStub then
-			HBD = LibStub("HereBeDragons-2.0", true)
-			HBDPins = LibStub("HereBeDragons-Pins-2.0", true)
-		end
-		if not (HBD and HBDPins) then Log("map pin libraries are missing") end
+	local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
+	local pins = LibStub and LibStub("HereBeDragons-Pins-2.0", true)
+	if HBD and pins then return HBD, pins end
+	if not missingLogged then
+		missingLogged = true
+		Log("map pin libraries are missing")
 	end
-	if HBD and HBDPins then return HBD, HBDPins end
 end
 
+local function MapPinsAvailable()
+	if not MapLibs() then return false, "library" end
+	if not GetQuestieDB() then return false, "database" end
+	return true
+end
+
+-- "light" or "dark": the setting, or by the theme when it is left on "Match theme"
+local function PinStyle()
+	local style = ns.db and ns.db.opts and ns.db.opts.mapStyle
+	if style == "light" or style == "dark" then return style end
+	return Themes.Current().id == "parchment" and "light" or "dark"
+end
+
+
+--[[ One pin frame ]]--
+
+local function Tint(texture, hex)
+	texture:SetVertexColor(Themes.ToRGB(hex))
+end
+
+local function SetColor(fontString, hex)
+	local r, g, b = Themes.ToRGB(hex)
+	fontString:SetTextColor(r, g, b, 1)
+end
+
+local function SetSize(fontString, size)
+	fontString:SetFont(STANDARD_TEXT_FONT, size, "OUTLINE")
+	fontString:SetShadowOffset(0, 0)
+end
+
+local function Text(frame, size, x, y)
+	local text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	SetSize(text, size)
+	text:SetPoint("CENTER", frame, "CENTER", x, y)
+	return text
+end
+
+local function Art(frame, file, layer, sublevel, size, x, y)
+	local texture = frame:CreateTexture(nil, layer, nil, sublevel)
+	texture:SetTexture(ART .. file)
+	texture:SetSize(size, size)
+	texture:SetPoint("CENTER", frame, "CENTER", x, y)
+	return texture
+end
+
+-- lift raises the art above the frame's middle, which is what a map puts on the spot
+local function NewFrame(parent, size, lift)
+	local frame = CreateFrame("Frame", nil, parent)
+	frame:SetSize(size, size)
+	local unit = size / ART_SIZE
+	local badgeX, badgeY = BADGE_OUT * unit, lift + BADGE_UP * unit
+	-- our own frame, so its parts may live on it
+	frame.size = size
+	frame.body = Art(frame, "pin-body", "ARTWORK", 0, size, 0, lift)
+	frame.edge = Art(frame, "pin-edge", "ARTWORK", 1, size, 0, lift)
+	frame.badge = Art(frame, "pin-badge", "OVERLAY", 0, size * 0.75, badgeX, badgeY)
+	frame.label = Text(frame, size / 2, 0, lift + BODY_UP * unit)
+	frame.badgeText = Text(frame, size * 0.35, badgeX, badgeY)
+	frame.badgeText:SetText("?")
+	return frame
+end
+
+-- Colors only, for the pin the frame already carries
+local function Paint(frame)
+	local pin = frame.pin
+	local dark = PinStyle() == "dark"
+	local marked = #(pin.numbers or {}) == 0 -- a "!" pin for a held item, not a numbered one
+	local mark = pin.kind == "again" and BLUE or YELLOW
+	local face, edge, ink
+	if dark then
+		face, edge = Themes.Hex("PIN_DARK_BODY"), Themes.Hex("PIN_DARK_EDGE")
+		ink = not marked and CREAM or (mark == BLUE and BLUE_ON_DARK or mark)
+	else
+		face, edge = marked and mark or Themes.Hex("PIN_LIGHT_FACE"), Themes.Hex("PIN_LIGHT_EDGE")
+		ink = marked and INK or edge
+	end
+	Tint(frame.body, face)
+	Tint(frame.edge, edge)
+	SetColor(frame.label, ink)
+	Tint(frame.badge, pin.ready and GOLD or RED)
+	SetColor(frame.badgeText, INK)
+end
+
+-- Everything the pin says: its label, badge and strength, then the colors
+local function Fill(frame, pin)
+	frame.pin = pin
+	local label = PinLabel(pin)
+	local size = frame.size
+	-- three characters and more are written smaller, to stay within the pin ("12/34")
+	SetSize(frame.label, #label > 2 and math.max(7, math.floor(size * 0.36 + 0.5)) or size / 2)
+	frame.label:SetText(label)
+	frame.badge:SetShown(pin.ready or pin.bank or false)
+	frame.badgeText:SetShown(pin.ready or false)
+	frame:SetAlpha(pin.faded and 0.5 or 1)
+	Paint(frame)
+end
+
+
+--[[ Hover ]]--
+
+local ShowTip = Safe("map pin tooltip", function(frame)
+	local pin = frame.pin
+	GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
+	for i, entry in ipairs(pin.lines) do
+		if i == 1 then
+			local first, rest = entry:match("^([^\n]*)\n?(.*)$")
+			-- a numbered pin's first line starts with its number already
+			if not first:find("^#") then first = PinLabel(pin) .. "  " .. first end
+			GameTooltip:SetText(first)
+			entry = rest
+		end
+		if entry ~= "" then GameTooltip:AddLine(entry, 1, 1, 1) end
+	end
+	GameTooltip:Show()
+end)
+
+local HideTip = Safe("map pin tooltip", function()
+	GameTooltip:Hide()
+end)
+
+-- a redraw can take the pin away from under the mouse
+local DropTip = Safe("map pin tooltip", function(frame)
+	if GameTooltip.IsOwned and GameTooltip:IsOwned(frame) then GameTooltip:Hide() end
+end)
+
 -- A frame shows in one place only, so the world map and the minimap each need their own
-local function PinFrame(frames, n)
+local function PooledFrame(frames, n, size)
 	local frame = frames[n]
 	if not frame then
-		frame = CreateFrame("Frame")
-		frame:SetSize(SIZE, SIZE)
-		local edge = frame:CreateTexture(nil, "BACKGROUND")
-		edge:SetAllPoints()
-		edge:SetColorTexture(0, 0, 0, 1)
-		local fill = frame:CreateTexture(nil, "BORDER")
-		fill:SetPoint("TOPLEFT", 2, -2)
-		fill:SetPoint("BOTTOMRIGHT", -2, 2)
-		fill:SetColorTexture(1, 0, 0.9, 1)
-		frame.label = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal") -- our own frame
-		frame.label:SetPoint("CENTER")
-		frame.label:SetTextColor(1, 1, 1, 1)
+		local lift = TIP_DOWN * size / ART_SIZE
+		frame = NewFrame(nil, size, lift)
+		-- the mouse area follows the lifted art; clicks go through to the map
+		frame:SetHitRectInsets(0, 0, -lift, lift)
+		frame:SetScript("OnEnter", ShowTip)
+		frame:SetScript("OnLeave", HideTip)
+		frame:SetScript("OnHide", DropTip)
+		if frame.SetMouseClickEnabled then frame:SetMouseClickEnabled(false) end
 		frames[n] = frame
 	end
 	return frame
 end
 
--- One plain pin on the next step of every numbered quest that has a known one, in place of any
--- pins placed before. Returns how many quests got one.
-local function TestMapPins()
-	local _, pins = MapLibs()
-	if not pins then return 0 end
-	pins:RemoveAllWorldMapIcons(REF)
-	pins:RemoveAllMinimapIcons(REF)
 
-	local placed = 0
-	local zones, order = {}, {} -- zone name -> { "#7", ... }, to say where to look
-	for number, slot in pairs(ns.db.slots) do
-		local place = NextStep(slot.id)
-		if place then
-			placed = placed + 1
-			local x, y = place.x / 100, place.y / 100 -- the database counts 0 to 100, the library 0 to 1
-			local world, mini = PinFrame(worldFrames, placed), PinFrame(miniFrames, placed)
-			world.label:SetText(number)
-			mini.label:SetText(number)
-			local shown = pins:AddWorldMapIconMap(REF, world, place.mapID, x, y)
-			-- shown anywhere in the zone, not held at the minimap's edge while out of range
-			pins:AddMinimapIconMap(REF, mini, place.mapID, x, y, true, false)
-			local zone = place.zone or ("map " .. tostring(place.mapID))
-			if not zones[zone] then
-				zones[zone] = {}
-				order[#order + 1] = zone
+--[[ Drawing ]]--
+
+-- A pin frame painted like the ones on the maps, on no map
+local function SamplePin(parent, pin, size)
+	local frame = NewFrame(parent, size, 0)
+	samples[#samples + 1] = frame
+	Fill(frame, pin)
+	return frame
+end
+
+local function Draw()
+	local _, library = MapLibs()
+	if not library then return end
+	library:RemoveAllWorldMapIcons(REF)
+	library:RemoveAllMinimapIcons(REF)
+	worldUsed, miniUsed = 0, 0
+
+	local opts = ns.db and ns.db.opts
+	if not (opts and (opts.mapWorld or opts.mapMinimap) and MapPinsAvailable()) then return end
+
+	for _, pin in ipairs(MapSpots(opts.mapItems ~= false)) do
+		local x, y = pin.x / 100, pin.y / 100 -- the database counts 0 to 100, the library 0 to 1
+		-- the library refuses a pin on a map it has no position data for: the frame is used again
+		if opts.mapWorld then
+			local frame = PooledFrame(worldFrames, worldUsed + 1, WORLD_SIZE)
+			Fill(frame, pin)
+			if library:AddWorldMapIconMap(REF, frame, pin.mapID, x, y) == false then
+				frame:Hide()
+			else
+				worldUsed = worldUsed + 1
 			end
-			-- the library refuses a pin when it has no position data for the map
-			table.insert(zones[zone], "#" .. tostring(number) .. (shown == false and " (refused)" or ""))
-			Log("test pin for quest", slot.id, place.mapID, place.x, place.y, shown == false and "refused" or "")
+		end
+		if opts.mapMinimap then
+			local frame = PooledFrame(miniFrames, miniUsed + 1, MINI_SIZE)
+			Fill(frame, pin)
+			-- not on the parent zone's map, and not held at the minimap's edge while out of range
+			if library:AddMinimapIconMap(REF, frame, pin.mapID, x, y, false, false) == false then
+				frame:Hide()
+			else
+				miniUsed = miniUsed + 1
+			end
 		end
 	end
-	table.sort(order)
-	for _, zone in ipairs(order) do
-		print(PREFIX .. zone .. ": " .. table.concat(zones[zone], ", "))
-	end
-	return placed
+end
+
+local RefreshMapPins = Throttle(0.3, "map pins", Draw)
+
+-- a theme change colors the pins where they are
+Themes.Register(function()
+	for i = 1, worldUsed do Paint(worldFrames[i]) end
+	for i = 1, miniUsed do Paint(miniFrames[i]) end
+	for _, frame in ipairs(samples) do Paint(frame) end
+end)
+
+-- Every redraw of the checklist and the Pinned quests panel redraws the pins too
+local RefreshLists = ns.RefreshList
+ns.RefreshList = function(...)
+	RefreshLists(...)
+	RefreshMapPins()
 end
 
 
 -- Shared with the other files
 ns.MapLibs = MapLibs
-ns.TestMapPins = TestMapPins
+ns.MapPinsAvailable = MapPinsAvailable
+ns.PinStyle = PinStyle
+ns.RefreshMapPins = RefreshMapPins
+ns.SamplePin = SamplePin

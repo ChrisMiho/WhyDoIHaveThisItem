@@ -17,7 +17,6 @@ local BANK_ICON, HookQuestLog, HookTooltip = ns.BANK_ICON, ns.HookQuestLog, ns.H
 local HookQuestieTracker = ns.HookQuestieTracker
 local HookDestroy, NoteCursor, NoteHeld = ns.HookDestroy, ns.NoteCursor, ns.NoteHeld
 local CreateMinimapButton, OpenWindow = ns.CreateMinimapButton, ns.OpenWindow
-local TestMapPins = ns.TestMapPins
 local SetOption, SetSize, ShowDump = ns.SetOption, ns.SetSize, ns.ShowDump
 local RegisterOptionsPanel, ResetNumbers = ns.RegisterOptionsPanel, ns.ResetNumbers
 
@@ -84,9 +83,6 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		if not ns.SetPinOpacity(msg:match("^pinned%s+(%S+)")) then
 			print(PREFIX .. "Type /why pinned and a number from 0 to 100, like /why pinned 60.")
 		end
-	elseif msg == "map test" then
-		local placed = TestMapPins()
-		print(PREFIX .. placed .. (placed == 1 and " test pin" or " test pins") .. " placed. Open the map to check them.")
 	elseif msg == "minimap" then
 		Toggle("minimap", "Minimap button")
 	elseif msg == "debug" then

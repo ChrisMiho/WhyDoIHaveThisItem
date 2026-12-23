@@ -32,7 +32,7 @@ for _, theme in ipairs(Themes.LIST) do
 		end
 	end
 end
-env.ok("every theme has every slot", allSlots and #Themes.SLOTS == 19)
+env.ok("every theme has every slot", allSlots and #Themes.SLOTS == 23)
 
 -- five themes in order
 local ids, names = {}, {}
@@ -46,6 +46,7 @@ env.ok("five themes in order", table.concat(ids, ",") == "parchment,stone,night,
 local PAIRS = {
 	{ "TEXT", "BG", 4.5 }, { "TEXT", "DRAWER_BG", 4.5 }, { "TEXT", "ROW_HOVER", 4.5 },
 	{ "MUTED", "BG", 3 }, { "MUTED", "DRAWER_BG", 3 }, { "SOURCE", "BG", 3 }, { "SECTION", "BG", 4.5 },
+	{ "PIN_LIGHT_EDGE", "PIN_LIGHT_FACE", 4.5 }, { "PIN_DARK_EDGE", "PIN_DARK_BODY", 3 },
 	{ "HEADER_TEXT", "HEADER_BG", 3 }, { "TITLE", "TITLE_BG", 3 }, { "ACCENT", "TITLE_BG", 3 },
 }
 local readable = true

@@ -29,7 +29,8 @@ function M.Load(repo)
 	function print(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end printed[#printed + 1] = table.concat(t, " ") end
 	
 	local FIELDS = { _color = true, _lines = true, _link = true, _text = true, TitleText = true, Text = true, text = true, info = true, isBag = true, questID = true,
-		_shadow = true, _disabledChecked = true, _w = true, _h = true, _alpha = true }
+		_shadow = true, _disabledChecked = true, _w = true, _h = true, _alpha = true,
+		_texture = true, _font = true }
 	local function widget(kind)
 		local o = { _kind = kind, _scripts = {}, _shown = true }
 		return setmetatable(o, { __index = function(t, k)
@@ -57,7 +58,9 @@ function M.Load(repo)
 			if k == "HasScript" then return function() return true end end
 			if k == "GetChecked" then return function() return true end end
 			if k == "CreateFontString" or k == "CreateTexture" or k == "CreateAnimationGroup" then return function() return widget(k) end end
-			if k == "SetColorTexture" or k == "SetTextColor" then return function(self, ...) self._color = { ... } end end
+			if k == "SetColorTexture" or k == "SetTextColor" or k == "SetVertexColor" then return function(self, ...) self._color = { ... } end end
+			if k == "SetTexture" then return function(self, t) self._texture = t end end
+			if k == "SetFont" then return function(self, ...) self._font = { ... } end end
 			if k == "SetShadowOffset" then return function(self, x, y) self._shadow = { x, y } end end
 			if k == "SetDisabledCheckedTexture" then return function(self, t) self._disabledChecked = t end end
 			if k == "GetStringWidth" then return function() return 100 end end
@@ -338,7 +341,12 @@ function M.Load(repo)
 	-- the map pin libraries: the real ones need the game, so these record the pins they are given
 	env.worldPins, env.miniPins = {}, {}
 	local function Recorder(list)
-		return function(_, _, icon, mapID, x, y) list[#list + 1] = { icon = icon, mapID = mapID, x = x, y = y } end
+		return function(_, _, icon, mapID, x, y)
+			-- the real library refuses a map it has no position data for
+			if mapID == env.refusedMap then return false end
+			list[#list + 1] = { icon = icon, mapID = mapID, x = x, y = y }
+			return true
+		end
 	end
 	local libs = {
 		["HereBeDragons-2.0"] = {},
