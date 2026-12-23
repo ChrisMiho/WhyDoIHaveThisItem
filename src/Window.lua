@@ -282,6 +282,8 @@ local OPTIONS = {
 local NO_TRACKER = "Needs Questie's tracker."
 local SIZE_LABEL = { small = "Small", normal = "Normal", large = "Large" }
 
+local groupTop = {} -- how far down the settings page each group starts, by its heading
+
 local function BuildSettings(parent)
 	local y = Heading(parent, "Theme", -4)
 	local picker = Skin.ThemePicker(parent, PAGE_WIDTH, Themes.Set)
@@ -303,6 +305,7 @@ local function BuildSettings(parent)
 	local checks, sliders = {}, {}
 	local styles -- the pin style's dropdown, under the map ticks
 	for _, group in ipairs(OPTIONS) do
+		groupTop[group[1]] = -y
 		y = Heading(parent, group[1], y)
 		for i = 2, #group do
 			local key, label, note = group[i][1], group[i][2], group[i][3]
@@ -751,6 +754,23 @@ local function OpenWindow(want)
 	end
 end
 
+-- The settings page, opened and never closed (OpenWindow toggles), in front; scrolled to the group
+-- under that heading when one is named
+local function ShowSettings(group)
+	if not (frame and frame:IsShown() and page == "settings") then
+		OpenWindow("settings")
+	end
+	frame:Raise()
+	local top = groupTop[group]
+	if not top then return end
+	-- a frame later: a page just built does not know its scroll range yet
+	ns.After(0, "settings scroll", function()
+		local scroll = pages.settings
+		scroll:SetVerticalScroll(math.min(top, math.max(scroll:GetVerticalScrollRange() or 0, 0)))
+		scroll.update()
+	end)
+end
+
 
 --[[ Debug dump (text that can be selected and copied) ]]--
 
@@ -993,10 +1013,7 @@ local function RegisterOptionsPanel()
 	open:SetPoint("TOPLEFT", about, "BOTTOMLEFT", 0, -16)
 	open:SetText("Open the settings")
 	open:SetScript("OnClick", Safe("options entry", function()
-		if not (frame and frame:IsShown() and page == "settings") then -- OpenWindow toggles: never close here
-			OpenWindow("settings")
-		end
-		frame:Raise() -- the game's options panel is on the same layer
+		ShowSettings() -- in front: the game's options panel is on the same layer
 	end))
 	local hint = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
 	hint:SetPoint("LEFT", open, "RIGHT", 12, 0)
@@ -1017,6 +1034,7 @@ ns.ScrollArea = ScrollArea
 ns.RegisterOptionsPanel = RegisterOptionsPanel
 ns.ResetNumbers = ResetNumbers
 ns.OpenWindow = OpenWindow
+ns.ShowSettings = ShowSettings
 ns.RefreshList = RefreshList
 ns.SetOption = SetOption
 ns.SetSize = SetSize

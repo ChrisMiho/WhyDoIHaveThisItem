@@ -179,7 +179,7 @@ function handlers.ADDON_LOADED(name)
 			and ((type(saved.slots) == "table" and next(saved.slots) ~= nil)
 				or (type(saved.opts) == "table" and next(saved.opts) ~= nil))
 		for _, key in ipairs({ "slots", "bank", "opts", "log", "history", "collapsed", "window", "destroyed",
-			"pins", "pinNext", "pinWindow" }) do
+			"pins", "pinNext", "pinWindow", "news" }) do
 			if type(saved[key]) ~= "table" then
 				saved[key] = {}
 			end
@@ -237,6 +237,9 @@ function handlers.PLAYER_LOGIN()
 		print(TITLE .. " " .. VERSION .. " \194\183 Type |cffffffff/why|r to get started.")
 	end
 	ns.db.seenVersion = VERSION
+	-- every login of a character that had the addon, not only the update's: news that could not be
+	-- shown yet (no QuestieDB, a fight, left unanswered) is still due
+	ns.ShowNews(type(seen) == "string" or oldSave)
 end
 
 function handlers.PLAYER_ENTERING_WORLD()
@@ -276,9 +279,10 @@ function handlers.QUEST_WATCH_LIST_CHANGED()
 	ns.WatchChanged()
 end
 
--- the fight is over: the game's tracker can be hidden or shown again
+-- the fight is over: the game's tracker can be hidden or shown again, and a popup may show
 function handlers.PLAYER_REGEN_ENABLED()
 	ns.ApplyGameTracker()
+	ns.ShowWaitingNews()
 end
 
 function handlers.QUEST_ACCEPTED(a, b)

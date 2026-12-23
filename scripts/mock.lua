@@ -87,6 +87,7 @@ function M.Load(repo)
 	function GetRealZoneText() return "Mount Hyjal" end
 	function GetBuildInfo() return "1.60.1", "71346", "", 16001 end
 	function GetCursorPosition() return 10, 10 end
+	function InCombatLockdown() return env.combat == true end
 	function UnitLevel() return env.level or 60 end
 	function UnitRace() return "Orc", "Orc", 2 end
 	function UnitClass() return "Warlock", "WARLOCK", 9 end
