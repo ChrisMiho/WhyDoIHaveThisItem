@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Hide the game's tracker**: keeps the game's own quest tracker off the screen, for when the Pinned quests panel is your tracker. Tick it in the settings under Pinned quests, or type `/why pinned hidetracker`. Off by default.
 - The Pinned quests panel collapses to its title bar: click the dash beside the ×, and the plus to open it again.
 - The Pinned quests panel groups its quests by zone, with the zone's name above each group and the zone you are in first.
 

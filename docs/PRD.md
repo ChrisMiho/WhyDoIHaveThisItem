@@ -442,6 +442,14 @@ light text, as on Questie's tracker; the slider has nothing to set then.
   track every quest by itself. A tracked quest follows its chain like a pin:
   turned in, the next quest of its chain is tracked once it is in the log. The
   starred pins are kept for when the setting is turned off.
+- **Hide the game's tracker** (a setting, or `/why pinned hidetracker`; off by
+  default): for players who use this panel as their quest tracker. The game
+  shows its own tracker again on every update and forgets across a `/reload`
+  that it was minimized, so while the setting is on the addon hides it each
+  time it shows. Turned off, the tracker is shown again at once. In combat the
+  tracker is never hidden or shown, only made invisible; the rest happens when
+  the fight ends. While Questie's tracker is on, Questie hides the game's
+  tracker itself and the setting does nothing.
 - Only quests in the log can be pinned. The panel reads the checklist's own
   rows: it never answers differently from the checklist.
 

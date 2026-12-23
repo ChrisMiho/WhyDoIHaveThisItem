@@ -59,6 +59,7 @@ read_globals = {
 	"GetRealZoneText",
 	"GetTime",
 	"ITEM_QUALITY_COLORS",
+	"InCombatLockdown",
 	"InterfaceOptions_AddCategory",
 	"IsQuestFlaggedCompleted",
 	"IsShiftKeyDown",

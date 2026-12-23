@@ -37,12 +37,18 @@ local function PinsAreTracked()
 	return ns.db and ns.db.opts.pinTracked == true or false
 end
 
+-- Questie's tracker is switched on in Questie's settings
+local function QuestieTrackerOn()
+	local Questie = _G.Questie
+	return type(Questie) == "table" and type(Questie.db) == "table" and type(Questie.db.profile) == "table"
+		and Questie.db.profile.trackerEnabled and true or false
+end
+
 -- Questie's tracker, while it is on: it keeps its own list, which can track a quest the game's
 -- watch list does not hold (its "track every quest" mode)
 local function QuestieTracker()
-	local Questie, loader = _G.Questie, _G.QuestieLoader
-	if not (type(Questie) == "table" and type(Questie.db) == "table" and type(Questie.db.profile) == "table"
-		and Questie.db.profile.trackerEnabled and type(loader) == "table" and type(loader.ImportModule) == "function") then
+	local loader = _G.QuestieLoader
+	if not (QuestieTrackerOn() and type(loader) == "table" and type(loader.ImportModule) == "function") then
 		return nil
 	end
 	local ok, tracker = pcall(loader.ImportModule, loader, "QuestieTracker")
@@ -104,6 +110,50 @@ local function HookQuestieTracking()
 	end
 	Log("Questie tracker's tracking heard")
 end
+
+
+--[[ The game's own tracker: kept hidden while the setting is on (db.opts.hideTracker) ]]--
+
+-- The game shows its tracker again by itself, on every update that finds something to list, and it
+-- forgets across a /reload that it was minimized. So it is hidden again each time it shows. In
+-- combat the frame may be protected and is never hidden or shown: it is made invisible, which is
+-- allowed, and the rest waits for the end of the fight (PLAYER_REGEN_ENABLED, in Init.lua).
+-- While Questie's tracker is on, Questie hides the game's tracker itself: it is left alone.
+local gameTrackerHooked = false
+local gameTrackerHidden = false -- hidden or made invisible by this addon, so it is the addon's to give back
+
+local ApplyGameTracker
+ApplyGameTracker = Safe("game tracker", function()
+	local tracker = _G.ObjectiveTrackerFrame
+	if not ns.db or type(tracker) ~= "table" or type(tracker.Hide) ~= "function" then return end
+	if QuestieTrackerOn() then return end
+	local combat = InCombatLockdown and InCombatLockdown() and true or false
+
+	if ns.db.opts.hideTracker then
+		if not gameTrackerHooked then
+			gameTrackerHooked = true
+			tracker:HookScript("OnShow", ApplyGameTracker)
+			Log("game tracker: its OnShow is heard")
+		end
+		if not tracker:IsShown() then return end
+		gameTrackerHidden = true
+		tracker:SetAlpha(0)
+		if combat then
+			Log("game tracker: invisible, hidden once the fight ends")
+		else
+			tracker:Hide()
+		end
+	elseif gameTrackerHidden then
+		tracker:SetAlpha(1)
+		if not tracker:IsShown() then
+			if combat then return end -- shown once the fight ends
+			-- with nothing to list it shows its bare header, until the game's next update hides it
+			tracker:Show()
+		end
+		gameTrackerHidden = false
+		Log("game tracker: given back")
+	end
+end)
 
 
 --[[ Which quests are pinned ]]--
@@ -500,4 +550,6 @@ ns.PinOpacity = Opacity
 ns.PinTextOnly = TextOnly
 ns.PinsAreTracked = PinsAreTracked
 ns.WatchChanged = WatchChanged
+ns.ApplyGameTracker = ApplyGameTracker
+ns.QuestieTrackerOn = QuestieTrackerOn
 ns.PinnedPanel = function() return panel end -- for the tests

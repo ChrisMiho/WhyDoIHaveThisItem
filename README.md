@@ -105,6 +105,9 @@ background altogether and shows just white text, like Questie's tracker.
 **Tracked quests** in the settings (or `/why pinned tracked`) makes the panel show the
 quests you track instead, in Questie's tracker or the quest log, and the star tracks and
 untracks them. Turn in a tracked quest and the next quest of its chain gets tracked too.
+**Hide the game's tracker** in the settings (or `/why pinned hidetracker`) keeps the game's
+own quest tracker off the screen, if you use this panel in its place. It is off by default,
+and does nothing while Questie's tracker is on, which hides it already.
 
 When you turn in a pinned quest, the next quest of its chain gets pinned as
 soon as you pick it up, so one pin covers a whole attunement. Abandoning a
@@ -148,6 +151,7 @@ settings.
 | `/why pinned` | Shows or hides the Pinned quests panel. Pin a quest with the star on its row in the checklist. |
 | `/why pinned 60` | How much of the Pinned quests panel's background shows, from 0 to 100. |
 | `/why pinned tracked` | The Pinned quests panel shows the quests you track, and the star tracks and untracks. Again for the starred quests. |
+| `/why pinned hidetracker` | Keeps the game's own quest tracker hidden. Again to show it. |
 | `/why pinned text` | Text only on the Pinned quests panel: no background, white text. Again to bring the background back. |
 | `/why minimap` | Toggles the minimap button. |
 | `/why map` | Quest markers on the world map and minimap: both on, or both off if either was on. |

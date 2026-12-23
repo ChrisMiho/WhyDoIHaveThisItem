@@ -209,6 +209,7 @@ local function SetOption(key, value)
 	end
 	if ns.RefreshPinned then -- Pinned.lua loads after this file
 		ns.RefreshPinned()
+		ns.ApplyGameTracker()
 	end
 	if RefreshSettings then
 		RefreshSettings()
@@ -253,6 +254,7 @@ end
 local TRACKER_NOTE = "On each quest you track."
 local WORLD_PINS_NOTE = "Pins for your quests."
 local NO_PINS = { database = "Needs QuestieDB.", library = "The map library did not load." }
+local HIDE_NOTE, HIDE_QUESTIE_NOTE = "Use this panel in its place.", "Questie's tracker hides it."
 local OPTIONS = {
 	{ "Numbers",
 		{ "bags", "On your items", "In your bags and bank." },
@@ -266,6 +268,7 @@ local OPTIONS = {
 	{ "Pinned quests",
 		{ "pinned", "Show the panel", "Pin quests from the list." },
 		{ "pinTracked", "Tracked quests", "Shows the quests you track." },
+		{ "hideTracker", "Hide the game's tracker", HIDE_NOTE },
 		{ "pinTextOnly", "Text only", "No background, light text." },
 		{ "pinOpacity", "Background", slider = true } },
 	{ "Map markers",
@@ -370,6 +373,9 @@ local function BuildSettings(parent)
 		local hasTracker = status.questieTracker and true or false
 		checks.tracker:SetEnabled(hasTracker)
 		checks.tracker.note:SetText(hasTracker and TRACKER_NOTE or NO_TRACKER)
+		-- while Questie's tracker is on, Questie hides the game's tracker and this setting does nothing
+		local questieHides = ns.QuestieTrackerOn and ns.QuestieTrackerOn()
+		checks.hideTracker.note:SetText(questieHides and HIDE_QUESTIE_NOTE or HIDE_NOTE)
 		for i, size in ipairs(SIZE_ORDER) do
 			if size == StampSize() then sizes:SetValue(i) end
 		end

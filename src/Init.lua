@@ -88,6 +88,11 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		Toggle("pinTextOnly", "Pinned quests as text only")
 	elseif msg == "pinned tracked" or msg == "pinned track" then
 		Toggle("pinTracked", "Your tracked quests on the panel")
+	elseif msg == "pinned hidetracker" or msg == "pinned hide tracker" then
+		Toggle("hideTracker", "Hiding the game's own quest tracker")
+		if ns.db.opts.hideTracker and ns.QuestieTrackerOn() then
+			print(PREFIX .. "Questie's tracker is on and hides it already.")
+		end
 	elseif msg:match("^pinned ") then -- the panel's background, in percent
 		if not ns.SetPinOpacity(msg:match("^pinned%s+(%S+)")) then
 			print(PREFIX .. "Type /why pinned and a number from 0 to 100, like /why pinned 60.")
@@ -124,6 +129,7 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		print("   /why pinned 60: how much of its background shows, from 0 to 100")
 		print("   /why pinned text: text only, with no background")
 		print("   /why pinned tracked: the panel shows the quests you track, and the star tracks")
+		print("   /why pinned hidetracker: keep the game's own quest tracker hidden")
 		print("   /why minimap: show or hide the minimap button")
 		print("   /why map: quest markers on the world map and minimap, both on or both off")
 		print("   /why map world: markers on the world map only, on or off")
@@ -154,7 +160,7 @@ for _, event in ipairs({
 	"QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN",
 	"BAG_UPDATE_DELAYED", "PLAYERBANKSLOTS_CHANGED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
 	"CURSOR_CHANGED", "DELETE_ITEM_CONFIRM", "TRANSMOG_COLLECTION_UPDATED", "TRANSMOG_COLLECTION_SOURCE_ADDED",
-	"QUEST_WATCH_LIST_CHANGED",
+	"QUEST_WATCH_LIST_CHANGED", "PLAYER_REGEN_ENABLED",
 }) do
 	-- an event this client lacks must not break the rest
 	if not pcall(frame.RegisterEvent, frame, event) then
@@ -181,7 +187,7 @@ function handlers.ADDON_LOADED(name)
 		for key, value in pairs({
 			unknown = true, warn = true, questlog = true, debug = false, minimap = true,
 			tracker = true, theme = "parchment", bags = true, size = "normal", welcome = true, pinned = true,
-			pinOpacity = 100, pinTextOnly = false, pinTracked = false,
+			pinOpacity = 100, pinTextOnly = false, pinTracked = false, hideTracker = false,
 			mapWorld = false, mapMinimap = false, mapItems = true, mapStyle = "theme",
 		}) do
 			if saved.opts[key] == nil then
@@ -205,6 +211,8 @@ function handlers.ADDON_LOADED(name)
 		end
 		wipe(earlyLog)
 		RebuildIndex()
+	elseif name == "Blizzard_ObjectiveTracker" then -- the game's tracker, should it load after this addon
+		ns.ApplyGameTracker()
 	end
 	HookBagnon()
 end
@@ -232,6 +240,7 @@ function handlers.PLAYER_LOGIN()
 end
 
 function handlers.PLAYER_ENTERING_WORLD()
+	ns.ApplyGameTracker() -- login, /reload and every loading screen
 	RememberBags()
 	QueueSync(1)
 	if not ns.settled then
@@ -265,6 +274,11 @@ end
 -- a quest tracked or untracked: with the pins the tracked quests, the panel follows
 function handlers.QUEST_WATCH_LIST_CHANGED()
 	ns.WatchChanged()
+end
+
+-- the fight is over: the game's tracker can be hidden or shown again
+function handlers.PLAYER_REGEN_ENABLED()
+	ns.ApplyGameTracker()
 end
 
 function handlers.QUEST_ACCEPTED(a, b)
