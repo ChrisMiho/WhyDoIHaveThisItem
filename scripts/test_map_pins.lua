@@ -1,8 +1,16 @@
 -- Map pins: the pin libraries, and the numbered pins drawn on the world map and minimap
 local M = dofile((arg[1] or ".") .. "/scripts/mock.lua")
 
-local function Load()
+-- each Load counts its own failures, and this file loads several: add them up for the exit code
+local envs = {}
+local function Fresh()
 	local ns, env = M.Load(arg[1] or ".")
+	envs[#envs + 1] = env
+	return ns, env
+end
+
+local function Load()
+	local ns, env = Fresh()
 	env.AddMapQuests()
 	env.AddMapItems()
 	local fire = env.fire
@@ -32,6 +40,12 @@ local function Find(test)
 	end
 end
 local function Labelled(text) return Find(function(icon) return icon.label._text == text end) end
+local function Outline(region) return region._font and region._font[3] end
+-- the frame and the art stretched over it are both this size
+local function Sized(frame, w, h)
+	return frame:GetWidth() == w and frame:GetHeight() == h and frame.body:GetWidth() == w
+		and frame.body:GetHeight() == h and frame.edge:GetWidth() == w and frame.edge:GetHeight() == h
+end
 
 env.ok("libraries found", ns.MapLibs() ~= nil)
 env.ok("the pins are available", ns.MapPinsAvailable() == true)
@@ -87,6 +101,10 @@ env.ok("other pins are not", numbered and numbered:GetAlpha() == 1)
 env.ok("the art comes from media", numbered and numbered.body._texture:find("media\\pin%-body")
 	and numbered.edge._texture:find("media\\pin%-edge") and numbered.badge._texture:find("media\\pin%-badge"))
 
+env.ok("dark writing on a light pin has no outline", numbered and yellow and blue
+	and Outline(numbered.label) == "" and Outline(yellow.label) == "" and Outline(blue.label) == "")
+env.ok("nor has the dark ? on the gold badge", numbered and Outline(numbered.badgeText) == "")
+
 -- hover
 local ready = Find(function(icon) return icon.badgeText:IsShown() end)
 ready:GetScript("OnEnter")(ready)
@@ -117,7 +135,11 @@ env.ok("a style change repaints shown pins without a new draw", #env.worldPins =
 env.ok("dark numbered pin: a cream number", Color(numbered.label) == Hex("fff4d6") .. ",1")
 env.ok("dark mark pins: dark body, the mark's color on the !", Color(yellow.body) == Hex(dark.PIN_DARK_BODY)
 	and Color(yellow.label) == Hex("ffd100") .. ",1" and Color(blue.label) == Hex("7cc4ff") .. ",1")
+env.ok("light writing on a dark pin is outlined", Outline(numbered.label) == "OUTLINE"
+	and Outline(yellow.label) == "OUTLINE" and Outline(blue.label) == "OUTLINE")
+env.ok("the dark ? stays without one", Outline(numbered.badgeText) == "")
 ns.Themes.Set("parchment")
+env.ok("and the outline goes again on a light pin", Outline(numbered.label) == "" and Outline(yellow.label) == "")
 
 db.opts.mapItems = false
 Draw()
@@ -130,7 +152,7 @@ env.ok("items unset means on", Labelled("!") ~= nil)
 local parent, onMap = env.widget("parent"), #env.worldPins
 local sample = ns.SamplePin(parent, { numbers = { 3, 7 }, ready = true }, 32)
 env.ok("a sample pin carries the pin's label", sample.label._text == ns.PinLabel({ numbers = { 3, 7 } }))
-env.ok("at the asked size, with its badge", sample:GetWidth() == 32 and sample.badge:IsShown())
+env.ok("at the asked size, with its badge", Sized(sample, 48, 32) and sample.badge:IsShown())
 env.ok("and on no map", #env.worldPins == onMap)
 
 -- the pins follow the checklist's redraws
@@ -139,9 +161,27 @@ ns.RefreshList()
 env.runTimers()
 local two = Labelled("12/34")
 env.ok("a redraw of the list redraws the pins", two ~= nil and Labelled("1") == nil)
-env.ok("two-digit and merged labels are set as text", two ~= nil)
-local short = ns.SamplePin(parent, { numbers = { 7 } }, 24)
-env.ok("a long label gets a smaller font", two and two.label._font[2] < short.label._font[2])
+local miniTwo
+for _, pin in ipairs(env.miniPins) do
+	if pin.icon.label._text == "12/34" then miniTwo = pin.icon end
+end
+env.ok("a long label widens the pin, on both maps", two and miniTwo and Sized(two, 36, 24) and Sized(miniTwo, 27, 18))
+env.ok("and is written smaller", two and miniTwo and two.label._font[2] == 10 and miniTwo.label._font[2] == 8)
+local square, short = true, 0
+for _, pin in ipairs(env.worldPins) do
+	if #pin.icon.label._text <= 2 then
+		short = short + 1
+		square = square and Sized(pin.icon, 24, 24) and pin.icon.label._font[2] == 12
+	end
+end
+env.ok("a label of one or two characters keeps the square pin", short > 0 and square)
+env.ok("a two-digit number is square too", Sized(ns.SamplePin(parent, { numbers = { 40 } }, 24), 24, 24))
+env.ok("12+ is wide", Sized(ns.SamplePin(parent, { numbers = { 12, 13, 14 } }, 24), 36, 24))
+ns.db.slots = { [1] = { id = 103, title = "Ready One" } }
+Draw()
+local reused = true
+for _, pin in ipairs(env.worldPins) do reused = reused and Sized(pin.icon, 24, 24) end
+env.ok("a frame that was wide is square again for a short label", Labelled("1") ~= nil and reused)
 
 env.ok("turning both off removes the pins", (function()
 	db.opts.mapWorld, db.opts.mapMinimap = false, false
@@ -155,7 +195,7 @@ env.ok("without the library: not available, and no error",
 	select(2, ns.MapPinsAvailable()) == "library" and Errors() == 0)
 
 -- without the database there are no spots
-ns, env = M.Load(arg[1] or ".")
+ns, env = Fresh()
 GetLibQuestieDB = nil
 env.fire("ADDON_LOADED", "WhyDoIHaveThisItem")
 local available, why = ns.MapPinsAvailable()
@@ -171,7 +211,7 @@ env.ok("a refused pin is not kept", #env.worldPins == 0 and #env.miniPins == 0 a
 env.ok("and no error", Errors() == 0)
 
 -- without the libraries nothing is placed and nothing breaks
-ns, env = M.Load(arg[1] or ".")
+ns, env = Fresh()
 env.noMapLibs = true
 env.fire("ADDON_LOADED", "WhyDoIHaveThisItem")
 ns.db.opts.mapWorld = true
@@ -179,4 +219,7 @@ Draw()
 env.ok("no libraries", ns.MapLibs() == nil)
 env.ok("no pins without them", #env.worldPins == 0 and Errors() == 0)
 
+for _, earlier in ipairs(envs) do
+	if earlier ~= env then env.failed = env.failed + earlier.failed end
+end
 env.Finish()

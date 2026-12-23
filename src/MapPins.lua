@@ -11,12 +11,14 @@ local Log, Safe, Throttle, Themes = ns.Log, ns.Safe, ns.Throttle, ns.Themes
 local GetQuestieDB, MapSpots, PinLabel = ns.GetQuestieDB, ns.MapSpots, ns.PinLabel
 
 local REF = "WhyDoIHaveThisItem" -- the library files this addon's pins under this name
-local WORLD_SIZE, MINI_SIZE = 24, 18
+local WORLD_SIZE, MINI_SIZE = 24, 18 -- a pin's height, and its width with a label of up to two characters
+local WIDE = 1.5                     -- times as wide for a longer label ("3/7", "12/34")
+local LONG_TEXT = 0.42               -- the longer label's font size, as a share of the height
 local ART = "Interface\\AddOns\\WhyDoIHaveThisItem\\media\\"
 
--- The art is 64 across: a square body whose middle is 6 above the art's, with a point that ends
+-- The art is 64 across: a square body whose middle is 8 above the art's, with a point that ends
 -- 28 below it. A pin on a map is lifted by those 28, so that the point is on the spot.
-local ART_SIZE, BODY_UP, TIP_DOWN, BADGE_OUT, BADGE_UP = 64, 6, 28, 20, 24
+local ART_SIZE, BODY_UP, TIP_DOWN, BADGE_OUT, BADGE_UP = 64, 8, 28, 27, 28
 
 -- The marks' colors keep their meaning in every theme, so they are not theme slots
 local YELLOW, BLUE, BLUE_ON_DARK, GOLD, RED = "ffd100", "4da6ff", "7cc4ff", "ffd100", "e0281e"
@@ -64,44 +66,54 @@ local function SetColor(fontString, hex)
 	fontString:SetTextColor(r, g, b, 1)
 end
 
-local function SetSize(fontString, size)
-	fontString:SetFont(STANDARD_TEXT_FONT, size, "OUTLINE")
+-- Only light writing is outlined: black around dark ink fills the letters in
+local function SetFontSize(fontString, size, outlined)
+	fontString:SetFont(STANDARD_TEXT_FONT, size, outlined and "OUTLINE" or "")
 	fontString:SetShadowOffset(0, 0)
 end
 
 local function Text(frame, size, x, y)
 	local text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	SetSize(text, size)
+	SetFontSize(text, size)
 	text:SetPoint("CENTER", frame, "CENTER", x, y)
 	return text
 end
 
-local function Art(frame, file, layer, sublevel, size, x, y)
+local function Art(frame, file, layer, sublevel, x, y)
 	local texture = frame:CreateTexture(nil, layer, nil, sublevel)
 	texture:SetTexture(ART .. file)
-	texture:SetSize(size, size)
 	texture:SetPoint("CENTER", frame, "CENTER", x, y)
 	return texture
+end
+
+-- The frame and the art stretched over it; the badge stays round, on the top right corner
+local function SetWidth(frame, width)
+	local size = frame.size
+	frame:SetSize(width, size)
+	frame.body:SetSize(width, size)
+	frame.edge:SetSize(width, size)
+	local x, y = BADGE_OUT * width / ART_SIZE, frame.lift + BADGE_UP * size / ART_SIZE
+	frame.badge:SetPoint("CENTER", frame, "CENTER", x, y)
+	frame.badgeText:SetPoint("CENTER", frame, "CENTER", x, y)
 end
 
 -- lift raises the art above the frame's middle, which is what a map puts on the spot
 local function NewFrame(parent, size, lift)
 	local frame = CreateFrame("Frame", nil, parent)
-	frame:SetSize(size, size)
-	local unit = size / ART_SIZE
-	local badgeX, badgeY = BADGE_OUT * unit, lift + BADGE_UP * unit
 	-- our own frame, so its parts may live on it
-	frame.size = size
-	frame.body = Art(frame, "pin-body", "ARTWORK", 0, size, 0, lift)
-	frame.edge = Art(frame, "pin-edge", "ARTWORK", 1, size, 0, lift)
-	frame.badge = Art(frame, "pin-badge", "OVERLAY", 0, size * 0.75, badgeX, badgeY)
-	frame.label = Text(frame, size / 2, 0, lift + BODY_UP * unit)
-	frame.badgeText = Text(frame, size * 0.35, badgeX, badgeY)
+	frame.size, frame.lift = size, lift
+	frame.body = Art(frame, "pin-body", "ARTWORK", 0, 0, lift)
+	frame.edge = Art(frame, "pin-edge", "ARTWORK", 1, 0, lift)
+	frame.badge = Art(frame, "pin-badge", "OVERLAY", 0, 0, 0) -- placed by SetWidth
+	frame.badge:SetSize(size * 0.75, size * 0.75)
+	frame.label = Text(frame, size / 2, 0, lift + BODY_UP * size / ART_SIZE)
+	frame.badgeText = Text(frame, size * 0.35, 0, 0)
 	frame.badgeText:SetText("?")
+	SetWidth(frame, size)
 	return frame
 end
 
--- Colors only, for the pin the frame already carries
+-- Colors and outline only, for the pin the frame already carries
 local function Paint(frame)
 	local pin = frame.pin
 	local dark = PinStyle() == "dark"
@@ -117,6 +129,7 @@ local function Paint(frame)
 	end
 	Tint(frame.body, face)
 	Tint(frame.edge, edge)
+	SetFontSize(frame.label, frame.fontSize, dark) -- every ink on a dark pin is light
 	SetColor(frame.label, ink)
 	Tint(frame.badge, pin.ready and GOLD or RED)
 	SetColor(frame.badgeText, INK)
@@ -127,8 +140,10 @@ local function Fill(frame, pin)
 	frame.pin = pin
 	local label = PinLabel(pin)
 	local size = frame.size
-	-- three characters and more are written smaller, to stay within the pin ("12/34")
-	SetSize(frame.label, #label > 2 and math.max(7, math.floor(size * 0.36 + 0.5)) or size / 2)
+	-- three characters and more get a wider pin and smaller writing
+	local long = #label > 2
+	SetWidth(frame, long and size * WIDE or size)
+	frame.fontSize = long and math.floor(size * LONG_TEXT + 0.5) or size / 2
 	frame.label:SetText(label)
 	frame.badge:SetShown(pin.ready or pin.bank or false)
 	frame.badgeText:SetShown(pin.ready or false)

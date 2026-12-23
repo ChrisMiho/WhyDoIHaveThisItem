@@ -13,7 +13,7 @@ import struct
 SIZE = 64
 SAMPLES = 4  # per pixel in each direction, for smooth edges
 
-LEFT, TOP, RIGHT, BOTTOM, RADIUS = 10, 6, 54, 46, 9
+LEFT, TOP, RIGHT, BOTTOM, RADIUS = 4, 4, 60, 44, 9
 TIP = (32, 60)
 POINT_HALF = 10  # half the width of the point where it leaves the square
 RING = 3
