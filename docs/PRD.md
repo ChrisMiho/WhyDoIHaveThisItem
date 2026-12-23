@@ -567,14 +567,20 @@ The owner settled it over three rounds of mockups.
   says why, `/why map` says it in chat when it turns something on, and no marker
   is drawn. `/why dump` has a line when the number of markers changes, and one
   with the reason when none can be drawn.
-- **A what's-new popup** tells a player who updated that the markers exist. It
-  comes about two seconds after entering the world, never in combat (it waits
-  for the fight to end), once a session until the player answers it. Only its
-  three buttons, **Turn on**, **Open settings** (at the Map markers group) and
-  **Not now**, or its close button count as seen; it does not close on Escape.
-  It is not shown, and not counted as seen, while the markers cannot work, and
-  not shown on a fresh install. What has been seen is kept per character. A
-  later feature adds an entry and gets the same popup.
+- **A what's-new popup** tells a player who updated that the markers exist, and
+  is the key to them: a line saying what they are, one row per kind of marker (a
+  sample in the player's theme and marker style, and what it means), and that
+  they are off until turned on. It comes about two seconds after entering the
+  world, never in combat (it waits for the fight to end), once a session until
+  the player answers it. Only its three buttons, **Turn on** (the one that
+  stands out), **Settings** (at the Map markers group) and **Not now**, or its
+  close button count as seen; it does not close on Escape. It is not shown, and
+  not counted as seen, while the markers cannot work, and not shown on a fresh
+  install. What has been seen is kept per character. A later feature adds an
+  entry and gets the same popup.
+- **The key can be found again** on the guide page, under "Map markers", with
+  the same rows. Without the map library there are no markers to show, and the
+  guide leaves the key out.
 
 ### The record of destroyed items
 

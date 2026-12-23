@@ -141,7 +141,8 @@ and so do the yellow and blue `!`, the gold `?` and the banker icon on markers.
 
 Numbered markers on your zone map and minimap show where each quest in your log
 needs you next, with the same number you see on its items. They are off until
-you turn them on. After an update a small window offers to do that.
+you turn them on. After an update a small window shows what each marker means
+and offers to turn them on. The same key is on the guide page (`/why guide`).
 
 | Marker | What it means |
 |---|---|
@@ -181,7 +182,7 @@ settings.
 | Command | What it does |
 |---|---|
 | `/why` | Opens the checklist. `/why list` does the same. |
-| `/why guide` | Opens the checklist with what the marks mean in the drawer. |
+| `/why guide` | Opens the checklist with what the marks and map markers mean in the drawer. |
 | `/why options` | Opens the checklist with the settings and themes in the drawer. |
 | `/why pinned` | Shows or hides the Pinned quests panel. Pin a quest with the star on its row in the checklist. |
 | `/why pinned 60` | How much of the Pinned quests panel's background shows, from 0 to 100. |

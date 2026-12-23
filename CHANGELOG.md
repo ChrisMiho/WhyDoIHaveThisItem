@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - A map marker for a quest with an item in your bank carries the banker icon, and hovering it says which item and how many. The `!` markers for items held show the same icon when every copy is in the bank.
 - **Marker style** for the map markers: Match theme, Light or Dark, in the settings under Map markers, or `/why map style` followed by `theme`, `light` or `dark`.
 - A small window after updating tells you about the map markers, with buttons to turn them on or open the settings.
+- The guide (`/why guide`) has a key to the map markers, the same one that small window shows.
 - **Hide the game's tracker**: keeps the game's own quest tracker off the screen, for when the Pinned quests panel is your tracker. Tick it in the settings under Pinned quests, or type `/why pinned hidetracker`. Off by default.
 - The Pinned quests panel collapses to its title bar: click the dash beside the ×, and the plus to open it again.
 - The Pinned quests panel groups its quests by zone, with the zone's name above each group and the zone you are in first.

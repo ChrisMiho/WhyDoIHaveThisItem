@@ -52,6 +52,34 @@ local function Click(label)
 	return true
 end
 
+-- the key: one row each of sample marker and text
+local function Rows(window) return rawget(window, "rows") or {} end
+local function RowText(window, i) local row = Rows(window)[i]; return row and row.text._text end
+local function RowLabel(window, i) local row = Rows(window)[i]; return row and row.pin.label._text end
+
+local function Written(text)
+	for _, s in ipairs(env.strings) do
+		if s._text == text then return s end
+	end
+end
+
+local function ButtonLabels()
+	local labels = {}
+	for _, f in ipairs(env.frames) do
+		local text = rawget(f, "label")
+		if text and rawget(f, "SetLabel") then labels[#labels + 1] = text._text end
+	end
+	return table.concat(labels, ",")
+end
+
+local function SamplesBuilt()
+	local n = 0
+	for _, f in ipairs(env.frames) do
+		if rawget(f, "pin") then n = n + 1 end
+	end
+	return n
+end
+
 local function NotNow()
 	Updating()
 	Click("Not now")
@@ -88,20 +116,31 @@ update = Updating()
 local window = update.window
 if window then
 	env.ok("the title", window.title._text == "New: map markers")
-	local lines = {}
-	for i, line in ipairs(window.lines) do lines[i] = line._text end
-	env.ok("the three lines", table.concat(lines, "|") == table.concat({
-		"Numbered markers on your map and minimap show where each quest in your log needs you next.",
-		"Quest items you hold get a marker too, where they are handed in.",
-		"They are off until you turn them on, in the settings under Map markers." }, "|"))
-	local pins = {}
-	for _, f in ipairs(env.frames) do
-		if rawget(f, "pin") then pins[#pins + 1] = f end
+	local key = ns.MAP_KEY or {}
+	env.ok("the popup shows one row per entry of the key", #Rows(window) == #key and #key == 5)
+	local texts = {}
+	for i = 1, 5 do texts[i] = tostring(RowText(window, i)) end
+	env.ok("each row's text comes from the key", RowText(window, 3) == "One of its items is in your bank"
+		and table.concat(texts, "|") == table.concat({ "Where a quest needs you next", "Ready to turn in",
+			"One of its items is in your bank", "Starts a quest, for an item you hold",
+			"Repeatable hand-in, for an item you hold" }, "|"))
+	env.ok("each row has its sample marker", RowLabel(window, 1) == "7" and RowLabel(window, 2) == "35"
+		and RowLabel(window, 3) == "24" and RowLabel(window, 4) == "!" and RowLabel(window, 5) == "!")
+	local rows = Rows(window)
+	env.ok("the samples carry their badges and kinds", #rows == 5 and rows[2].pin.badge:IsShown()
+		and not rows[1].pin.badge:IsShown() and rows[3].pin.bank:IsShown() and not rows[1].pin.bank:IsShown()
+		and rows[4].pin.pin.kind == "future" and rows[5].pin.pin.kind == "again")
+	env.ok("the lead and the small line", Written("Markers on your map and minimap, numbered like your quests.") ~= nil
+		and Written("Off until you turn them on. Settings, under Map markers.") ~= nil)
+	env.ok("three buttons, Turn on first", ButtonLabels() == "Turn on,Settings,Not now")
+	local function InkOf(label)
+		local button = Button(label)
+		return button and table.concat(button.label._color or {}, ",")
 	end
-	env.ok("three sample pins: a number, a number ready to hand in, a blue !", #pins == 3
-		and pins[1].label._text == "7" and not pins[1].badge:IsShown()
-		and pins[2].label._text == "27" and pins[2].badge:IsShown() and pins[2].badgeText:IsShown()
-		and pins[3].label._text == "!" and pins[3].pin.kind == "again")
+	local title = table.concat({ ns.Themes.RGB("TITLE_BG") }, ",") .. ",1"
+	env.ok("Turn on is the main button: its own ink", InkOf("Turn on") == title and InkOf("Not now") ~= title)
+	env.ns.ShowNews()
+	env.ok("opening it twice builds the samples once", SamplesBuilt() == 5)
 	env.ok("about 340 wide", window:GetWidth() == 340)
 	env.ok("not a window the game or Escape closes", not tContains(UISpecialFrames, "WhyDoIHaveThisItemNews"))
 	local made = #env.frames
@@ -138,8 +177,8 @@ env.ok("the close button counts as seen", window ~= nil and not window:IsShown()
 env.ok("and it does not come back", not Shown(Relog()))
 
 update = Updating()
-local opened = Click("Open settings")
-env.ok("Open settings opens the drawer on the settings page", opened and ns.DrawerPage() == "settings"
+local opened = Click("Settings")
+env.ok("Settings opens the drawer on the settings page", opened and ns.DrawerPage() == "settings"
 	and not ns.NewsWindow():IsShown() and ns.db.news.mapPins == true and ns.db.opts.mapWorld == false)
 local scrolled
 for _, f in ipairs(env.frames) do
@@ -155,7 +194,7 @@ env.ok("opening the settings again from the game's options does not close them",
 	assert(ns.DrawerPage() == "settings" and _G.WhyDoIHaveThisItemFrame:IsShown())
 end))
 
-env.ok("nor after Open settings at the next login", not Shown(Relog()))
+env.ok("nor after Settings at the next login", not Shown(Relog()))
 
 -- at login the game is still loading: nothing is shown until after entering the world
 ns, env = M.Load(repo)

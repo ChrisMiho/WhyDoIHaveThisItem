@@ -234,6 +234,16 @@ local function SamplePin(parent, pin, size)
 	return frame
 end
 
+-- The key to the markers, a sample and what it means: the what's-new popup and the guide page draw it
+local MAP_KEY = {
+	{ pin = { kind = "objective", numbers = { 7 }, lines = {} }, text = "Where a quest needs you next" },
+	{ pin = { kind = "turnin", numbers = { 35 }, ready = true, lines = {} }, text = "Ready to turn in" },
+	{ pin = { kind = "objective", numbers = { 24 }, bank = true, lines = {} },
+		text = "One of its items is in your bank" },
+	{ pin = { kind = "future", numbers = {}, lines = {} }, text = "Starts a quest, for an item you hold" },
+	{ pin = { kind = "again", numbers = {}, lines = {} }, text = "Repeatable hand-in, for an item you hold" },
+}
+
 -- Everything a drawing rests on. The pin style is not part of it: RepaintPins sees to that.
 local function Signature(pins, opts)
 	local parts = { tostring(opts.mapWorld), tostring(opts.mapMinimap) }
@@ -343,3 +353,4 @@ ns.PinStyle = PinStyle
 ns.RefreshMapPins = RefreshMapPins
 ns.RepaintPins = RepaintPins
 ns.SamplePin = SamplePin
+ns.MAP_KEY = MAP_KEY

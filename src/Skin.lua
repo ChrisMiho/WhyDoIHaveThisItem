@@ -837,7 +837,8 @@ local function Dropdown(parent, width, labels, onPick)
 end
 
 -- A themed button with a centered label. onClick(self). Set button.onLeave to hear the mouse leave.
-local function TextButton(parent, width, label, onClick)
+-- main: the one to press, filled with the accent color.
+local function TextButton(parent, width, label, onClick, main)
 	local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
 	button:SetSize(width, PICKER_HEIGHT)
 	local text = Font(button, "GameFontHighlight")
@@ -846,8 +847,13 @@ local function TextButton(parent, width, label, onClick)
 
 	local hover = false
 	local function Paint()
-		FlatBackdrop(button, "BUTTON_BG", hover and "ACCENT" or "BUTTON_EDGE")
-		Ink(text, "TEXT")
+		if main then -- the title bar's color reads on the accent in every theme (test_themes)
+			FlatBackdrop(button, "ACCENT", hover and "TEXT" or "ACCENT")
+			Ink(text, "TITLE_BG")
+		else
+			FlatBackdrop(button, "BUTTON_BG", hover and "ACCENT" or "BUTTON_EDGE")
+			Ink(text, "TEXT")
+		end
 	end
 
 	button:SetScript("OnClick", Safe("text button", function(self) onClick(self) end))

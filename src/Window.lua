@@ -151,6 +151,7 @@ end
 --[[ Guide page ]]--
 
 local GUIDE_CHIP = 34
+local KEY_PIN, KEY_ROW = 24, 34 -- a sample marker's height, and its row's: room for the badges and two lines
 
 local function GuideRow(parent, chipText, meaning, y)
 	local chip = Skin.Chip(parent)
@@ -163,6 +164,21 @@ local function GuideRow(parent, chipText, meaning, y)
 	text:SetPoint("TOPLEFT", GUIDE_CHIP + 8, y - 4)
 	text:SetText(meaning)
 	return y - math.max(22, (text:GetStringHeight() or 12) + 6) - 8
+end
+
+-- The map markers' key, a sample marker and its meaning a row; returns the y under it
+local function GuideMarkers(parent, y)
+	y = Heading(parent, "Map markers", y)
+	for _, entry in ipairs(ns.MAP_KEY) do -- MapPins.lua loads after this file
+		local middle = y - KEY_ROW / 2
+		ns.SamplePin(parent, entry.pin, KEY_PIN):SetPoint("CENTER", parent, "TOPLEFT", GUIDE_CHIP / 2, middle)
+		local text = Text(parent, "GameFontHighlightSmall", "TEXT")
+		text:SetWidth(PAGE_WIDTH - GUIDE_CHIP - 8)
+		text:SetPoint("LEFT", parent, "TOPLEFT", GUIDE_CHIP + 8, middle)
+		text:SetText(entry.text)
+		y = y - KEY_ROW
+	end
+	return y
 end
 
 local function BuildGuide(parent)
@@ -182,7 +198,14 @@ local function BuildGuide(parent)
 	hint:SetWidth(PAGE_WIDTH)
 	hint:SetPoint("TOPLEFT", 0, y - 6)
 	hint:SetText("Hover over any item for its quest.")
-	return -y + 6 + (hint:GetStringHeight() or 12) + 8
+	y = y - 6 - (hint:GetStringHeight() or 12)
+
+	-- with the map library missing there are no marker frames to sample
+	local hasPins, missing = ns.MapPinsAvailable()
+	if hasPins or missing ~= "library" then
+		y = GuideMarkers(parent, y - 12)
+	end
+	return -y + 8
 end
 
 

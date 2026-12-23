@@ -256,4 +256,37 @@ env.ok("game options button opens the settings", opens and shown("WhyDoIHaveThis
 why("")
 
 env.ok("no errors", errors() == 0)
+-- the guide ends with the key to the map markers: a fresh login each, so only the guide has been built
+local function Guide(before)
+	local fresh, game = M.Load(arg[1] or ".")
+	if before then before(game) end
+	game.fire("ADDON_LOADED", "WhyDoIHaveThisItem"); game.fire("PLAYER_LOGIN")
+	SlashCmdList.WHYDOIHAVETHISITEM("guide")
+	local function shows(text)
+		for _, s in ipairs(game.strings) do
+			if s._text == text then return true end
+		end
+		return false
+	end
+	local function samples()
+		local n = 0
+		for _, f in ipairs(game.frames) do
+			if rawget(f, "pin") then n = n + 1 end
+		end
+		return n
+	end
+	return shows, samples, game, fresh
+end
+
+local shows, samples = Guide()
+env.ok("the guide lists the map markers key", shows("Map markers") and shows("Ready to turn in")
+	and shows("Repeatable hand-in, for an item you hold") and samples() == 5)
+SlashCmdList.WHYDOIHAVETHISITEM("guide")
+SlashCmdList.WHYDOIHAVETHISITEM("guide")
+env.ok("the guide's sample markers are made once", samples() == 5)
+local bare, none, game = Guide(function(g) g.noMapLibs = true end)
+env.ok("without the map library the guide has no markers key", bare("In your quest log")
+	and not bare("Ready to turn in") and not bare("Map markers") and none() == 0)
+env.failed = env.failed + game.failed
+
 env.Finish()
