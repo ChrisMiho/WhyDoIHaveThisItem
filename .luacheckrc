@@ -7,6 +7,7 @@ exclude_files = {
 	".lua/",      -- Lua installed by CI (leafo/gh-actions-lua)
 	".luarocks/", -- LuaRocks installed by CI (leafo/gh-actions-luarocks)
 	".luacheckrc",
+	"libs/",    -- other people's libraries, kept as they ship
 	"scripts/", -- the smoke test fakes the game's globals on purpose
 }
 
@@ -62,6 +63,7 @@ read_globals = {
 	"IsQuestFlaggedCompleted",
 	"IsShiftKeyDown",
 	"KEYRING_CONTAINER",
+	"LibStub",
 	"Minimap",
 	"OpenWorldMap",
 	"NUM_BAG_SLOTS",

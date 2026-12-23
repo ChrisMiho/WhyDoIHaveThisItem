@@ -12,6 +12,10 @@
 ## AddonCompartmentFuncOnLeave: WhyDoIHaveThisItem_OnAddonCompartmentLeave
 ## SavedVariablesPerCharacter: WhyDoIHaveThisItemDB
 
+libs\LibStub\LibStub.lua
+libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+libs\HereBeDragons\HereBeDragons-2.0.lua
+libs\HereBeDragons\HereBeDragons-Pins-2.0.lua
 KnownItems.lua
 src\Util.lua
 src\Words.lua
@@ -28,4 +32,5 @@ src\Checklist.lua
 src\ChecklistView.lua
 src\Window.lua
 src\Pinned.lua
+src\MapPins.lua
 src\Init.lua

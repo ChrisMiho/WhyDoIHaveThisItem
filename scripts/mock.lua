@@ -265,11 +265,26 @@ function M.Load(repo)
 		GetChildren = function() return titleRow, pinnedRow, pin end })
 
 
-	-- load the files the .toc lists, in its order, the way the game does
+	-- the map pin libraries: the real ones need the game, so these record the pins they are given
+	env.worldPins, env.miniPins = {}, {}
+	local function Recorder(list)
+		return function(_, _, icon, mapID, x, y) list[#list + 1] = { icon = icon, mapID = mapID, x = x, y = y } end
+	end
+	local libs = {
+		["HereBeDragons-2.0"] = {},
+		["HereBeDragons-Pins-2.0"] = {
+			AddWorldMapIconMap = Recorder(env.worldPins), AddMinimapIconMap = Recorder(env.miniPins),
+			RemoveAllWorldMapIcons = function() wipe(env.worldPins) end,
+			RemoveAllMinimapIcons = function() wipe(env.miniPins) end,
+		},
+	}
+	function LibStub(name) if not env.noMapLibs then return libs[name] end end
+
+	-- load the files the .toc lists, in its order, the way the game does (the libraries are faked above)
 	local ns, loaded = {}, 0
 	for line in io.lines(repo .. "/WhyDoIHaveThisItem.toc") do
 		line = line:gsub("\r", "")
-		if line ~= "" and not line:find("^#") then
+		if line ~= "" and not line:find("^#") and not line:find("^libs") then
 			assert(loadfile(repo .. "/" .. line:gsub("\\", "/")))("WhyDoIHaveThisItem", ns)
 			loaded = loaded + 1
 			if line:find("KnownItems") then -- a hand-confirmed safe line, as a player report would add one
