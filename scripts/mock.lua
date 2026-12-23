@@ -397,7 +397,20 @@ function M.Load(repo)
 	local eventFrame
 	for _, f in ipairs(frames) do if f._scripts.OnEvent then eventFrame = f end end
 	assert(eventFrame, "no event frame")
-	function env.fire(...) eventFrame._scripts.OnEvent(eventFrame, ...) end
+	function env.fire(...)
+		-- entering the world, the game closes every window Escape would (CloseAllWindows), before addons hear of it
+		if ... == "PLAYER_ENTERING_WORLD" then
+			for _, name in ipairs(UISpecialFrames) do
+				local f = _G[name]
+				if f and f:IsShown() then
+					f:Hide()
+					local onHide = f:GetScript("OnHide")
+					if onHide then onHide(f) end
+				end
+			end
+		end
+		eventFrame._scripts.OnEvent(eventFrame, ...)
+	end
 	function env.runTimers()
 		for _ = 1, 400 do
 			local batch = env.timers

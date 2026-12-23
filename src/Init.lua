@@ -27,6 +27,8 @@ local WHATS_NEW = "quest text, a map pin for each quest's next step, and a Pinne
 local TITLE = "|cff40c8ffWhy Do I Have This Item?|r" -- the welcome line says the full name, in the tag's blue
 
 local oldSave -- a save from before seenVersion existed (1.2.0 and earlier): the player is updating
+local NEWS_DELAY = 2 -- seconds after entering the world until a what's-new popup, once the game has settled
+local newsAsked -- the popup is asked for once a session, not at every loading screen
 
 
 --[[ Slash command ]]--
@@ -237,15 +239,22 @@ function handlers.PLAYER_LOGIN()
 		print(TITLE .. " " .. VERSION .. " \194\183 Type |cffffffff/why|r to get started.")
 	end
 	ns.db.seenVersion = VERSION
-	-- every login of a character that had the addon, not only the update's: news that could not be
-	-- shown yet (no QuestieDB, a fight, left unanswered) is still due
-	ns.ShowNews(type(seen) == "string" or oldSave)
+	-- a new character has nothing to catch up on
+	if not (type(seen) == "string" or oldSave) then
+		ns.SkipNews()
+	end
 end
 
 function handlers.PLAYER_ENTERING_WORLD()
 	ns.ApplyGameTracker() -- login, /reload and every loading screen
 	RememberBags()
 	QueueSync(1)
+	-- not at login: the game closes windows as the world is entered. Every session, not only the
+	-- update's: news that could not be shown or was not answered is still due
+	if not newsAsked then
+		newsAsked = true
+		After(NEWS_DELAY, "news popup", ns.ShowNews)
+	end
 	if not ns.settled then
 		After(10, "settle", function()
 			ns.settled = true

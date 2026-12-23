@@ -30,8 +30,9 @@ local function Errors()
 	return n
 end
 
--- the game runs OnHide when a frame is hidden; the mock does not, so do it here
-local function Hidden(window)
+-- hidden by something other than the player's answer; the game runs OnHide then, the mock does not
+local function HiddenFromOutside(window)
+	window:Hide()
 	local onHide = window:GetScript("OnHide")
 	if onHide then onHide(window) end
 end
@@ -48,7 +49,6 @@ local function Click(label)
 	local button = Button(label)
 	if not (window and button) then return false end
 	button:GetScript("OnClick")(button)
-	if not window:IsShown() then Hidden(window) end
 	return true
 end
 
@@ -72,8 +72,15 @@ env.ok("a fresh install sees no popup, and the news counts as seen",
 local later = Relog()
 env.ok("nor at the login after it", not Shown(later))
 
+-- the mock closes windows on entering the world as the game does: the checklist shows that it does
+Login({})
+SlashCmdList.WHYDOIHAVETHISITEM("")
+env.fire("PLAYER_ENTERING_WORLD")
+env.ok("the game's close-all runs on entering the world", not _G.WhyDoIHaveThisItemFrame:IsShown())
+
 local update = Updating()
-env.ok("an update shows it once", Shown(update))
+env.ok("an update shows it once, still there after the game closed its windows",
+	Shown(update) and update.db.news.mapPins == nil)
 env.ok("a save from 1.2.0, with no version in it, counts as an update",
 	Shown(Login({ slots = { [1] = { id = 100 } }, opts = { minimap = true } })))
 
@@ -96,13 +103,15 @@ if window then
 		and pins[2].label._text == "27" and pins[2].badge:IsShown() and pins[2].badgeText:IsShown()
 		and pins[3].label._text == "!" and pins[3].pin.kind == "again")
 	env.ok("about 340 wide", window:GetWidth() == 340)
-	env.ok("Escape closes it, like the other windows", tContains(UISpecialFrames, "WhyDoIHaveThisItemNews"))
+	env.ok("not a window the game or Escape closes", not tContains(UISpecialFrames, "WhyDoIHaveThisItemNews"))
 	local made = #env.frames
-	env.ns.ShowNews(true)
+	env.ns.ShowNews()
 	env.ok("shown again, it makes no new frames", #env.frames == made)
-	-- the whole interface hidden (Alt+Z) is not the player closing it
-	Hidden(window)
-	env.ok("hiding the interface does not count as seen", ns.db.news.mapPins == nil)
+	HiddenFromOutside(window)
+	env.ok("hidden from outside, it does not count as seen", ns.db.news.mapPins == nil)
+	env.fire("PLAYER_ENTERING_WORLD")
+	env.runTimers()
+	env.ok("once a session: a later loading screen does not bring it back", not window:IsShown())
 	local again = Relog()
 	env.ok("left unanswered, it comes back at the next login", Shown(again))
 else
@@ -120,14 +129,13 @@ env.ok("it does not come back at the next login", not Shown(Relog()))
 local notNow = NotNow()
 env.ok("Not now leaves the settings off and counts as seen", notNow.opts.mapWorld == false
 	and notNow.opts.mapMinimap == false and notNow.news.mapPins == true)
+env.ok("and it does not come back", not Shown(Relog()))
 
 update = Updating()
 window = update.window
-if window then
-	window.closeButton:GetScript("OnClick")(window.closeButton)
-	Hidden(window)
-end
+if window then window.closeButton:GetScript("OnClick")(window.closeButton) end
 env.ok("the close button counts as seen", window ~= nil and not window:IsShown() and ns.db.news.mapPins == true)
+env.ok("and it does not come back", not Shown(Relog()))
 
 update = Updating()
 local opened = Click("Open settings")
@@ -146,6 +154,24 @@ env.ok("opening the settings again from the game's options does not close them",
 	ns.ShowSettings()
 	assert(ns.DrawerPage() == "settings" and _G.WhyDoIHaveThisItemFrame:IsShown())
 end))
+
+env.ok("nor after Open settings at the next login", not Shown(Relog()))
+
+-- at login the game is still loading: nothing is shown until after entering the world
+ns, env = M.Load(repo)
+envs[#envs + 1] = env
+WhyDoIHaveThisItemDB = { seenVersion = "1.0.0" }
+env.fire("ADDON_LOADED", "WhyDoIHaveThisItem"); env.fire("PLAYER_LOGIN")
+env.runTimers()
+env.ok("nothing at PLAYER_LOGIN", ns.NewsWindow() == nil)
+env.fire("PLAYER_ENTERING_WORLD")
+env.ok("nor the instant the world is entered", ns.NewsWindow() == nil)
+env.combat = true -- a fight that starts during the delay
+env.runTimers()
+env.ok("combat is checked at the moment of showing", ns.NewsWindow() == nil)
+env.combat = false
+env.fire("PLAYER_REGEN_ENABLED")
+env.ok("and it shows when that fight ends", ns.NewsWindow() ~= nil and ns.NewsWindow():IsShown())
 
 local fight = InCombat()
 env.ok("in combat it waits for combat to end", fight.shownDuring == false and fight.shownAfter == true)

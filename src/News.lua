@@ -1,7 +1,8 @@
 --[[
 	The what's-new popup: a small window that tells a player who updated about a
 	feature they would not find by themselves. Each entry of NEWS is shown once
-	per character (ns.db.news holds the keys already seen), one at a login. A
+	per character (ns.db.news holds the keys already seen), one a session. Seen
+	means the player answered it, with one of its buttons or its close button. A
 	later feature adds an entry and gets the same popup.
 --]]
 
@@ -22,7 +23,7 @@ end
 
 -- { key, title, lines, ready = function or nil: false while the feature cannot work yet,
 --   picture = function(holder) or nil, buttons = { { label, onClick }, ... } }
--- Every button closes the popup, and closing it by any means counts as seen.
+-- Every button closes the popup and counts as seen, and so does the close button.
 local NEWS = {
 	{
 		key = "mapPins",
@@ -59,6 +60,19 @@ local waiting -- a popup is due once the fight is over
 
 local function Build(entry)
 	local f = Skin.Window(NAME, entry.title, WIDTH, 100) -- its height follows the text, below
+	-- not one of the windows Escape closes: the game closes those itself (entering the world, death,
+	-- loss of control), and the popup would be gone before the player saw it
+	for i = #UISpecialFrames, 1, -1 do
+		if UISpecialFrames[i] == NAME then
+			table.remove(UISpecialFrames, i)
+		end
+	end
+	-- the player's answer. Hidden any other way, the popup is due again at the next login.
+	local function Answer()
+		Seen(entry.key)
+		f:Hide()
+	end
+	f.closeButton:SetScript("OnClick", Safe("news popup", Answer))
 	local y = -PAD
 
 	if entry.picture then
@@ -87,7 +101,7 @@ local function Build(entry)
 	for i, spec in ipairs(entry.buttons) do
 		local label, onClick = spec[1], spec[2]
 		local button = Skin.TextButton(f.body, width, label, function()
-			f:Hide()
+			Answer()
 			onClick()
 		end)
 		button:SetPoint("TOPLEFT", PAD + (i - 1) * (width + BUTTON_GAP), y)
@@ -96,12 +110,6 @@ local function Build(entry)
 
 	f:SetHeight(Skin.TITLE_HEIGHT - y)
 	f.fitClamp()
-
-	-- the buttons, the close button and Escape all hide it. OnHide also runs when the whole interface
-	-- is hidden, with the popup still shown: that is not an answer.
-	f:SetScript("OnHide", Safe("news popup", function(self)
-		if not self:IsShown() then Seen(entry.key) end
-	end))
 	return f
 end
 
@@ -124,16 +132,11 @@ local function Show()
 	end
 end
 
--- At login. updating: this character used the addon before. A new one has nothing to catch up on,
--- so everything counts as seen.
-local function ShowNews(updating)
-	if not updating then
-		for _, entry in ipairs(NEWS) do
-			Seen(entry.key)
-		end
-		return
+-- a new character: everything counts as seen
+local function SkipNews()
+	for _, entry in ipairs(NEWS) do
+		Seen(entry.key)
 	end
-	Show()
 end
 
 local function ShowWaitingNews()
@@ -143,6 +146,7 @@ local function ShowWaitingNews()
 end
 
 -- Shared with the other files
-ns.ShowNews = ShowNews
+ns.SkipNews = SkipNews
+ns.ShowNews = Show
 ns.ShowWaitingNews = ShowWaitingNews
 ns.NewsWindow = function() return window end -- for the tests
