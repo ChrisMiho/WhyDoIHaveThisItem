@@ -88,9 +88,9 @@ repo. Install after every change, then the user types `/reload`.
 
 ## Traps in the code
 
-- The game closes a window in `UISpecialFrames` at every loading screen, on
-  death and when the interface is shown again, so never read "hidden" as "the
-  player closed it".
+- The game closes the windows in `UISpecialFrames` on entering the world (so at
+  every loading screen), on death, on loss of control and when a hidden
+  interface is shown again, so never read "hidden" as "the player closed it".
 - A new file must be listed in the `.toc`, and the game only notices a new
   file on a full restart, not on `/reload`. Tell the user when a change adds
   one.

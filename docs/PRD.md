@@ -22,7 +22,8 @@ Every quest in the log holds a number until it is turned in or abandoned. Items
 that belong to a quest in the log carry that quest's number. Quest items that
 belong to nothing in the log carry a mark that says what to do with them.
 Tooltips, a checklist window and a one-line bank reminder say the same thing in words.
-Map markers, off until turned on, show where to take it.
+Map markers, off until turned on, show on the map where each quest in the log
+needs you next and where to take the quest items you hold.
 
 ## Two kinds of label, and which items get them
 
@@ -339,8 +340,9 @@ review works and what it cannot see.
 the same information as the stamps, as a list of themed rows. The guide (what
 the marks mean) and the settings live in a drawer that slides out of the
 window's right side; `/why guide` and `/why options` open it on that page.
-Five themes color the window and the drawer. They never change a mark or a
-quest number: the marks mean the same in every theme.
+Five themes color the window, the drawer and the body and edge of the map pins
+(see "Map markers"). They never change a mark or a quest number on an item: the
+marks mean the same in every theme.
 
 - **One section per zone**, named as in the quest log, the zone you are standing
   in first. A section collapses on a click, and stays collapsed between
@@ -528,13 +530,17 @@ The owner settled it over three rounds of mockups.
   theme's edge and a cream number; a `!` pin keeps the dark body and shows its
   `!` in yellow or light blue. Only light writing on a dark pin has a thin
   black outline: around dark ink it fills the letters in.
-- **Pin style:** "Match theme" (the default) gives Parchment the light pin and
+- **Pin style:** light and dark pins both take their body and edge from the
+  current theme's colors. "Match theme" (the default) only chooses which of the
+  two a theme gets: it gives Parchment the light pin and
   Stone, Night, Horde and Alliance the dark one, so a pin looks like a piece of
   its theme's window. "Light" and "Dark" override it.
 - **Numbers are one ink**, not the per-quest colors of the checklist's chips,
   which were hard to read on a small dark pin.
-- **Heavy digits:** quest numbers run to 40 and must read on a pin about 24
-  pixels high on the world map and 18 on the minimap.
+- **Digits must read on a small pin:** quest numbers run to 40, on a pin about
+  24 pixels high on the world map and 18 on the minimap. The writing is half the
+  pin's height, a little smaller for a label longer than two characters (on a
+  wider pin), and light writing is outlined.
 - **Mark colors keep their meaning in every theme:** yellow `!`, blue `!`, gold
   `?` badge, red bank dot. The colors of a pin's body and edge are theme
   colors, covered by the contrast test.

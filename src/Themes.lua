@@ -1,8 +1,9 @@
 --[[
 	The window themes: each one's named color slots and game textures, which
 	theme is in use (db.opts.theme), and the repaint list that every themed
-	frame joins. Themes color the windows only: the marks and quest numbers
-	keep their own colors and never read a slot.
+	frame joins. Themes color the windows and the body and edge of the map
+	pins. The stamps on items and the mark colors on pins keep their own colors
+	and never read a slot.
 --]]
 
 local _, ns = ...

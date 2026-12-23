@@ -131,8 +131,10 @@ again to close the drawer.
 
 Pick Parchment (the default), Stone, Night, Horde or Alliance from the
 dropdown at the top of the settings. The window changes at once and the choice is saved per
-character. Themes color the window only: the marks and quest numbers look the
-same in all of them.
+character. Themes color the window and the map pins: a pin's body and edge take
+the theme's colors, and on "Match theme" the theme also picks the light or dark
+pin. The marks and quest numbers on your items look the same in every theme,
+and so do the yellow and blue `!`, the gold `?` and the red dot on pins.
 
 ## Map markers
 
@@ -305,7 +307,8 @@ paste it into a report.
 | `WhyDoIHaveThisItem.toc` | What the game loads, in order. Every new file must be listed here. |
 | `KnownItems.lua` | The hand-picked list of items the quest database cannot explain. |
 | `src/` | The addon. Each file's header comment says what it owns. |
-| `media/` | The addon's own icons (addon list and minimap button). |
+| `media/` | The addon's own art: the icons (addon list and minimap button) and the map pin shapes. |
+| `libs/` | Bundled libraries for placing the map pins (see Credits). |
 | `scripts/` | Build, smoke test and list review. Not shipped. |
 | `docs/PRD.md` | The product requirements: what gets a number or a mark, which answer wins, and what is out of scope. Not shipped. |
 | `.claude/skills/` | Procedures for Claude Code, such as the release steps. Not shipped. |
@@ -416,6 +419,16 @@ The quest data comes from [QuestieDB](https://github.com/Questie/QuestieDB), by
 the Questie team. The "with QuestieDB" release zip includes it unmodified, with
 its own license (GPL-3.0). It is a separate addon and is not part of this
 repository.
+
+Three libraries are bundled unmodified in `libs/`:
+
+- [HereBeDragons](https://github.com/Nevcairiel/HereBeDragons) by Nevcairiel
+  places the pins on the world map and the minimap (BSD 3-Clause license, in
+  `libs/HereBeDragons/LICENSE.txt`).
+- [LibStub](https://www.wowace.com/projects/libstub) loads the libraries
+  (public domain).
+- [CallbackHandler-1.0](https://www.wowace.com/projects/callbackhandler), from
+  the Ace3 project, passes HereBeDragons' events on.
 
 ## License
 
