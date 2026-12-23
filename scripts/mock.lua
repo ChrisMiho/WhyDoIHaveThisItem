@@ -26,20 +26,26 @@ function M.Load(repo)
 	local env = { realprint = realprint, failed = 0 }
 	local printed, frames = {}, {}
 	env.printed, env.frames, env.timers = printed, frames, {}
+	local strings = {} -- the font strings made, for a heading that no frame holds
+	env.strings = strings
 	function print(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end printed[#printed + 1] = table.concat(t, " ") end
 	
 	local FIELDS = { _color = true, _lines = true, _link = true, _text = true, TitleText = true, Text = true, text = true, info = true, isBag = true, questID = true,
 		_shadow = true, _disabledChecked = true, _w = true, _h = true, _alpha = true,
-		_texture = true, _font = true }
+		_texture = true, _font = true, _lineColors = true, _textColor = true }
 	local function widget(kind)
 		local o = { _kind = kind, _scripts = {}, _shown = true }
 		return setmetatable(o, { __index = function(t, k)
 			if FIELDS[k] then return nil end
 			if k == "SetScript" or k == "HookScript" then return function(self, name, fn) self._scripts[name] = fn end end
 			if k == "GetScript" then return function(self, name) return self._scripts[name] end end
-			if k == "SetText" then return function(self, v) self._text = v end end
+			if k == "SetText" then return function(self, v, ...) self._text = v; self._textColor = table.concat({ ... }, ",") end end
 			if k == "GetText" then return function(self) return self._text end end
-			if k == "AddLine" then return function(self, v) self._lines = self._lines or {}; self._lines[#self._lines + 1] = v end end
+			if k == "AddLine" then return function(self, v, ...)
+				self._lines, self._lineColors = self._lines or {}, self._lineColors or {}
+				self._lines[#self._lines + 1] = v
+				self._lineColors[#self._lines] = table.concat({ ... }, ",")
+			end end
 			if k == "Show" then return function(self) self._shown = true end end
 			if k == "Hide" then return function(self) self._shown = false end end
 			if k == "SetShown" then return function(self, v) self._shown = v and true or false end end
@@ -57,7 +63,8 @@ function M.Load(repo)
 			if k == "GetCenter" then return function() return 50, 50 end end
 			if k == "HasScript" then return function() return true end end
 			if k == "GetChecked" then return function() return true end end
-			if k == "CreateFontString" or k == "CreateTexture" or k == "CreateAnimationGroup" then return function() return widget(k) end end
+			if k == "CreateFontString" then return function() local fs = widget(k); strings[#strings + 1] = fs; return fs end end
+			if k == "CreateTexture" or k == "CreateAnimationGroup" then return function() return widget(k) end end
 			if k == "SetColorTexture" or k == "SetTextColor" or k == "SetVertexColor" then return function(self, ...) self._color = { ... } end end
 			if k == "SetTexture" then return function(self, t) self._texture = t end end
 			if k == "SetFont" then return function(self, ...) self._font = { ... } end end
@@ -363,6 +370,12 @@ function M.Load(repo)
 	local ns, loaded = {}, 0
 	for line in io.lines(repo .. "/WhyDoIHaveThisItem.toc") do
 		line = line:gsub("\r", "")
+		if line ~= "" and not line:find("^#") then
+			-- a mistyped path would cost every player that file without a word, the libraries too
+			local file = io.open(repo .. "/" .. line:gsub("\\", "/"))
+			assert(file, "the .toc lists a missing file: " .. line)
+			file:close()
+		end
 		if line ~= "" and not line:find("^#") and not line:find("^libs") then
 			assert(loadfile(repo .. "/" .. line:gsub("\\", "/")))("WhyDoIHaveThisItem", ns)
 			loaded = loaded + 1

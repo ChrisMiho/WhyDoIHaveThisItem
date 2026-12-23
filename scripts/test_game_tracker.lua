@@ -41,6 +41,16 @@ env.ok("after a loading screen: hidden again", not tracker:IsShown() and hides =
 combat = true
 GameShows()
 env.ok("in combat: not hidden, but invisible", tracker:IsShown() and hides == 3 and tracker:GetAlpha() == 0)
+local function Invisible()
+	local n = 0
+	for _, line in ipairs(db.log) do
+		if line:find("game tracker: invisible", 1, true) then n = n + 1 end
+	end
+	return n
+end
+GameShows()
+GameShows()
+env.ok("one log line for the fight, not one a show", Invisible() == 1)
 combat = false
 fire("PLAYER_REGEN_ENABLED")
 env.ok("the fight ends: hidden", not tracker:IsShown() and hides == 4)
@@ -77,6 +87,21 @@ ns.SetOption("hideTracker", true)
 Questie.db.profile.trackerEnabled = false
 GameShows()
 env.ok("Questie's tracker off again: hidden", not tracker:IsShown() and hides == hidesBefore + 1)
+Questie = nil
+
+-- the next fight gets its own log line
+local before = Invisible()
+ns.SetOption("hideTracker", true)
+tracker._shown = true
+combat = true
+GameShows()
+GameShows()
+env.ok("the next fight logs once again", Invisible() == before + 1 and tracker:GetAlpha() == 0)
+-- Questie's tracker switched on while the game's is invisible, then the setting off: not left invisible
+Questie = { db = { profile = { trackerEnabled = true } } }
+ns.SetOption("hideTracker", false)
+env.ok("Questie's tracker on: the game's is not left invisible", tracker:GetAlpha() == 1)
+combat = false
 Questie = nil
 
 -- no such frame on this client: nothing breaks

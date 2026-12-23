@@ -91,8 +91,8 @@ if window then
 	local lines = {}
 	for i, line in ipairs(window.lines) do lines[i] = line._text end
 	env.ok("the three lines", table.concat(lines, "|") == table.concat({
-		"Numbered pins on your map and minimap show where each quest in your log needs you next.",
-		"Quest items you hold get a pin too, where they are handed in.",
+		"Numbered markers on your map and minimap show where each quest in your log needs you next.",
+		"Quest items you hold get a marker too, where they are handed in.",
 		"They are off until you turn them on, in the settings under Map markers." }, "|"))
 	local pins = {}
 	for _, f in ipairs(env.frames) do

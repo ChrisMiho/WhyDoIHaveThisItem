@@ -252,7 +252,7 @@ end
 -- Every option, in the order the settings page shows them: a heading, then { key, label, what it does }.
 -- The page cannot be widened, so each note must fit one line: about 32 characters.
 local TRACKER_NOTE = "On each quest you track."
-local WORLD_PINS_NOTE = "Pins for your quests."
+local WORLD_PINS_NOTE = "Markers for your quests."
 local NO_PINS = { database = "Needs QuestieDB.", library = "The map library did not load." }
 local HIDE_NOTE, HIDE_QUESTIE_NOTE = "Use this panel in its place.", "Questie's tracker hides it."
 local OPTIONS = {
@@ -273,9 +273,9 @@ local OPTIONS = {
 		{ "pinOpacity", "Background", slider = true } },
 	{ "Map markers",
 		{ "mapWorld", "On the world map", WORLD_PINS_NOTE },
-		{ "mapMinimap", "On the minimap", "The same pins, near you." },
+		{ "mapMinimap", "On the minimap", "The same markers, near you." },
 		{ "mapItems", "For items you hold", "Blue and yellow quest items." },
-		{ "mapStyle", "Pin style", dropdown = true } },
+		{ "mapStyle", "Marker style", dropdown = true } },
 	{ "Minimap",
 		{ "minimap", "Show the button", "Right-click it for the settings." } },
 }
@@ -1039,6 +1039,11 @@ ns.RefreshList = RefreshList
 ns.SetOption = SetOption
 ns.SetSize = SetSize
 ns.SetMapStyle = SetMapStyle
+-- why no map marker can be drawn, in the settings page's words; nil when they can
+ns.MapPinsNote = function()
+	local hasPins, missing = ns.MapPinsAvailable() -- MapPins.lua loads after this file
+	return not hasPins and NO_PINS[missing] or nil
+end
 ns.ShowDump = ShowDump
 ns.CreateMinimapButton = CreateMinimapButton
 ns.DrawerPage = function() return page end -- for the tests

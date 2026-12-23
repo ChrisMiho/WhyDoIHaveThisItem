@@ -121,13 +121,19 @@ end
 -- While Questie's tracker is on, Questie hides the game's tracker itself: it is left alone.
 local gameTrackerHooked = false
 local gameTrackerHidden = false -- hidden or made invisible by this addon, so it is the addon's to give back
+local combatLogged = false      -- this fight's "invisible" line is in the log
 
 local ApplyGameTracker
 ApplyGameTracker = Safe("game tracker", function()
 	local tracker = _G.ObjectiveTrackerFrame
 	if not ns.db or type(tracker) ~= "table" or type(tracker.Hide) ~= "function" then return end
-	if QuestieTrackerOn() then return end
 	local combat = InCombatLockdown and InCombatLockdown() and true or false
+	if not combat then combatLogged = false end
+	if QuestieTrackerOn() then
+		-- Questie hides it now: it must not stay invisible if this addon made it so
+		if gameTrackerHidden then tracker:SetAlpha(1) end
+		return
+	end
 
 	if ns.db.opts.hideTracker then
 		if not gameTrackerHooked then
@@ -139,7 +145,10 @@ ApplyGameTracker = Safe("game tracker", function()
 		gameTrackerHidden = true
 		tracker:SetAlpha(0)
 		if combat then
-			Log("game tracker: invisible, hidden once the fight ends")
+			if not combatLogged then -- it can show on every update of a long fight
+				combatLogged = true
+				Log("game tracker: invisible, hidden once the fight ends")
+			end
 		else
 			tracker:Hide()
 		end

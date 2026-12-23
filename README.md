@@ -106,7 +106,8 @@ background altogether and shows just white text, like Questie's tracker.
 quests you track instead, in Questie's tracker or the quest log, and the star tracks and
 untracks them. Turn in a tracked quest and the next quest of its chain gets tracked too.
 **Hide the game's tracker** in the settings (or `/why pinned hidetracker`) keeps the game's
-own quest tracker off the screen, if you use this panel in its place. It is off by default,
+own quest tracker off the screen, if you use this panel in its place. That hides everything
+the game lists in its tracker, not only quests. It is off by default,
 and does nothing while Questie's tracker is on, which hides it already.
 
 When you turn in a pinned quest, the next quest of its chain gets pinned as
@@ -131,18 +132,18 @@ again to close the drawer.
 
 Pick Parchment (the default), Stone, Night, Horde or Alliance from the
 dropdown at the top of the settings. The window changes at once and the choice is saved per
-character. Themes color the window and the map pins: a pin's body and edge take
+character. Themes color the window and the map markers: a marker's body and edge take
 the theme's colors, and on "Match theme" the theme also picks the light or dark
 pin. The marks and quest numbers on your items look the same in every theme,
-and so do the yellow and blue `!`, the gold `?` and the red dot on pins.
+and so do the yellow and blue `!`, the gold `?` and the red dot on markers.
 
 ## Map markers
 
-Numbered pins on your zone map and minimap show where each quest in your log
+Numbered markers on your zone map and minimap show where each quest in your log
 needs you next, with the same number you see on its items. They are off until
 you turn them on. After an update a small window offers to do that.
 
-| Pin | What it means |
+| Marker | What it means |
 |---|---|
 | a number | Something that quest still needs you to kill, loot or use. |
 | a number with a gold `?` | Hand that quest in here. |
@@ -151,17 +152,17 @@ you turn them on. After an update a small window offers to do that.
 | blue `!` | For a quest item you hold: a repeatable hand-in. |
 | red dot | All of that item is in your bank. |
 
-Hover over a pin to see the quest, how far along you are and who to look for.
-Where the quest database doesn't know a spot there is no pin, and that includes
+Hover over a marker to see the quest, how far along you are and who to look for.
+Where the quest database doesn't know a spot there is no marker, and that includes
 anything inside a dungeon.
 
 The settings are under **Map markers**:
 
-- **On the world map** and **On the minimap** turn the pins on. Both are off by
+- **On the world map** and **On the minimap** turn the markers on. Both are off by
   default.
-- **For items you hold** shows the yellow and blue `!` pins. It is on by
+- **For items you hold** shows the yellow and blue `!` markers. It is on by
   default, and only matters while the markers are on.
-- **Pin style** is Match theme, Light or Dark.
+- **Marker style** is Match theme, Light or Dark.
 
 `/why map` turns both maps on or off together. The other `/why map` commands are
 in the table below. The markers need QuestieDB.
@@ -307,8 +308,8 @@ paste it into a report.
 | `WhyDoIHaveThisItem.toc` | What the game loads, in order. Every new file must be listed here. |
 | `KnownItems.lua` | The hand-picked list of items the quest database cannot explain. |
 | `src/` | The addon. Each file's header comment says what it owns. |
-| `media/` | The addon's own art: the icons (addon list and minimap button) and the map pin shapes. |
-| `libs/` | Bundled libraries for placing the map pins (see Credits). |
+| `media/` | The addon's own art: the icons (addon list and minimap button) and the map marker shapes. |
+| `libs/` | Bundled libraries for placing the map markers (see Credits). |
 | `scripts/` | Build, smoke test and list review. Not shipped. |
 | `docs/PRD.md` | The product requirements: what gets a number or a mark, which answer wins, and what is out of scope. Not shipped. |
 | `.claude/skills/` | Procedures for Claude Code, such as the release steps. Not shipped. |
@@ -423,7 +424,7 @@ repository.
 Three libraries are bundled unmodified in `libs/`:
 
 - [HereBeDragons](https://github.com/Nevcairiel/HereBeDragons) by Nevcairiel
-  places the pins on the world map and the minimap (BSD 3-Clause license, in
+  places the markers on the world map and the minimap (BSD 3-Clause license, in
   `libs/HereBeDragons/LICENSE.txt`).
 - [LibStub](https://www.wowace.com/projects/libstub) loads the libraries
   (public domain).

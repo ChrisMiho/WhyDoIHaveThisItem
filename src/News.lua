@@ -29,8 +29,8 @@ local NEWS = {
 		key = "mapPins",
 		title = "New: map markers",
 		lines = {
-			"Numbered pins on your map and minimap show where each quest in your log needs you next.",
-			"Quest items you hold get a pin too, where they are handed in.",
+			"Numbered markers on your map and minimap show where each quest in your log needs you next.",
+			"Quest items you hold get a marker too, where they are handed in.",
 			"They are off until you turn them on, in the settings under Map markers.",
 		},
 		ready = function() return ns.MapPinsAvailable() end,

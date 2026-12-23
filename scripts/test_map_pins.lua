@@ -72,8 +72,15 @@ env.ok("24 on the world map, 18 on the minimap",
 	env.worldPins[1].icon:GetWidth() == 24 and env.miniPins[1].icon:GetWidth() == 18)
 local first, made = env.worldPins[1].icon, #env.frames
 Draw()
-env.ok("drawing again replaces the pins and reuses the frames",
+env.ok("drawing again keeps the pins and makes no new frame",
 	#env.worldPins == #all and env.worldPins[1].icon == first and #env.frames == made)
+local placed, miniPlaced = env.worldPins[1], env.miniPins[1]
+Draw()
+env.ok("an unchanged redraw adds no pin again", env.worldPins[1] == placed and env.miniPins[1] == miniPlaced)
+env.objectives[102] = { { type = "monster", text = "Angry Bear slain: 1/8" }, { type = "object", text = "Altar used: 0/1" } }
+Draw()
+env.ok("a changed quest is drawn again", env.worldPins[1] ~= placed and #env.worldPins == #all
+	and env.worldPins[1].icon == first and #env.frames == made)
 
 -- the look, Parchment first
 local numbered = Find(function(icon) return icon.label._text ~= "!" and not icon.badge:IsShown() end)
@@ -113,6 +120,18 @@ env.ok("hovering: then the pin's lines", table.concat(GameTooltip._lines or {}, 
 yellow:GetScript("OnEnter")(yellow)
 env.ok("an item pin's title starts with its mark", (GameTooltip._text or ""):find("^!  %a"))
 ready:GetScript("OnLeave")(ready)
+
+-- a pin two quests share: each quest's own title line is gold, what is under it white
+GameTooltip._lines, GameTooltip._lineColors = nil, nil
+local shared = ns.SamplePin(env.widget("parent"), { numbers = { 1 } }, 24)
+shared.pin = { numbers = { 3, 7 }, lines = { "#3 First\nOne to find\nSomeone", "#7 Second\nTwo to find" } }
+env.worldPins[1].icon:GetScript("OnEnter")(shared)
+local tipColors = {}
+for i, line in ipairs(GameTooltip._lines or {}) do tipColors[line] = GameTooltip._lineColors[i] end
+env.ok("a merged pin: the second quest's title is gold, as the first line",
+	tipColors["#7 Second"] == "1,0.82,0" and GameTooltip._textColor == "1,0.82,0")
+env.ok("and the detail lines are white", tipColors["Two to find"] == "1,1,1"
+	and tipColors["One to find\nSomeone"] == "1,1,1")
 
 -- style
 env.ok("match theme: Parchment is light, Night is dark", ns.PinStyle() == "light" and (function()
@@ -200,6 +219,55 @@ GetLibQuestieDB = nil
 env.fire("ADDON_LOADED", "WhyDoIHaveThisItem")
 local available, why = ns.MapPinsAvailable()
 env.ok("without the database: not available", available == false and why == "database")
+
+-- a database with no zone tables (QuestieDB read through Questie) cannot place a pin
+ns, env = Fresh()
+env.AddMapQuests()
+env.AddMapItems()
+local queries, full = 0, GetLibQuestieDB
+function GetLibQuestieDB(...)
+	local database = full(...)
+	local npc = database.Npc.Get
+	database.Npc.Get = function(...) queries = queries + 1; return npc(...) end
+	database.Support = nil
+	return database
+end
+env.fire("ADDON_LOADED", "WhyDoIHaveThisItem"); env.fire("PLAYER_LOGIN"); env.fire("PLAYER_ENTERING_WORLD")
+env.fire("QUEST_LOG_UPDATE")
+env.runTimers()
+available, why = ns.MapPinsAvailable()
+env.ok("without the zone tables: not available", available == false and why == "database")
+ns.db.opts.mapWorld, ns.db.opts.mapMinimap = true, true
+queries = 0
+Draw(); Draw(); Draw()
+env.ok("without the zone tables: no pin, and the database is not asked again and again",
+	#env.worldPins == 0 and #env.miniPins == 0 and queries == 0)
+
+-- the log: one line when the numbers change, with the time of the draw
+ns, env = Load()
+local clock = 0
+function debugprofilestop() clock = clock + 2; return clock end
+local function Lines()
+	local found = {}
+	for _, line in ipairs(ns.db.log) do
+		if line:find("map pins: ", 1, true) then found[#found + 1] = line end
+	end
+	return found
+end
+ns.db.opts.mapWorld = true
+Draw()
+local lines, total = Lines(), #env.worldPins
+env.ok("a draw logs once: pins, refused, waiting, time", #lines == 1
+	and lines[1]:find(total .. " on the world map, 0 on the minimap, 0 refused, 0 quests waiting, 2.0 ms", 1, true))
+Draw()
+env.ok("an unchanged redraw does not log again", #Lines() == 1)
+ns.db.opts.mapMinimap = true
+Draw()
+env.ok("changed numbers log again", #Lines() == 2 and Lines()[2]:find(total .. " on the minimap", 1, true))
+env.refusedMap = 198
+ns.db.opts.mapMinimap = false
+Draw()
+env.ok("refused pins are counted", Lines()[3] and Lines()[3]:find("0 on the world map, 0 on the minimap, " .. total .. " refused", 1, true))
 
 -- a map the library has no position data for: the pin is not kept, its frame is used again
 ns, env = Load()
@@ -315,10 +383,15 @@ end
 why("settings")
 local world, mini, items = Check("On the world map"), Check("On the minimap"), Check("For items you hold")
 env.ok("the three ticks are there, with their notes", world and mini and items
-	and world.note._text == "Pins for your quests." and mini.note._text == "The same pins, near you."
+	and world.note._text == "Markers for your quests." and mini.note._text == "The same markers, near you."
 	and items.note._text == "Blue and yellow quest items.")
 local picker = Picker()
 env.ok("the style dropdown shows the setting", picker and picker.value._text == "Light")
+local headed = false
+for _, text in ipairs(env.strings) do
+	headed = headed or text._text == "Marker style"
+end
+env.ok("the dropdown is headed Marker style", headed)
 if world and mini and items and picker then
 	Watch(world); Watch(mini); Watch(items)
 	why("map")
@@ -349,6 +422,9 @@ for _, case in ipairs({ { "database", "Needs QuestieDB." }, { "library", "The ma
 	if missing == "database" then GetLibQuestieDB = nil else env.noMapLibs = true end
 	env.fire("ADDON_LOADED", "WhyDoIHaveThisItem"); env.fire("PLAYER_LOGIN"); env.fire("PLAYER_ENTERING_WORLD")
 	why("map")
+	-- before the timers: the settling of the quest log has its own line about QuestieDB
+	env.ok("without the " .. missing .. ": /why map says why", env.strip(env.printed[#env.printed]):find(note, 1, true)
+		and env.strip(env.printed[#env.printed - 1]):find("Map markers: on.", 1, true))
 	env.runTimers()
 	env.ok("without the " .. missing .. ": nothing drawn, no error", ns.db.opts.mapWorld
 		and select(2, ns.MapPinsAvailable()) == missing and #env.worldPins == 0 and #env.miniPins == 0 and Errors() == 0)
@@ -360,6 +436,23 @@ for _, case in ipairs({ { "database", "Needs QuestieDB." }, { "library", "The ma
 	for _, check in ipairs(ticks) do greyed = greyed and check._on == false end
 	env.ok("without the " .. missing .. ": the ticks are greyed and the note says why",
 		greyed and ticks[1].note._text == note and Errors() == 0)
+
+	-- every command that turns something on gives the reason, and one that turns it off does not
+	local function Last() return env.strip(env.printed[#env.printed] or "") end
+	ns.SetOption("mapWorld", true); ns.SetOption("mapMinimap", false); ns.SetOption("mapItems", true)
+	why("map world") -- off
+	env.ok("without the " .. missing .. ": turning off gives no reason", not Last():find(note, 1, true))
+	for _, command in ipairs({ "map world", "map minimap", "map items" }) do
+		if command == "map items" then why(command) end -- it is on: off first
+		why(command)
+		env.ok("without the " .. missing .. ": /why " .. command .. " says why", Last():find(note, 1, true))
+	end
+	Draw(); Draw()
+	local logged = 0
+	for _, line in ipairs(ns.db.log) do
+		if line:find("map pins: not available (" .. missing .. ")", 1, true) then logged = logged + 1 end
+	end
+	env.ok("without the " .. missing .. ": the log says so once", logged == 1)
 end
 
 for _, earlier in ipairs(envs) do

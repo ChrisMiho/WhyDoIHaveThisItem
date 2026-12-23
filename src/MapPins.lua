@@ -25,6 +25,10 @@ local YELLOW, BLUE, BLUE_ON_DARK, GOLD, RED = "ffd100", "4da6ff", "7cc4ff", "ffd
 local CREAM, INK = "fff4d6", "1a1208" -- the dark pin's number; the writing on a mark color
 
 local missingLogged
+local drawnFrom            -- the signature of the pins on the maps, nil while there are none
+local refused = 0          -- pins the library would not take at the last drawing
+local loggedCounts         -- the numbers last written to the log
+local loggedReason = {}    -- reason -> true: that the pins are not available is logged once
 local worldFrames, miniFrames = {}, {} -- the pin frames made so far, used again on the next drawing
 local worldUsed, miniUsed = 0, 0       -- how many of them are on a map now
 local samples = {}                     -- pins shown outside the maps, repainted with the rest
@@ -43,7 +47,8 @@ end
 
 local function MapPinsAvailable()
 	if not MapLibs() then return false, "library" end
-	if not GetQuestieDB() then return false, "database" end
+	-- without the database's zone tables no spot can be placed on a map
+	if not (GetQuestieDB() and ns.ZonesReady()) then return false, "database" end
 	return true
 end
 
@@ -154,15 +159,26 @@ end
 
 --[[ Hover ]]--
 
+local TITLE_R, TITLE_G, TITLE_B = 1, 0.82, 0 -- the game's gold
+
+-- A quest's title line and what is under it
+local function SplitTitle(entry)
+	return entry:match("^([^\n]*)\n?(.*)$")
+end
+
 local ShowTip = Safe("map pin tooltip", function(frame)
 	local pin = frame.pin
 	GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
 	for i, entry in ipairs(pin.lines) do
 		if i == 1 then
-			local first, rest = entry:match("^([^\n]*)\n?(.*)$")
+			local first, rest = SplitTitle(entry)
 			-- a numbered pin's first line starts with its number already
 			if not first:find("^#") then first = PinLabel(pin) .. "  " .. first end
-			GameTooltip:SetText(first)
+			GameTooltip:SetText(first, TITLE_R, TITLE_G, TITLE_B)
+			entry = rest
+		elseif entry:find("^#%d") then -- another quest on the same spot
+			local title, rest = SplitTitle(entry)
+			GameTooltip:AddLine(title, TITLE_R, TITLE_G, TITLE_B)
 			entry = rest
 		end
 		if entry ~= "" then GameTooltip:AddLine(entry, 1, 1, 1) end
@@ -187,6 +203,7 @@ local function PooledFrame(frames, n, size)
 		frame = NewFrame(nil, size, lift)
 		-- the mouse area follows the lifted art; clicks go through to the map
 		frame:SetHitRectInsets(0, 0, -lift, lift)
+		if frame.EnableMouse then frame:EnableMouse(true) end -- for the hover
 		frame:SetScript("OnEnter", ShowTip)
 		frame:SetScript("OnLeave", HideTip)
 		frame:SetScript("OnHide", DropTip)
@@ -207,17 +224,26 @@ local function SamplePin(parent, pin, size)
 	return frame
 end
 
-local function Draw()
-	local _, library = MapLibs()
-	if not library then return end
+-- Everything a drawing rests on. The pin style is not part of it: RepaintPins sees to that.
+local function Signature(pins, opts)
+	local parts = { tostring(opts.mapWorld), tostring(opts.mapMinimap) }
+	for _, pin in ipairs(pins) do
+		parts[#parts + 1] = table.concat({ pin.mapID, pin.x, pin.y, pin.kind, tostring(pin.ready),
+			tostring(pin.bank), tostring(pin.faded), table.concat(pin.numbers, ","),
+			table.concat(pin.lines, "\2") }, "\1")
+	end
+	return table.concat(parts, "\3")
+end
+
+local function Clear(library)
 	library:RemoveAllWorldMapIcons(REF)
 	library:RemoveAllMinimapIcons(REF)
-	worldUsed, miniUsed = 0, 0
+	worldUsed, miniUsed, refused = 0, 0, 0
+	drawnFrom = nil
+end
 
-	local opts = ns.db and ns.db.opts
-	if not (opts and (opts.mapWorld or opts.mapMinimap) and MapPinsAvailable()) then return end
-
-	for _, pin in ipairs(MapSpots(opts.mapItems ~= false)) do
+local function Place(library, pins, opts)
+	for _, pin in ipairs(pins) do
 		local x, y = pin.x / 100, pin.y / 100 -- the database counts 0 to 100, the library 0 to 1
 		-- the library refuses a pin on a map it has no position data for: the frame is used again
 		if opts.mapWorld then
@@ -225,6 +251,7 @@ local function Draw()
 			Fill(frame, pin)
 			if library:AddWorldMapIconMap(REF, frame, pin.mapID, x, y) == false then
 				frame:Hide()
+				refused = refused + 1
 			else
 				worldUsed = worldUsed + 1
 			end
@@ -235,10 +262,48 @@ local function Draw()
 			-- not on the parent zone's map, and not held at the minimap's edge while out of range
 			if library:AddMinimapIconMap(REF, frame, pin.mapID, x, y, false, false) == false then
 				frame:Hide()
+				refused = refused + 1
 			else
 				miniUsed = miniUsed + 1
 			end
 		end
+	end
+end
+
+local function Draw()
+	local _, library = MapLibs()
+	local opts = ns.db and ns.db.opts
+	local available, reason = false
+	if opts and (opts.mapWorld or opts.mapMinimap) then
+		available, reason = MapPinsAvailable()
+		if reason and not loggedReason[reason] then
+			loggedReason[reason] = true
+			Log("map pins: not available (" .. reason .. ")")
+		end
+	end
+	if not library then return end
+	if not available then
+		Clear(library)
+		loggedCounts = nil
+		return
+	end
+
+	local started = debugprofilestop and debugprofilestop()
+	local pins, waiting = MapSpots(opts.mapItems ~= false)
+	-- the pins already on the maps stay while nothing about them changed
+	local signature = Signature(pins, opts)
+	if signature ~= drawnFrom then
+		Clear(library)
+		Place(library, pins, opts)
+		drawnFrom = signature
+	end
+
+	-- one line in /why dump when the numbers change, not on every drawing
+	local counts = ("%d on the world map, %d on the minimap, %d refused, %d quests waiting")
+		:format(worldUsed, miniUsed, refused, waiting)
+	if counts ~= loggedCounts then
+		loggedCounts = counts
+		Log("map pins: " .. counts .. (started and (", %.1f ms"):format(debugprofilestop() - started) or ""))
 	end
 end
 

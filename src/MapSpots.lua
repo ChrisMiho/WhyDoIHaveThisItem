@@ -275,6 +275,7 @@ local function AddHeldItems(pins)
 end
 
 -- All the pins. withItems is the "For items you hold" setting: false leaves the log's pins alone.
+-- The second value is how many quests got no pin because the quest log cannot be trusted yet.
 local function MapSpots(withItems)
 	local numbers = {}
 	for n in pairs(ns.db.slots) do
@@ -282,7 +283,7 @@ local function MapSpots(withItems)
 	end
 	table.sort(numbers)
 
-	local pins = {}
+	local pins, waitingQuests = {}, 0
 	for _, n in ipairs(numbers) do
 		local slot = ns.db.slots[n]
 		local objectives = GameObjectives(slot.id)
@@ -292,6 +293,7 @@ local function MapSpots(withItems)
 		local empty = objectives ~= nil and #objectives == 0
 		local waiting = empty and not ready and not ns.settled
 		ready = ready or (empty and ns.settled)
+		if waiting then waitingQuests = waitingQuests + 1 end
 		local header = "#" .. n .. " " .. (Readable(slot.title) or ("Quest " .. slot.id))
 
 		for _, own in ipairs(waiting and {} or QuestPins(slot.id, ready, objectives)) do
@@ -314,7 +316,7 @@ local function MapSpots(withItems)
 	end
 	-- after the log's pins, so a numbered pin wins a shared spot
 	if withItems ~= false then AddHeldItems(pins) end
-	return pins
+	return pins, waitingQuests
 end
 
 -- What is written on a pin: "7", "3/7", "3+" for more than two quests, "!" with no number

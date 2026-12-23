@@ -82,6 +82,7 @@ read_globals = {
 	"UnitRace",
 	"WOW_PROJECT_ID",
 	"date",
+	"debugprofilestop",
 	"debugstack",
 	"hooksecurefunc",
 	"issecretvalue",

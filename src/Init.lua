@@ -38,12 +38,24 @@ local function Toggle(key, label)
 	print(PREFIX .. label .. ": " .. (ns.db.opts[key] and "|cff7dff5aon|r" or "|cffff5050off|r"))
 end
 
+-- turned on while nothing can be drawn: a second line says why, as the settings page does
+local function SayWhyNoMarkers(on)
+	local note = on and ns.MapPinsNote()
+	if note then print(PREFIX .. note) end
+end
+
+local function ToggleMarkers(key, label)
+	Toggle(key, label)
+	SayWhyNoMarkers(ns.db.opts[key])
+end
+
 -- /why map: with either map's pins on, both go off; otherwise both come on
 local function ToggleMaps()
 	local on = not (ns.db.opts.mapWorld or ns.db.opts.mapMinimap)
 	SetOption("mapWorld", on)
 	SetOption("mapMinimap", on)
 	print(PREFIX .. "Map markers: " .. (on and "|cff7dff5aon|r." or "|cffff5050off|r."))
+	SayWhyNoMarkers(on)
 end
 
 SLASH_WHYDOIHAVETHISITEM1 = "/why"
@@ -104,11 +116,11 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 	elseif msg == "map" then
 		ToggleMaps()
 	elseif msg == "map world" then
-		Toggle("mapWorld", "Map markers on the world map")
+		ToggleMarkers("mapWorld", "Map markers on the world map")
 	elseif msg == "map minimap" then
-		Toggle("mapMinimap", "Map markers on the minimap")
+		ToggleMarkers("mapMinimap", "Map markers on the minimap")
 	elseif msg == "map items" then
-		Toggle("mapItems", "Map markers for items you hold")
+		ToggleMarkers("mapItems", "Map markers for items you hold")
 	elseif msg == "map style" or msg:find("^map style ") then
 		local style = msg:match("^map style%s+(.+)$")
 		if style == "match theme" then style = "theme" end
