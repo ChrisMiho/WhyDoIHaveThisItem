@@ -17,6 +17,7 @@ local BANK_ICON, HookQuestLog, HookTooltip = ns.BANK_ICON, ns.HookQuestLog, ns.H
 local HookQuestieTracker = ns.HookQuestieTracker
 local HookDestroy, NoteCursor, NoteHeld = ns.HookDestroy, ns.NoteCursor, ns.NoteHeld
 local CreateMinimapButton, OpenWindow = ns.CreateMinimapButton, ns.OpenWindow
+local CreateMapButton = ns.CreateMapButton
 local SetOption, SetSize, ShowDump = ns.SetOption, ns.SetSize, ns.ShowDump
 local SetMapStyle = ns.SetMapStyle
 local RegisterOptionsPanel, ResetNumbers = ns.RegisterOptionsPanel, ns.ResetNumbers
@@ -122,6 +123,14 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		ToggleMarkers("mapMinimap", "Map markers on the minimap")
 	elseif msg == "map items" then
 		ToggleMarkers("mapItems", "Map markers for items you hold")
+	elseif msg == "map objectives" then
+		Toggle("mapObjectives", "Map markers for quest objectives")
+	elseif msg == "map turnins" or msg == "map turn-ins" then
+		Toggle("mapTurnIns", "Map markers for turn-ins")
+	elseif msg == "map paths" then
+		Toggle("mapPaths", "Walking paths on the map")
+	elseif msg == "map button" then
+		Toggle("mapButton", "Button on the world map")
 	elseif msg == "map style" or msg:find("^map style ") then
 		local style = msg:match("^map style%s+(.+)$")
 		if style == "match theme" then style = "theme" end
@@ -150,6 +159,8 @@ SlashCmdList.WHYDOIHAVETHISITEM = Safe("slash command", function(msg)
 		print("   /why map world: markers on the world map only, on or off")
 		print("   /why map minimap: markers on the minimap only, on or off")
 		print("   /why map items: markers for the quest items you hold, on or off")
+		print("   /why map objectives, turnins or paths: those markers, or the walking paths, on or off")
+		print("   /why map button: the button on the world map, on or off")
 		print("   /why map style theme, light or dark: how the markers look")
 		print("   /why bags: show or hide the quest numbers on your items")
 		print("   /why size small, normal or large: the size of the numbers and marks on your items")
@@ -205,6 +216,9 @@ function handlers.ADDON_LOADED(name)
 			tracker = true, theme = "parchment", bags = true, size = "normal", welcome = true, pinned = true,
 			pinOpacity = 100, pinTextOnly = false, pinTracked = false, hideTracker = false,
 			mapWorld = false, mapMinimap = false, mapItems = true, mapStyle = "theme",
+			mapObjectives = true, mapTurnIns = true, mapPaths = true, mapButton = true,
+			-- the button on the world map shows once markers have been on: a save that has them gets it
+			mapUsed = saved.opts.mapWorld == true or saved.opts.mapMinimap == true,
 		}) do
 			if saved.opts[key] == nil then
 				saved.opts[key] = value
@@ -229,6 +243,8 @@ function handlers.ADDON_LOADED(name)
 		end
 		wipe(earlyLog)
 		RebuildIndex()
+	elseif name == "Blizzard_WorldMap" and ns.db then -- the world map, should it load after login
+		CreateMapButton()
 	elseif name == "Blizzard_ObjectiveTracker" then -- the game's tracker, should it load after this addon
 		ns.ApplyGameTracker()
 	end
@@ -243,6 +259,7 @@ function handlers.PLAYER_LOGIN()
 	HookQuestieTracker()
 	HookDestroy()
 	CreateMinimapButton()
+	CreateMapButton()
 	RegisterOptionsPanel()
 	if not status.bagnon then
 		Log("Bagnon not found, only the default bags get numbers")

@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-30
+
 ### Added
 - **In dungeon**: a quest whose next step is inside an instance says so beside its status, in the checklist and on the Pinned quests panel. Hover to see which dungeon.
 - **Map markers**: numbered markers on your zone map and minimap show where each quest in your log needs you next, and where to take the quest items you hold. Off until you tick them in the settings under Map markers, or type `/why map`.
@@ -14,6 +16,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - A small window after updating tells you about the map markers, with buttons to turn them on or open the settings.
 - The guide (`/why guide`) has a key to the map markers, the same one that small window shows.
 - An NPC that walks (Rexxar in Desolace) has its path drawn as a line on the world map, with a marker in every zone the path crosses.
+- A button on the world map hides the map markers with a click, when they cover something like a place name. Right-click it to choose what the markers show: quest objectives, turn-ins, items you hold, walking paths, and the minimap markers. It shows once you have turned the markers on; untick **Button on the world map** in the settings to remove it.
 - **Hide the game's tracker**: keeps the game's own quest tracker off the screen, for when the Pinned quests panel is your tracker. Tick it in the settings under Pinned quests, or type `/why pinned hidetracker`. Off by default.
 - The Pinned quests panel collapses to its title bar: click the dash beside the ×, and the plus to open it again.
 - The Pinned quests panel groups its quests by zone, with the zone's name above each group and the zone you are in first.

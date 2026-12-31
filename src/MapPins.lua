@@ -209,7 +209,8 @@ local ShowTip = Safe("map pin tooltip", function(frame)
 		end
 		if entry ~= "" then GameTooltip:AddLine(entry, 1, 1, 1) end
 	end
-	if pin.walks then GameTooltip:AddLine(WALKS, 0.6, 0.6, 0.6) end
+	-- the line is not drawn with Walking paths off, so the words would point at nothing
+	if pin.walks and ns.db.opts.mapPaths ~= false then GameTooltip:AddLine(WALKS, 0.6, 0.6, 0.6) end
 	GameTooltip:Show()
 end)
 
@@ -377,7 +378,7 @@ local MAP_KEY = {
 
 -- Everything a drawing rests on. The pin style is not part of it: RepaintPins sees to that.
 local function Signature(pins, opts)
-	local parts = { tostring(opts.mapWorld), tostring(opts.mapMinimap) }
+	local parts = { tostring(opts.mapWorld), tostring(opts.mapMinimap), tostring(opts.mapPaths ~= false) }
 	for _, pin in ipairs(pins) do
 		local walks = {}
 		for i, walk in ipairs(pin.walks or {}) do walks[i] = walk.id end
@@ -443,13 +444,13 @@ local function Draw()
 	end
 
 	local started = debugprofilestop and debugprofilestop()
-	local pins, waiting = MapSpots(opts.mapItems ~= false)
+	local pins, waiting = MapSpots(opts)
 	-- the pins already on the maps stay while nothing about them changed
 	local signature = Signature(pins, opts)
 	if signature ~= drawnFrom then
 		Clear(library)
 		Place(library, pins, opts)
-		if opts.mapWorld then GatherPaths(pins) end
+		if opts.mapWorld and opts.mapPaths ~= false then GatherPaths(pins) end
 		drawnFrom = signature
 	end
 

@@ -67,6 +67,8 @@ read_globals = {
 	"IsShiftKeyDown",
 	"KEYRING_CONTAINER",
 	"LibStub",
+	"MenuResponse",
+	"MenuUtil",
 	"Minimap",
 	"OpenWorldMap",
 	"NUM_BAG_SLOTS",

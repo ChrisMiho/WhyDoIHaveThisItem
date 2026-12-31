@@ -381,9 +381,12 @@ local function AddHeldItems(pins)
 	end
 end
 
--- All the pins. withItems is the "For items you hold" setting: false leaves the log's pins alone.
+-- All the pins. filter is the settings (ns.db.opts): mapItems, mapObjectives and mapTurnIns false each
+-- leave that kind of pin out, nil keeps it. A boolean is the older form: whether to add the items.
 -- The second value is how many quests got no pin because the quest log cannot be trusted yet.
-local function MapSpots(withItems)
+local function MapSpots(filter)
+	if type(filter) ~= "table" then filter = { mapItems = filter } end
+	local wanted = { objective = filter.mapObjectives ~= false, turnin = filter.mapTurnIns ~= false }
 	local numbers = {}
 	for n in pairs(ns.db.slots) do
 		numbers[#numbers + 1] = n
@@ -404,7 +407,7 @@ local function MapSpots(withItems)
 		local header = "#" .. n .. " " .. (Readable(slot.title) or ("Quest " .. slot.id))
 
 		for _, own in ipairs(waiting and {} or QuestPins(slot.id, ready, objectives)) do
-			local pin = PinAt(pins, own, own.kind)
+			local pin = wanted[own.kind] and PinAt(pins, own, own.kind)
 			if pin then
 				AddWalk(pin, own.walk)
 				if own.kind == "turnin" then
@@ -424,7 +427,7 @@ local function MapSpots(withItems)
 	end
 	AddBankLines(pins)
 	-- after the log's pins, so a numbered pin wins a shared spot
-	if withItems ~= false then AddHeldItems(pins) end
+	if filter.mapItems ~= false then AddHeldItems(pins) end
 	return pins, waitingQuests
 end
 

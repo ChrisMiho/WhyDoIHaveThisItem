@@ -36,5 +36,6 @@ src\ChecklistView.lua
 src\Window.lua
 src\Pinned.lua
 src\MapPins.lua
+src\MapButton.lua
 src\News.lua
 src\Init.lua

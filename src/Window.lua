@@ -223,12 +223,16 @@ end
 
 local function SetOption(key, value)
 	ns.db.opts[key] = value and true or false
+	if value and (key == "mapWorld" or key == "mapMinimap") then
+		ns.db.opts.mapUsed = true -- from now on the world map has its button, to turn them on again
+	end
 	RefreshButtons()
 	StampQuestLog()
 	RefreshQuestieTracker()
 	UpdateMinimapButton()
 	if key:find("^map") then
-		ns.RefreshMapPins() -- MapPins.lua loads after this file
+		ns.RefreshMapPins() -- MapPins.lua and MapButton.lua load after this file
+		ns.UpdateMapButton()
 	end
 	if ns.RefreshPinned then -- Pinned.lua loads after this file
 		ns.RefreshPinned()
@@ -298,6 +302,7 @@ local OPTIONS = {
 		{ "mapWorld", "On the world map", WORLD_PINS_NOTE },
 		{ "mapMinimap", "On the minimap", "The same markers, near you." },
 		{ "mapItems", "For items you hold", "Blue and yellow quest items." },
+		{ "mapButton", "Button on the world map", "Hide or filter the markers." },
 		{ "mapStyle", "Marker style", dropdown = true } },
 	{ "Minimap",
 		{ "minimap", "Show the button", "Right-click it for the settings." } },
@@ -407,7 +412,7 @@ local function BuildSettings(parent)
 		end
 		-- no pins without the database or the map library: the ticks are grayed out, the first says why
 		local hasPins, missing = ns.MapPinsAvailable()
-		for _, key in ipairs({ "mapWorld", "mapMinimap", "mapItems" }) do
+		for _, key in ipairs({ "mapWorld", "mapMinimap", "mapItems", "mapButton" }) do
 			checks[key]:SetEnabled(hasPins)
 		end
 		checks.mapWorld.note:SetText(hasPins and WORLD_PINS_NOTE or NO_PINS[missing])

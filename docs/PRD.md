@@ -548,6 +548,33 @@ for markers never sees one.
   edge.
 - **A click on a marker does nothing.** The owner asked for markers, not buttons.
 
+#### The button on the world map
+
+Markers sit over things on the map, place names above all, and the owner
+wanted to clear them in one click instead of going to the settings.
+
+- **Where:** the world map's top-left column of buttons, under the game's map
+  pin button. When another addon has loaded the Krowi_WorldMapButtons library
+  (Questie does), the button is added through it, so the column stacks and
+  nothing overlaps. That library is not bundled: its license reserves all
+  rights. The look is the minimap button's: the addon's icon in the round
+  tracking border, gray while the world map markers are off.
+- **Click:** the world map markers off or on. It is the **On the world map**
+  setting itself, so the settings and `/why map world` always agree.
+- **Right-click:** the game's menu, with five tick boxes that apply at once and
+  leave the menu open: Quest objectives, Turn-ins, Items you hold, Walking
+  paths, Minimap markers, then a Settings button. Without the game's menu, a
+  right-click opens the settings at Map markers.
+- **The filters.** Objectives and turn-ins are left out before markers on one
+  spot are joined, so a joined marker keeps what is still wanted (without the
+  `?` badge if turn-ins are off). With Walking paths off no line is drawn and
+  hovering no longer says the NPC walks. All on by default.
+- **When it shows:** only once the player has had markers on, on either map
+  (a player who never asked for markers sees nothing new), and from then on
+  even with both maps off, so the click can bring them back; only while
+  markers can be drawn (QuestieDB and the map library); and while **Button on
+  the world map** is ticked (on by default).
+
 #### Remembered spots
 
 The database is thin for Forever's own quests (IDs above 90000), and at level
@@ -637,8 +664,10 @@ The owner settled it over three rounds of mockups.
 - A "Map markers" group in the settings: **On the world map** and **On the
   minimap** (both off by default), **For items you hold** (on by default; it
   matters only while one of the first two is on, and turns off the blue and
-  yellow item markers for a player who wants only their log's quests) and **Marker
-  style**. `/why map` and its sub-commands do the same.
+  yellow item markers for a player who wants only their log's quests), **Button
+  on the world map** (on by default) and **Marker style**. `/why map` and its
+  sub-commands do the same, and `/why map objectives`, `turnins`, `paths` and
+  `button` toggle what the button's menu and the settings set.
 - Without QuestieDB and its zone tables there are no spots, and without the map
   library nothing can be placed: the three tick boxes are grayed out, the first
   says why, `/why map` says it in chat when it turns something on, and no marker

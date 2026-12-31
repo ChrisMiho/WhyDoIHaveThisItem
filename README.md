@@ -179,6 +179,13 @@ The settings are under **Map markers**:
 `/why map` turns both maps on or off together. The other `/why map` commands are
 in the table below. The markers need QuestieDB.
 
+Once you have turned the markers on, the world map has a small button in its
+top-left corner, under the game's map pin button (or under Questie's buttons,
+if you have Questie). Click it to hide or show the markers when they cover
+something, like a place name. Right-click it to choose what they show: Quest
+objectives, Turn-ins, Items you hold, Walking paths and Minimap markers. The
+setting **Button on the world map** removes it.
+
 ## The minimap button
 
 A gold question mark sits on the edge of your minimap. Click it to open the
@@ -204,6 +211,10 @@ settings.
 | `/why map world` | Toggles the markers on the world map. |
 | `/why map minimap` | Toggles the markers on the minimap. |
 | `/why map items` | Toggles the markers for the quest items you hold. |
+| `/why map objectives` | Toggles the markers for quest objectives. |
+| `/why map turnins` | Toggles the turn-in markers. |
+| `/why map paths` | Toggles the walking paths on the world map. |
+| `/why map button` | Toggles the button on the world map. |
 | `/why map style dark` | How the markers look: `theme` (match the theme), `light` or `dark`. |
 | `/why bags` | Toggles the quest numbers on the items in your bags and bank. The marks stay. |
 | `/why size small` | Draws the numbers and marks on your items small. Also `normal` and `large`. |
