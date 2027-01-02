@@ -5,6 +5,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.3.1] - 2027-01-02
+
+### Fixed
+- The chat line after updating named the map markers from 2.2.0 as what was new. It now says what 2.3.0 brought: the settings on three tabs, and the re-number button in the title bar.
+
 ## [2.3.0] - 2027-01-02
 
 ### Changed

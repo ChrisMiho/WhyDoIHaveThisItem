@@ -24,7 +24,7 @@ local RegisterOptionsPanel, ResetNumbers = ns.RegisterOptionsPanel, ns.ResetNumb
 local LoadPlaces, RememberPlace = ns.LoadPlaces, ns.RememberPlace
 
 -- What this release brings, for the "Updated to" line at login. Update it every release.
-local WHATS_NEW = "numbered map and minimap markers for your quests, off until you turn them on"
+local WHATS_NEW = "the settings are on three tabs, and re-numbering has its own button in the title bar"
 
 local TITLE = "|cff40c8ffWhy Do I Have This Item?|r" -- the welcome line says the full name, in the tag's blue
 

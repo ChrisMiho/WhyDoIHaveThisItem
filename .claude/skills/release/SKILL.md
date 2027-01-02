@@ -23,6 +23,9 @@ Stop and report at the first step that fails. Do not skip a step.
    `## [<version>] - <today's date>` and add a fresh empty `## [Unreleased]`
    above it. Never write the version into the `.toc` or the code: the packager
    fills in `@project-version@` from the tag.
+   Then set `WHATS_NEW` in `src/Init.lua` to what this release brings: it is
+   the "Updated to" line every player reads in chat at their first login on
+   the new version, and it still names the last release until it is changed.
 4. **Stale listing.** If a mark, a command or the window changed since the
    last tag, say that `curseforge/description.md` and the images in
    `curseforge/images/` may be stale, and ask whether to update them first
