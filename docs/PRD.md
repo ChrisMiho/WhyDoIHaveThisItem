@@ -62,7 +62,7 @@ class gets a mark is by being on the hand-picked list (below).
   well. The addon never moves or resizes anything of Questie's.
 - An item used by two quests shows both numbers (`3/7`); more than two shows a
   trailing `+`.
-- The numbers on items can be switched off (the "On your items" setting, or
+- The numbers on items can be switched off (the "Numbers on your items" setting, or
   `/why bags`). An item for a quest in the log then carries no stamp at all:
   never a mark in the number's place. The quest log, the checklist and the
   tooltip still show the number. Marks on other items are a separate switch
@@ -340,6 +340,28 @@ review works and what it cannot see.
 the same information as the stamps, as a list of themed rows. The guide (what
 the marks mean) and the settings live in a drawer that slides out of the
 window's right side; `/why guide` and `/why options` open it on that page.
+A third button in the title bar, a round arrow, numbers every quest again
+from 1, as `/why reset` does. It takes two clicks: the first lights the button
+and its tooltip asks for the second, and moving the mouse away forgets it.
+
+The settings are split over three tabs, so no page is a long scroll:
+
+- **Look**: how the addon shows itself. The theme, the size of the numbers and
+  marks on items, where the quest numbers show (items, the quest log, Questie's
+  tracker), the mark on other quest items, the chat lines and the minimap
+  button. The version sits at its foot.
+- **Pinned**: everything about the Pinned quests panel.
+- **Quests**: the map and minimap markers, which is what shows where a quest
+  needs you next.
+
+The tab used last is the one the settings open on. Look has three groups
+(Theme and size, Numbers and marks, Chat and minimap), and each one's heading
+folds it on a click, like a zone in the checklist, and stays folded. Both are
+saved per character. A heading is only there to fold something worth folding:
+a tab with one group shows no heading, and no group holds a single setting. Anything that opens the settings at a named group (the
+world map button, the what's-new popup) lands on that group's tab with the
+group unfolded. A new setting goes on the tab that fits it, in a group of its
+own or an existing one, never on a fourth tab without the owner's say.
 Five themes color the window, the drawer and the body and edge of the map markers
 (see "Map markers"). They never change a mark or a quest number on an item: the
 marks mean the same in every theme.

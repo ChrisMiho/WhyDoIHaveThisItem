@@ -29,6 +29,7 @@ local SLIDE_TIME = 0.15
 local RELAYOUT_TIME = 0.15 -- while the corner is dragged, the rows are re-laid at most this often
 local BOOK = "Campaign-QuestLog-LoreBook" -- atlases: the quest log's lore book and its settings gear
 local GEAR = "questlog-icon-setting"
+local RENUMBER = "Interface\\Buttons\\UI-RefreshButton" -- a texture: the round arrow
 local PAGE_TITLE = { guide = "What the marks mean", settings = "Settings" }
 local NAME = "Why Do I Have This Item?"
 local VERSION_LINE = "Version " .. VERSION:gsub("^v", "") -- the tag is "v1.6.0"
@@ -243,7 +244,7 @@ local function SetOption(key, value)
 	end
 end
 
--- Every quest gives up its number and is numbered again from 1: /why reset, and the settings page's button
+-- Every quest gives up its number and is numbered again from 1: /why reset, and the title bar's button
 local function ResetNumbers()
 	wipe(ns.db.slots)
 	Log("reset: all spots cleared by the player")
@@ -276,84 +277,157 @@ local function SetMapStyle(style)
 	return true
 end
 
--- Every option, in the order the settings page shows them: a heading, then { key, label, what it does }.
+-- Every option, by tab, in the order the settings page shows them: a tab is { id, label, groups },
+-- a group a heading, then { key, label, what it does }. A tab's only group shows no heading: the
+-- tab names it. Where there are several, a heading folds its group, so no group holds one setting.
 -- The page cannot be widened, so each note must fit one line: about 32 characters.
 local TRACKER_NOTE = "On each quest you track."
 local WORLD_PINS_NOTE = "Markers for your quests."
 local NO_PINS = { database = "Needs QuestieDB.", library = "The map library did not load." }
 local HIDE_NOTE, HIDE_QUESTIE_NOTE = "Use this panel in its place.", "Questie's tracker hides it."
-local OPTIONS = {
-	{ "Numbers",
-		{ "bags", "On your items", "In your bags and bank." },
-		{ "questlog", "In the quest log", "Beside each quest's title." },
-		{ "tracker", "On Questie's tracker", TRACKER_NOTE } },
-	{ "Marks",
-		{ "unknown", "On other quest items", "Items no quest in your log uses." } },
-	{ "Chat",
-		{ "welcome", "Welcome line at login", "The addon's name and version." },
-		{ "warn", "Items left in the bank", "Says which ones in chat." } },
-	{ "Pinned quests",
-		{ "pinned", "Show the panel", "Pin quests from the list." },
-		{ "pinTracked", "Tracked quests", "Shows the quests you track." },
-		{ "hideTracker", "Hide the game's tracker", HIDE_NOTE },
-		{ "pinTextOnly", "Text only", "No background, light text." },
-		{ "pinOpacity", "Background", slider = true } },
-	{ "Map markers",
-		{ "mapWorld", "On the world map", WORLD_PINS_NOTE },
-		{ "mapMinimap", "On the minimap", "The same markers, near you." },
-		{ "mapItems", "For items you hold", "Blue and yellow quest items." },
-		{ "mapButton", "Button on the world map", "Hide or filter the markers." },
-		{ "mapStyle", "Marker style", dropdown = true } },
-	{ "Minimap",
-		{ "minimap", "Show the button", "Right-click it for the settings." } },
+local TABS = {
+	{ "look", "Look",
+		{ "Theme and size",
+			{ "theme", "Theme", picker = true },
+			{ "size", "Size on items", picker = true } },
+		{ "Numbers and marks",
+			{ "bags", "Numbers on your items", "In your bags and bank." },
+			{ "questlog", "Numbers in the quest log", "Beside each quest's title." },
+			{ "tracker", "Numbers on the tracker", TRACKER_NOTE },
+			{ "unknown", "Marks on other items", "Items no quest in your log uses." } },
+		{ "Chat and minimap",
+			{ "welcome", "Welcome line at login", "The addon's name and version." },
+			{ "warn", "Items left in the bank", "Says which ones in chat." },
+			{ "minimap", "Minimap button", "Right-click it for the settings." } } },
+	{ "pinned", "Pinned",
+		{ "Pinned quests",
+			{ "pinned", "Show the panel", "Pin quests from the list." },
+			{ "pinTracked", "Tracked quests", "Shows the quests you track." },
+			{ "hideTracker", "Hide the game's tracker", HIDE_NOTE },
+			{ "pinTextOnly", "Text only", "No background, light text." },
+			{ "pinOpacity", "Background", slider = true } } },
+	{ "quests", "Quests",
+		{ "Map markers",
+			{ "mapWorld", "On the world map", WORLD_PINS_NOTE },
+			{ "mapMinimap", "On the minimap", "The same markers, near you." },
+			{ "mapItems", "For items you hold", "Blue and yellow quest items." },
+			{ "mapButton", "Button on the world map", "Hide or filter the markers." },
+			{ "mapStyle", "Marker style", dropdown = true } } },
 }
+local FIRST_TAB = TABS[1][1]
+local HEADER_STEP, GROUP_GAP = 26, 4 -- from a heading's top to its controls, and under them
 local NO_TRACKER = "Needs Questie's tracker."
 local SIZE_LABEL = { small = "Small", normal = "Normal", large = "Large" }
 
-local groupTop = {} -- how far down the settings page each group starts, by its heading
+local groupTop = {} -- how far down its tab each group starts, by its heading
+local groupTab = {} -- the tab each group is on, by its heading
+local tabs = {} -- by id: { index, frame, groups = { { name, header or nil, body, height } }, footer, footerHeight }
+local tabRow, settingsChild
+
+-- the tab the settings open on: the one used last
+local function SettingsTab()
+	local id = ns.db.settingsTab
+	return tabs[id] and id or FIRST_TAB
+end
+
+-- Shows a tab, laid out again: a folded heading takes its controls off the page and the rest move up.
+-- keepScroll: stay where the page is scrolled to (a fold), instead of going back to the top.
+local function ShowTab(id, keepScroll)
+	if not tabs[id] then id = FIRST_TAB end
+	ns.db.settingsTab = id
+	for other, tab in pairs(tabs) do
+		tab.frame:SetShown(other == id)
+	end
+	local tab = tabs[id]
+	local y = -4
+	for _, group in ipairs(tab.groups) do
+		local header = group.header -- none: the tab's only group, which cannot fold
+		local folded = header and ns.db.settingsFolded[group.name] and true or false
+		groupTop[group.name] = -y
+		if header then
+			header:ClearAllPoints()
+			header:SetPoint("TOPLEFT", 0, y)
+			header:SetCollapsed(folded)
+			y = y - HEADER_STEP
+		end
+		group.body:SetShown(not folded)
+		if not folded then
+			group.body:ClearAllPoints()
+			group.body:SetPoint("TOPLEFT", 0, y)
+			y = y - group.height - GROUP_GAP
+		end
+	end
+	if tab.footer then
+		y = y - 4
+		tab.footer:ClearAllPoints()
+		tab.footer:SetPoint("TOPLEFT", 0, y)
+		y = y - tab.footerHeight
+	end
+	local height = -y + 8
+	tab.frame:SetHeight(height)
+	settingsChild:SetHeight(height)
+	tabRow:SetValue(tab.index)
+	local scroll = pages.settings -- not there yet while the page is being built
+	if scroll then
+		if not keepScroll then
+			scroll:SetVerticalScroll(0)
+		end
+		scroll.update()
+	end
+	return height
+end
 
 local function BuildSettings(parent)
-	local y = Heading(parent, "Theme", -4)
-	local picker = Skin.ThemePicker(parent, PAGE_WIDTH, Themes.Set)
-	picker:SetPoint("TOPLEFT", 0, y)
-	y = y - Skin.PICKER_HEIGHT - 12
-
-	-- the size of the stamps: a dropdown like the theme's, right under it
-	y = Heading(parent, "Size on items", y)
-	local labels = {}
-	for i, size in ipairs(SIZE_ORDER) do
-		labels[i] = SIZE_LABEL[size]
-	end
-	local sizes = Skin.Dropdown(parent, PAGE_WIDTH, labels, function(i)
-		SetSize(SIZE_ORDER[i])
-	end)
-	sizes:SetPoint("TOPLEFT", 0, y)
-	y = y - Skin.PICKER_HEIGHT - 12
-
+	settingsChild = parent
 	local checks, sliders = {}, {}
-	local styles -- the pin style's dropdown, under the map ticks
-	for _, group in ipairs(OPTIONS) do
-		groupTop[group[1]] = -y
-		y = Heading(parent, group[1], y)
+	local sizes, styles -- the stamp size's dropdown, and the pin style's under the map ticks
+	-- the tabs sit above the page and do not scroll with it
+	local tabLabels = {}
+	for i, spec in ipairs(TABS) do
+		tabLabels[i] = spec[2]
+	end
+	tabRow = Skin.Tabs(drawer.content, PAGE_WIDTH, tabLabels, function(i)
+		ShowTab(TABS[i][1])
+	end)
+	tabRow:SetPoint("TOPLEFT", drawer.strip, "BOTTOMLEFT", 14, -8)
+
+	local function BuildGroup(body, group)
+		local y = 0
 		for i = 2, #group do
 			local key, label, note = group[i][1], group[i][2], group[i][3]
-			if group[i].slider then
+			if key == "theme" then
+				y = Heading(body, label, y)
+				local picker = Skin.ThemePicker(body, PAGE_WIDTH, Themes.Set)
+				picker:SetPoint("TOPLEFT", 0, y)
+				y = y - Skin.PICKER_HEIGHT - 10
+			elseif key == "size" then
+				y = Heading(body, label, y)
+				local labels = {}
+				for n, size in ipairs(SIZE_ORDER) do
+					labels[n] = SIZE_LABEL[size]
+				end
+				sizes = Skin.Dropdown(body, PAGE_WIDTH, labels, function(n)
+					SetSize(SIZE_ORDER[n])
+				end)
+				sizes:SetPoint("TOPLEFT", 0, y)
+				y = y - Skin.PICKER_HEIGHT - 8
+			elseif group[i].slider then
 				-- the Pinned quests panel's background: Pinned.lua loads after this file
-				local slider = Skin.Slider(parent, PAGE_WIDTH - 4, label, 0, 100, 5, function(value)
+				local slider = Skin.Slider(body, PAGE_WIDTH - 4, label, 0, 100, 5, function(value)
 					ns.SetPinOpacity(value, true)
 				end)
 				slider:SetPoint("TOPLEFT", 0, y)
 				sliders[key] = slider
 				y = y - 34 - 12
 			elseif group[i].dropdown then
-				y = Heading(parent, label, y)
-				styles = Skin.Dropdown(parent, PAGE_WIDTH, MAP_STYLE_LABELS, function(picked)
+				y = Heading(body, label, y)
+				styles = Skin.Dropdown(body, PAGE_WIDTH, MAP_STYLE_LABELS, function(picked)
 					SetMapStyle(MAP_STYLES[picked])
 				end)
 				styles:SetPoint("TOPLEFT", 0, y)
 				y = y - Skin.PICKER_HEIGHT - 8
 			else
-				local check = Skin.Check(parent, label, note, function(_, checked)
+				local check = Skin.Check(body, label, note, function(_, checked)
 					SetOption(key, checked)
 				end)
 				check:SetPoint("TOPLEFT", 2, y - 1)
@@ -363,36 +437,50 @@ local function BuildSettings(parent)
 				y = y - 16 - (check.note:GetStringHeight() or 12) - 12
 			end
 		end
-		y = y - 4
+		return y
 	end
 
-	-- the footer: the reset that was only /why reset, and the version. The reset takes two
-	-- clicks, and forgets the first when the mouse leaves the button.
-	local rule = Line(parent, "DIVIDER")
-	rule:SetHeight(1)
-	rule:SetPoint("TOPLEFT", 0, y)
-	rule:SetPoint("TOPRIGHT", 0, y)
-	y = y - 12
-	local armed = false
-	local reset
-	local function Arm(on)
-		armed = on
-		reset:SetLabel(on and RESET_CONFIRM or RESET_LABEL)
+	for index, spec in ipairs(TABS) do
+		local id = spec[1]
+		local tabFrame = CreateFrame("Frame", nil, parent)
+		tabFrame:SetPoint("TOPLEFT")
+		tabFrame:SetSize(PAGE_WIDTH, 1)
+		local tab = { index = index, frame = tabFrame, groups = {} }
+		tabs[id] = tab
+		for g = 3, #spec do
+			local name = spec[g][1]
+			groupTab[name] = id
+			-- the heading folds its group on a click, like a zone in the checklist, and stays folded
+			local header
+			if #spec > 3 then
+				header = Skin.Header(tabFrame, PAGE_WIDTH)
+				header.title:SetText(name)
+				header:SetScript("OnClick", Safe("settings heading", function()
+					ns.db.settingsFolded[name] = not ns.db.settingsFolded[name] or nil
+					ShowTab(id, true)
+				end))
+			end
+			local body = CreateFrame("Frame", nil, tabFrame)
+			local height = -BuildGroup(body, spec[g])
+			body:SetSize(PAGE_WIDTH, math.max(height, 1))
+			tab.groups[#tab.groups + 1] = { name = name, header = header, body = body, height = height }
+		end
 	end
-	reset = Skin.TextButton(parent, PAGE_WIDTH, RESET_LABEL, function()
-		if armed then ResetNumbers() end
-		Arm(not armed)
-	end)
-	reset.onLeave = function() Arm(false) end
-	reset:SetPoint("TOPLEFT", 0, y)
-	y = y - Skin.PICKER_HEIGHT - 8
-	local version = Text(parent, "GameFontHighlightSmall", "MUTED")
-	version:SetPoint("TOPLEFT", 0, y)
+
+	-- the footer of the first tab: the version
+	local footer = CreateFrame("Frame", nil, tabs[FIRST_TAB].frame)
+	local rule = Line(footer, "DIVIDER")
+	rule:SetHeight(1)
+	rule:SetPoint("TOPLEFT")
+	rule:SetPoint("TOPRIGHT")
+	local version = Text(footer, "GameFontHighlightSmall", "MUTED")
+	version:SetPoint("TOPLEFT", 0, -10)
 	version:SetText(VERSION_LINE)
-	y = y - 14
+	local footerHeight = 10 + 14
+	footer:SetSize(PAGE_WIDTH, footerHeight)
+	tabs[FIRST_TAB].footer, tabs[FIRST_TAB].footerHeight = footer, footerHeight
 
 	function RefreshSettings()
-		Arm(false)
 		for key, check in pairs(checks) do
 			check:SetChecked(ns.db.opts[key] and true or false)
 		end
@@ -420,7 +508,7 @@ local function BuildSettings(parent)
 			if style == ns.db.opts.mapStyle then styles:SetValue(i) end
 		end
 	end
-	return -y + 8
+	return ShowTab(SettingsTab())
 end
 
 
@@ -486,7 +574,8 @@ end
 local function BuildPage(name)
 	if pages[name] then return pages[name] end
 	local scroll, child, update = ScrollArea(drawer.content, PAGE_WIDTH)
-	scroll:SetPoint("TOPLEFT", drawer.strip, "BOTTOMLEFT", 14, -10)
+	-- the settings page starts under its row of tabs
+	scroll:SetPoint("TOPLEFT", drawer.strip, "BOTTOMLEFT", 14, name == "settings" and -(16 + Skin.TAB_HEIGHT) or -10)
 	scroll:SetPoint("BOTTOMRIGHT", -12, 10)
 	child:SetHeight((name == "guide" and BuildGuide or BuildSettings)(child))
 	update()
@@ -500,11 +589,15 @@ local function ShowPage(name)
 		scroll:SetShown(id == name)
 		scroll.update()
 	end
+	if tabRow then
+		tabRow:SetShown(name == "settings")
+	end
 	page = name
 	drawerTitle:SetText(PAGE_TITLE[name])
 	book:SetActive(name == "guide")
 	gear:SetActive(name == "settings")
 	if name == "settings" then
+		ShowTab(SettingsTab(), true)
 		RefreshSettings()
 	end
 	if not drawer:IsShown() or slideTo <= 0 then
@@ -712,7 +805,22 @@ local function BuildWindow()
 	gear = Skin.IconButton(f.titleBar, GEAR, "Settings", function() TogglePage("settings") end)
 	gear:SetPoint("RIGHT", f.closeButton, "LEFT", -2, 0)
 	book:SetPoint("RIGHT", gear, "LEFT", -2, 0)
-	f.title:SetPoint("RIGHT", book, "LEFT", -6, 0)
+	-- every quest numbered again from 1, as /why reset does. It takes two clicks: the first lights
+	-- the button and asks, and is forgotten when the mouse leaves.
+	local armed = false
+	local renumber
+	local function Arm(on)
+		armed = on
+		renumber:SetActive(on)
+		renumber:SetTip(on and RESET_CONFIRM or RESET_LABEL)
+	end
+	renumber = Skin.IconButton(f.titleBar, RENUMBER, RESET_LABEL, function()
+		if armed then ResetNumbers() end
+		Arm(not armed)
+	end)
+	renumber.onLeave = function() Arm(false) end
+	renumber:SetPoint("RIGHT", book, "LEFT", -2, 0)
+	f.title:SetPoint("RIGHT", renumber, "LEFT", -6, 0)
 
 	listScroll, listChild = ScrollArea(f.body, ListWidth())
 	listScroll:SetPoint("TOPLEFT", LIST_LEFT, -8)
@@ -782,15 +890,17 @@ local function OpenWindow(want)
 	end
 end
 
--- The settings page, opened and never closed (OpenWindow toggles), in front; scrolled to the group
--- under that heading when one is named
+-- The settings page, opened and never closed (OpenWindow toggles), in front; on the tab of the group
+-- under that heading when one is named, with the group unfolded and scrolled to
 local function ShowSettings(group)
 	if not (frame and frame:IsShown() and page == "settings") then
 		OpenWindow("settings")
 	end
 	frame:Raise()
-	local top = groupTop[group]
-	if not top then return end
+	if not groupTab[group] then return end
+	ns.db.settingsFolded[group] = nil
+	ShowTab(groupTab[group])
+	local top = math.max(groupTop[group] - 4, 0)
 	-- a frame later: a page just built does not know its scroll range yet
 	ns.After(0, "settings scroll", function()
 		local scroll = pages.settings
@@ -1075,3 +1185,4 @@ end
 ns.ShowDump = ShowDump
 ns.CreateMinimapButton = CreateMinimapButton
 ns.DrawerPage = function() return page end -- for the tests
+ns.SettingsTabShown = function(id) return tabs[id] ~= nil and tabs[id].frame:IsShown() end -- for the tests too

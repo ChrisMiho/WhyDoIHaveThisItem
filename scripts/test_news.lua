@@ -189,7 +189,7 @@ for _, f in ipairs(env.frames) do
 	end
 end
 env.runTimers()
-env.ok("scrolled down to the Map markers group", (scrolled or 0) > 0)
+env.ok("on the Quests tab, at the Map markers group", scrolled == 0 and ns.db.settingsTab == "quests")
 env.ok("opening the settings again from the game's options does not close them", pcall(function()
 	ns.ShowSettings()
 	assert(ns.DrawerPage() == "settings" and _G.WhyDoIHaveThisItemFrame:IsShown())

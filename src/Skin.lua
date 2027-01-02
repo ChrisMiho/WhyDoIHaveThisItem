@@ -246,6 +246,7 @@ end
 
 -- A small square icon button with a tooltip. Its icon is drawn in the title color, or in
 -- the accent color while active (the page it opens is showing).
+-- Set button.onLeave to hear the mouse leave.
 local function IconButton(parent, texture, tooltipText, onClick)
 	local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
 	button:SetSize(TITLE_HEIGHT - 4, TITLE_HEIGHT - 4)
@@ -275,10 +276,11 @@ local function IconButton(parent, texture, tooltipText, onClick)
 		Paint()
 		Tooltip(self, tooltipText)
 	end))
-	button:SetScript("OnLeave", Safe("button", function()
+	button:SetScript("OnLeave", Safe("button", function(self)
 		hover = false
 		Paint()
 		HideTooltip()
+		if self.onLeave then self.onLeave() end
 	end))
 
 	function button.SetActive(_, on)
@@ -290,6 +292,7 @@ local function IconButton(parent, texture, tooltipText, onClick)
 
 	function button.SetTip(_, text)
 		tooltipText = text
+		if hover then Tooltip(button, text) end -- under the mouse: say it now
 	end
 
 	Themes.Register(Paint)
@@ -876,8 +879,61 @@ local function TextButton(parent, width, label, onClick, main)
 	return button
 end
 
+-- A row of tabs, each as wide as the next: muted labels over a hairline, the one in use in the
+-- text color with a thicker accent line under it. onPick(i) on a click; SetValue(i) shows which is in use.
+local TAB_HEIGHT = 22
+local function Tabs(parent, width, labels, onPick)
+	local row = CreateFrame("Frame", nil, parent)
+	row:SetSize(width, TAB_HEIGHT)
+	local base = row:CreateTexture(nil, "BORDER")
+	base:SetPoint("BOTTOMLEFT")
+	base:SetPoint("BOTTOMRIGHT")
+	base:SetHeight(1)
+
+	local picked, hover = 1, nil
+	local tabs = {}
+	local function Paint()
+		Fill(base, "DIVIDER")
+		for i, tab in ipairs(tabs) do
+			Ink(tab.label, (i == picked or i == hover) and "TEXT" or "MUTED")
+			Fill(tab.under, "ACCENT")
+			tab.under:SetShown(i == picked)
+		end
+	end
+
+	local each = width / #labels
+	for i, text in ipairs(labels) do
+		local tab = CreateFrame("Button", nil, row)
+		tab:SetSize(each, TAB_HEIGHT)
+		tab:SetPoint("TOPLEFT", (i - 1) * each, 0)
+		local label = Font(tab, "GameFontNormal")
+		label:SetPoint("CENTER", 0, 1)
+		label:SetText(text)
+		local under = tab:CreateTexture(nil, "ARTWORK")
+		under:SetPoint("BOTTOMLEFT")
+		under:SetPoint("BOTTOMRIGHT")
+		under:SetHeight(2)
+		tab.label, tab.under = label, under
+		tab:SetScript("OnClick", Safe("tab", function() onPick(i) end))
+		tab:SetScript("OnEnter", Safe("tab", function() hover = i; Paint() end))
+		tab:SetScript("OnLeave", Safe("tab", function() hover = nil; Paint() end))
+		tabs[i] = tab
+	end
+
+	function row.SetValue(_, i)
+		picked = i
+		Paint()
+	end
+
+	row.tabs = tabs
+	Themes.Register(Paint)
+	return row
+end
+
 ns.Skin = {
 	TITLE_HEIGHT = TITLE_HEIGHT,
+	Tabs = Tabs,
+	TAB_HEIGHT = TAB_HEIGHT,
 	Window = Window,
 	IconButton = IconButton,
 	Check = Check,

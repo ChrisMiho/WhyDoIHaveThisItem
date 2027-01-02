@@ -54,10 +54,11 @@ It opens the checklist: every quest in your log, grouped by zone, with the zone 
 
 ![The checklist: every quest by zone, with progress, where to find items, and what is in the bank](https://raw.githubusercontent.com/ChrisMiho/WhyDoIHaveThisItem/main/curseforge/images/04-checklist.png?v=9)
 
-Two buttons in the window's title bar open a drawer beside the checklist:
+Three buttons sit in the window's title bar. The book and the gear open a drawer beside the checklist:
 
 - **The book** shows what every mark means.
-- **The gear** holds the settings: the theme, the size of the stamps on your items, and a tick box for the rest.
+- **The gear** holds the settings, on three tabs: **Look** (the theme, the size of the stamps on your items, where the numbers show), **Pinned** (the Pinned quests panel) and **Quests** (the map markers).
+- **The round arrow** numbers every quest again from 1. Click it, then click again to confirm.
 - **Hide the numbers on your items** if the checklist is enough. The marks stay, and so do the tooltips.
 - **Move it** by its title bar and **resize it** by its corner. It keeps its place and size. Escape closes it.
 - **Right-click the minimap button** to go straight to the settings, or drag the button around the minimap.

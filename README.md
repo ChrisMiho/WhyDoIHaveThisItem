@@ -122,13 +122,21 @@ Drag the grip in the bottom-right corner to resize the window (the drawer's
 corner has one too while it is out). The size is saved per character.
 
 Two buttons in the title bar open a drawer on the window's right side. The
-book shows what the marks mean. The gear shows the settings: the theme, the
-size of the numbers and marks on your items (small, normal or large), then
-the other options. Most are tick boxes with a line on what each does; the marker
-style is a dropdown and the panel's background is a slider. "On your items" turns
-the quest numbers in your bags and bank off, for when the checklist is enough.
-Scroll the page with the mouse wheel to reach the settings further down. Press the same button
-again to close the drawer.
+book shows what the marks mean. The gear shows the settings, on three tabs:
+
+- **Look**: the theme, the size of the numbers and marks on your items (small,
+  normal or large), where the quest numbers show, the chat lines and the
+  minimap button. "Numbers on your items" turns the quest numbers in your bags and bank
+  off, for when the checklist is enough.
+- **Pinned**: the Pinned quests panel.
+- **Quests**: the map and minimap markers.
+
+Most settings are tick boxes with a line on what each does. On Look, click a
+heading to fold its group away; the folded headings and the tab you used last
+are remembered. Press the same title bar button again to close the drawer.
+
+The round arrow beside the book numbers every quest again from 1. Click it,
+then click again to confirm; move the mouse away and it forgets the first click.
 
 ### Themes
 
@@ -225,7 +233,7 @@ settings.
 | `/why welcome` | Toggles the welcome line in chat at login. |
 | `/why debug` | Toggles debug messages in chat. |
 | `/why dump` | Opens a window with the addon's state and debug log, to copy into a bug report. |
-| `/why reset` | Renumbers every quest from 1. The settings page has a button for it too. |
+| `/why reset` | Renumbers every quest from 1. The round arrow in the checklist's title bar does the same, on a second click. |
 | `/why help` | Lists the commands in chat. |
 
 `/why swap` is retired: `/why` always opens the checklist now, and the old

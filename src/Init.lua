@@ -206,7 +206,7 @@ function handlers.ADDON_LOADED(name)
 			and ((type(saved.slots) == "table" and next(saved.slots) ~= nil)
 				or (type(saved.opts) == "table" and next(saved.opts) ~= nil))
 		for _, key in ipairs({ "slots", "bank", "opts", "log", "history", "collapsed", "window", "destroyed",
-			"pins", "pinNext", "pinWindow", "news" }) do
+			"pins", "pinNext", "pinWindow", "news", "settingsFolded" }) do
 			if type(saved[key]) ~= "table" then
 				saved[key] = {}
 			end

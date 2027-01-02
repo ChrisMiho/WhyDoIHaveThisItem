@@ -107,6 +107,7 @@ local AREA = {
 	["text button"] = "settings", ["options entry"] = "settings",
 	["map pins"] = "map markers", ["map pin tooltip"] = "map markers", ["map paths"] = "map markers",
 	["game tracker"] = "game's tracker", ["news popup"] = "what's-new popup", ["settings scroll"] = "settings",
+	tab = "settings", ["settings heading"] = "settings",
 }
 
 local function OnError(where, err)

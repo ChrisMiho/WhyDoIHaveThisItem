@@ -217,7 +217,7 @@ env.ok("addon list button tooltip", GameTooltip:IsShown()
 WhyDoIHaveThisItem_OnAddonCompartmentLeave()
 env.ok("addon list button tooltip hides", not GameTooltip:IsShown())
 
--- the settings page's footer: the reset takes two clicks, and leaving the button forgets the first
+-- the title bar's re-number button: it takes two clicks, and leaving the button forgets the first
 local function resets()
 	local n = 0
 	for _, line in ipairs(env.printed) do
@@ -225,19 +225,35 @@ local function resets()
 	end
 	return n
 end
-local reset
+local reset -- the third icon button made, after the book and the gear
+local icons = 0
 for _, f in ipairs(env.frames) do
-	if rawget(f, "SetLabel") then reset = f end
+	if rawget(f, "SetActive") and rawget(f, "SetTip") then
+		icons = icons + 1
+		if icons == 3 then reset = f end
+	end
 end
-env.ok("settings footer has the reset button", reset ~= nil and reset.label:GetText() == "Re-number quests from 1")
+local function tipOf()
+	reset._scripts.OnEnter(reset)
+	return GameTooltip:GetText()
+end
+why("")
+env.ok("the title bar has the re-number button", reset ~= nil and tipOf() == "Re-number quests from 1")
 reset._scripts.OnClick(reset)
-local asks = reset.label:GetText() == "Click again to confirm" and resets() == 0
+local asks = tipOf() == "Click again to confirm" and resets() == 0
 reset._scripts.OnLeave(reset)
-local forgets = reset.label:GetText() == "Re-number quests from 1"
+local forgets = tipOf() == "Re-number quests from 1"
 reset._scripts.OnClick(reset)
 reset._scripts.OnClick(reset)
-env.ok("reset button asks first", asks and forgets and resets() == 1
-	and reset.label:GetText() == "Re-number quests from 1")
+env.ok("re-number button asks first", asks and forgets and resets() == 1
+	and tipOf() == "Re-number quests from 1")
+reset._scripts.OnLeave(reset)
+local noButtonInSettings = true
+for _, f in ipairs(env.frames) do
+	if rawget(f, "SetLabel") and f.label:GetText() == "Re-number quests from 1" then noButtonInSettings = false end
+end
+env.ok("and it has left the settings page", noButtonInSettings)
+why("")
 why("reset")
 env.ok("/why reset still works", resets() == 2)
 
@@ -253,6 +269,57 @@ open._scripts.OnClick(open)
 local opens = shown("WhyDoIHaveThisItemFrame") and page() == "settings"
 open._scripts.OnClick(open) -- a second press must not close it, unlike /why options
 env.ok("game options button opens the settings", opens and shown("WhyDoIHaveThisItemFrame") and page() == "settings")
+why("")
+
+-- the settings page's tabs: Look first, a click shows another tab's groups, and the choice is saved
+why("settings")
+local row, headers = nil, {}
+for _, f in ipairs(env.frames) do
+	if rawget(f, "tabs") then row = f end
+	local title = rawget(f, "title")
+	if title and rawget(f, "SetCollapsed") and title._text then headers[title._text] = f end
+end
+local function on(id) return ns.SettingsTabShown(id) end
+local function tabLabels()
+	local names = {}
+	for i, tab in ipairs(row.tabs) do names[i] = tab.label._text end
+	return table.concat(names, ",")
+end
+env.ok("three tabs, opening on Look", row ~= nil and tabLabels() == "Look,Pinned,Quests" and row:IsShown()
+	and headers["Theme and size"] ~= nil and headers["Numbers and marks"] ~= nil
+	and headers["Chat and minimap"] ~= nil
+	and headers["Pinned quests"] == nil and headers["Map markers"] == nil -- a tab's only group has no heading
+	and on("look") and not on("pinned") and not on("quests") and row.tabs[1].under:IsShown()
+	and not row.tabs[2].under:IsShown())
+row.tabs[2]._scripts.OnClick(row.tabs[2])
+env.ok("a tab shows its own groups", ns.db.settingsTab == "pinned" and on("pinned") and not on("look")
+	and row.tabs[2].under:IsShown() and not row.tabs[1].under:IsShown())
+why("settings")
+why("settings")
+env.ok("the tab used last is the one it opens on", on("pinned") and not on("look"))
+why("guide")
+local rowOnGuide = row:IsShown()
+why("settings")
+env.ok("the guide has no tabs", not rowOnGuide and row:IsShown())
+
+-- a heading folds its group on a click: the groups under it move up, and it is saved
+row.tabs[1]._scripts.OnClick(row.tabs[1])
+local function top(f) return f._point[3] end
+local numbers, marks = headers["Numbers and marks"], headers["Chat and minimap"]
+local before = top(marks)
+numbers._scripts.OnClick(numbers)
+local folded = ns.db.settingsFolded["Numbers and marks"] == true and top(marks) == top(numbers) - 26
+numbers._scripts.OnClick(numbers)
+env.ok("a heading folds its group", folded and before < top(numbers) - 26
+	and ns.db.settingsFolded["Numbers and marks"] == nil and top(marks) == before)
+
+-- asked for by a group's name: its tab
+ns.ShowSettings("Map markers")
+env.ok("a named group opens its tab", ns.db.settingsTab == "quests" and on("quests") and page() == "settings")
+ns.db.settingsTab = "a tab from a later version"
+why("settings")
+why("settings")
+env.ok("an unknown saved tab falls back to Look", on("look") and not on("quests"))
 why("")
 
 env.ok("no errors", errors() == 0)

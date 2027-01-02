@@ -5,6 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.3.0] - 2027-01-02
+
+### Changed
+- The settings are on three tabs instead of one long page: **Look**, **Pinned** and **Quests** (the map markers). On Look, click a heading to fold its group away. The tab you used last and the headings you folded are remembered.
+- "Re-number quests from 1" has moved out of the settings to its own button in the checklist's title bar: the round arrow, left of the book. Click it, then click again to confirm.
+
 ## [2.2.0] - 2026-12-30
 
 ### Added
